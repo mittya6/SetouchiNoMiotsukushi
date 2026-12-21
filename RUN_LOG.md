@@ -497,3 +497,10 @@
 - 推理: deductions に image を追加し、既存の背景水彩を章ごとに流用（1章=港、2章=ドック、3章=神楽島祭り、4章砂州=砂州、4章アリバイ=柑橘畑、5章=潮見島祭り）。見出しの下に横長バナー（高さ150px、スマホ110px）で表示。新規生成なし。
 - 検証: verify-playthrough 3 PASS、verify-expression 14 PASS、verify-image-order 11 PASS。実プレイで手帳を開き、デスクトップ・スマホ幅（390px）ともスクリーンショット確認（名前・紹介1行、ページング動作、推理画像表示、横スクロールなし）。
 - キャッシュバスター v=20261222a。
+
+## 2026-12-22 文章のテキスト選択を禁止（クリックで次へ進める際の誤選択防止）
+- 安田指示: 文章をクリックして次に進めていると、たまに文章を選択している状態になるので、選択できないようにしてほしい。
+- src/style.css: #game-screen と #opening-screen に user-select: none（-webkit- 付き）と -webkit-touch-callout: none（長押しメニュー抑止）、タップハイライト透明化を適用。touch-action: manipulation（ダブルタップズーム抑止）は継承されないため子要素にも適用し、音量スライダー（input）は除外。
+- 手帳・ログ等のパネル（#panel-overlay）はコピーできるよう対象外（user-select: auto のまま）。
+- 検証: 実プレイで本文をドラッグ選択・ダブルクリックしても選択文字列が空になること、#text-window の user-select: none / touch-action: manipulation、パネル側 auto を確認。verify-playthrough 3 PASS。verify-ui は54 PASS / 2 FAIL（「半券を見せる」コマンド名の旧形式前提で、今回の変更とは無関係の既存追随漏れ）。
+- キャッシュバスター v=20261222b。

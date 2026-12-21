@@ -29,6 +29,25 @@ body {
   display: none;
 }
 
+/* 本編・オープニングはクリック操作が中心なので、文章のテキスト選択と
+ * 長押しメニュー、ダブルタップズームを抑える（2026-12-22 安田の指摘：
+ * クリックで次へ進めていると文章が選択状態になる）。
+ * 手帳・ログ等のパネル（#panel-overlay）はコピーできるよう対象外。 */
+#game-screen,
+#opening-screen {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* touch-action は継承されないので子要素にも当てる。
+ * 音量スライダー（input）はドラッグ操作を壊さないよう除く */
+#game-screen *:not(input),
+#opening-screen *:not(input) {
+  touch-action: manipulation;
+}
+
 /* フッター常時表示はタイトル・章タイトル・ギアボタンのみ（ADR-0032）。
  * 手帳・地図などの各種UIはギアボタンで開くパネルに収納する */
 #footer-bar {
