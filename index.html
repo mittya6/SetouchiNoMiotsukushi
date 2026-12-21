@@ -23,7 +23,13 @@
     </div>
     <div id="opening-card">
       <p id="opening-title">瀬戸内の澪標</p>
-      <button id="start-button" type="button">はじめる</button>
+      <!-- 前回の続き（自動セーブ／手動セーブの新しい方）があれば
+           「つづきから」も出す（ADR-0043） -->
+      <div id="opening-actions">
+        <button id="start-button" type="button">はじめる</button>
+        <button id="continue-button" type="button" hidden>つづきから</button>
+      </div>
+      <p id="continue-note" hidden></p>
     </div>
     <div id="opening-footer" aria-hidden="true">
       <span id="opening-footer-title">瀬戸内の澪標</span>
@@ -72,6 +78,8 @@
           <button id="save-button" type="button">セーブ</button>
           <button id="load-button" type="button">ロード</button>
           <button id="settings-button" type="button">設定</button>
+          <!-- クリア後に出る（ADR-0044） -->
+          <button id="extras-button" type="button" hidden>おまけ</button>
         </nav>
         <div id="audio-controls">
           <button id="mute-button" type="button" aria-label="音楽のオン・オフ"
@@ -101,6 +109,6 @@
     </section>
   </div>
 </main>
-<script src="src/engine.js?v=20261221a"></script>
+<script src="src/engine.js?v=20261221b"></script>
 </body>
 </html>
