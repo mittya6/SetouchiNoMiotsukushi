@@ -93,12 +93,6 @@ const state = {
   displayedSceneSrc: null,    // 実際に画面に出ている背景画像
   sceneImageRestore: null,    // 初回1枚画の後に戻す情景 { image }（ADR-0036）
   visitedScenes: new Set(),   // 訪れたシーン（地図の既訪表示用）
-  seenCommands: {},     // sceneId -> Set(一度メニューに出したコマンドlabel)（ADR-0043）
-  freshCommands: {},    // sceneId -> Set(後から現れた未選択のコマンドlabel)＝「新」印
-  notebookUnread: false, // 手帳に新しい記録があり、まだ開いていない（ADR-0043）
-  asking: null,         // 推理の問いに答えている最中 { id, sceneId, label, outcome }（ADR-0044）
-  showing: null,        // 「みせる」で証拠品を選んでいる最中 { sceneId, label }（ADR-0045）
-  firstAnswers: {},     // 推理ID -> 最初の答えが正解だったか（ADR-0044）
   mood: null,                 // 現在の時間帯・天気（背景演出）
   ambience: null,             // 現在の環境音ID
 };
@@ -119,9 +113,6 @@ const el = {
   opening: document.getElementById("opening-screen"),
   gameScreen: document.getElementById("game-screen"),
   startButton: document.getElementById("start-button"),
-  continueButton: document.getElementById("continue-button"),
-  continueNote: document.getElementById("continue-note"),
-  extrasButton: document.getElementById("extras-button"),
   footerBar: document.getElementById("footer-bar"),
   gearButton: document.getElementById("gear-button"),
   gearPanel: document.getElementById("gear-panel"),
@@ -217,18 +208,7 @@ const TEXT_SPEEDS = [
   { value: 12, label: "はやい" },
   { value: 0, label: "一瞬" },
 ];
-// 文字の大きさ（ADR-0043）。本文・コマンド・パネルの文字に掛ける倍率
-const TEXT_SCALES = [
-  { value: 1, label: "標準" },
-  { value: 1.15, label: "大" },
-  { value: 1.3, label: "特大" },
-];
-const settings = { textSpeed: 12, textScale: 1 }; // 保存値は起動時に hydrateStorage() で反映
-
-function applyTextScale() {
-  document.documentElement.style.setProperty(
-    "--text-scale", String(settings.textScale));
-}
+const settings = { textSpeed: 12 }; // 保存値は起動時に hydrateStorage() で反映
 
 function saveSettings() {
   storageTouched.settings = true;
@@ -403,13 +383,30 @@ function preloadImage(src) {
   if (cached) return cached.promise;
   const entry = { img: new Image(), loaded: false, failed: false, promise: null };
   entry.promise = new Promise((resolve) => {
-    entry.img.onload = () => { entry.loaded = true; resolve(true); };
-    entry.img.onerror = () => { entry.failed = true; resolve(false); };
+    let done = false;
+    const finish = (ok) => {
+      if (done) return;
+      done = true;
+      if (ok) entry.loaded = true; else entry.failed = true;
+      resolve(ok);
+    };
+    // onload は読み込み完了であって描画可能（デコード完了）ではない。
+    // 大きなPNGは表示の瞬間にデコードが走り、その間ブラウザが
+    // 前の人物画像を表示し続けて「一瞬前のキャラクターが見える」
+    // ことがあるため、decode() の完了まで待ってから完了扱いにする。
+    const decodeThenFinish = () => {
+      if (entry.img.decode) {
+        entry.img.decode().then(() => finish(true), () => finish(true));
+      } else {
+        finish(true);
+      }
+    };
+    entry.img.onload = decodeThenFinish;
+    entry.img.onerror = () => finish(false);
     entry.img.src = src;
     // キャッシュ済みで onload より先に完了している場合の保険
     if (entry.img.complete && entry.img.naturalWidth > 0) {
-      entry.loaded = true;
-      resolve(true);
+      decodeThenFinish();
     }
   });
   imageCache.set(src, entry);
@@ -496,7 +493,6 @@ const paging = {
   pages: [],       // { text, start, end }（start/end は全文中の位置）
   index: 0,        // 現在ページ
   width: 0,        // 分割時の本文幅（リサイズ検知用）
-  height: 0,       // 分割時の本文枠の高さ（リサイズ検知用、ADR-0043）
   stages: [],      // 文章途中の演出切替 { offset, entry }（ADR-0014）
 };
 
@@ -636,7 +632,6 @@ function measureFits(text, availHeight) {
 function paginateText(full) {
   paging.full = full;
   paging.width = el.textBody.clientWidth;
-  paging.height = el.text.clientHeight;
   const cs = getComputedStyle(el.text);
   const availHeight = el.text.clientHeight -
     parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
@@ -751,27 +746,18 @@ function advanceText() {
 el.text.addEventListener("click", () => advanceText());
 
 /* 幅が変わったら再分割し、読んでいた位置のページへ戻る */
-/* 読んでいた位置を保ったまま再分割する（幅の変化・文字の大きさ変更） */
-function repaginateKeepingPosition() {
-  if (!paging.full || pendingDisplay) return;
-  const offset = paging.pages[paging.index]
-    ? paging.pages[paging.index].start : 0;
-  const wasTyping = !!typewriter.timer;
-  paginateText(paging.full);
-  let index = paging.pages.findIndex((p) => offset < p.end);
-  if (index < 0) index = paging.pages.length - 1;
-  renderPage(index, !wasTyping);
-}
-
 let resizeTimer = null;
 window.addEventListener("resize", () => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => {
-    if (!paging.full) return;
-    // 幅が変わるか、スマホの縦幅で本文の行数が変わったら分け直す（ADR-0043）
-    if (el.textBody.clientWidth === paging.width &&
-        el.text.clientHeight === paging.height) return;
-    repaginateKeepingPosition();
+    if (!paging.full || el.textBody.clientWidth === paging.width) return;
+    const offset = paging.pages[paging.index]
+      ? paging.pages[paging.index].start : 0;
+    const wasTyping = !!typewriter.timer;
+    paginateText(paging.full);
+    let index = paging.pages.findIndex((p) => offset < p.end);
+    if (index < 0) index = paging.pages.length - 1;
+    renderPage(index, !wasTyping);
   }, 150);
 });
 
@@ -854,6 +840,7 @@ function characterImage(def, expression) {
 
 /* 話者ポートレートの切替計画を返す。
  * { src: 待つべき画像src（変わらない場合はnull）, apply: 実切替 } */
+let portraitSwapSeq = 0;
 function portraitPlan(speakerId, expression) {
   state.currentSpeaker = speakerId || null;
   state.currentExpression = expression || null;
@@ -865,6 +852,7 @@ function portraitPlan(speakerId, expression) {
     return {
       src: null,
       apply() {
+        portraitSwapSeq += 1; // 保留中の表示を無効化
         el.portraitBox.hidden = true;
         state.displayedPortraitSrc = null;
       },
@@ -875,11 +863,35 @@ function portraitPlan(speakerId, expression) {
   return {
     src: unchanged ? null : src,
     apply() {
+      if (unchanged) return;
+      const seq = ++portraitSwapSeq;
+      // 新しい画像が描画可能になるまでは人物を隠す。src を差し替えた
+      // 直後に表示すると、デコードが終わるまで前の人物が一瞬見える
+      // ことがあるため。プリロード（デコード込み）済みなら即表示する。
+      const ready = imageSettled(src);
+      if (!ready) el.portraitBox.hidden = true;
       el.portrait.src = src;
       el.portrait.alt = def.name || "";
       el.portraitName.textContent = def.name || "";
-      el.portraitBox.hidden = false;
       state.displayedPortraitSrc = src;
+      if (ready) {
+        el.portraitBox.hidden = false;
+        return;
+      }
+      const show = () => {
+        if (seq === portraitSwapSeq &&
+            state.displayedPortraitSrc === src) {
+          el.portraitBox.hidden = false;
+        }
+      };
+      if (el.portrait.decode) {
+        el.portrait.decode().then(show, show);
+      } else if (el.portrait.complete) {
+        show();
+      } else {
+        el.portrait.addEventListener("load", show, { once: true });
+        el.portrait.addEventListener("error", show, { once: true });
+      }
     },
   };
 }
@@ -958,33 +970,10 @@ function restoreSceneImage() {
 
 function itemsCommand() {
   return {
-    // 長いラベルは中身が分かりにくいので短くする（ADR-0043）
-    label: "てちょう",
+    label: "もちもの・てちょう（証拠・人物・推理）",
     system: true, // 既読マーク・ログ対象外のシステムコマンド
-    notebook: true, // 新しい記録の印はこのコマンドだけに付ける
     action() { openNotebook("evidence"); },
   };
-}
-
-/* 「新」印（ADR-0043）: そのシーンで一度メニューを出した後に、
- * フラグや持ち物で新しく現れたコマンドに付ける。選ぶまで残る。
- * シーンに初めて入ったときのコマンドは全部新しいので付けない。 */
-function updateFreshCommands(sceneId, commands) {
-  const seen = state.seenCommands[sceneId];
-  if (!state.freshCommands[sceneId]) state.freshCommands[sceneId] = new Set();
-  const fresh = state.freshCommands[sceneId];
-  commands.forEach((cmd) => {
-    if (cmd.system) return;
-    if (seen && !seen.has(cmd.label)) fresh.add(cmd.label);
-  });
-  const next = seen || new Set();
-  commands.forEach((cmd) => { if (!cmd.system) next.add(cmd.label); });
-  state.seenCommands[sceneId] = next;
-}
-
-function isFresh(cmd) {
-  const fresh = state.freshCommands[state.sceneId];
-  return !cmd.system && !!fresh && fresh.has(cmd.label) && !isVisited(cmd);
 }
 
 /* ---- 手帳（証拠品・人物メモ・章末の推理） ----
@@ -992,10 +981,8 @@ function isFresh(cmd) {
  * （フラグ・証拠で増える）、推理は deductions（章末シーン到達で解禁）。
  * 誤答は篠原の独白で突っ込み、正答はフラグに記録する（結末は変えない）。 */
 function deductionUnlocked(ded) {
-  // 答えたことのある推理（正解・途中とも）を手帳に出す（ADR-0044）
-  return state.flags.has(ded.id) ||
-    Object.prototype.hasOwnProperty.call(state.firstAnswers, ded.id) ||
-    !!(state.asking && state.asking.id === ded.id);
+  return state.visitedScenes.has(ded.unlockScene) ||
+    state.sceneId === ded.unlockScene;
 }
 
 function notebookTabs(active) {
@@ -1015,10 +1002,6 @@ function notebookTabs(active) {
 
 function openNotebook(tab) {
   const active = tab || "evidence";
-  if (state.notebookUnread) {
-    state.notebookUnread = false;
-    renderMenu();
-  }
   openPanel("篠原の手帳");
   el.panelBody.appendChild(notebookTabs(active));
   const body = document.createElement("div");
@@ -1026,18 +1009,8 @@ function openNotebook(tab) {
   el.panelBody.appendChild(body);
 
   if (active === "evidence") {
-    const hint = currentHint();
-    if (hint) {
-      const p = document.createElement("p");
-      p.className = "notebook-hint";
-      p.textContent = `いま気になっていること：${hint}`;
-      body.appendChild(p);
-    }
     if (state.items.length === 0) {
-      const p = document.createElement("p");
-      p.className = "backlog-empty";
-      p.textContent = "まだ証拠品はない。聞き込みと調べ物で集まっていく。";
-      body.appendChild(p);
+      body.innerHTML = "<p class=\"backlog-empty\">まだ証拠品はない。聞き込みと調べ物で集まっていく。</p>";
       return;
     }
     state.items.forEach((id) => {
@@ -1086,11 +1059,10 @@ function openNotebook(tab) {
     return;
   }
 
-  // 推理タブ（ADR-0044）: 推理は本筋の「すいり」コマンドで答える。
-  // 手帳では、答えた推理とその結果を見返せる（ここでは答え直せない）
+  // 推理タブ
   const deds = (state.data.deductions || []).filter(deductionUnlocked);
   if (deds.length === 0) {
-    body.innerHTML = "<p class=\"backlog-empty\">推理はまだない。手がかりがそろうと「すいり」のコマンドが現れる。</p>";
+    body.innerHTML = "<p class=\"backlog-empty\">章の終わりに、ここで推理を整理できる。</p>";
     return;
   }
   deds.forEach((ded) => {
@@ -1102,18 +1074,24 @@ function openNotebook(tab) {
     head.textContent = `【${ded.chapter}の推理】${ded.question}` +
       (solved ? "　✓" : "");
     div.appendChild(head);
-    const p = document.createElement("p");
-    p.className = "deduction-reply";
-    if (solved) {
-      const correct = ded.choices.find((c) => c.correct) || {};
-      const first = state.firstAnswers[ded.id];
-      p.textContent = `答え：${correct.label || ""}` +
-        (first === true ? "（最初の答えで正解）"
-          : first === false ? "（考え直して正解）" : "");
-    } else {
-      p.textContent = "まだ答えが出ていない。";
-    }
-    div.appendChild(p);
+    const reply = document.createElement("p");
+    reply.className = "deduction-reply";
+    ded.choices.forEach((choice) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "deduction-choice";
+      btn.textContent = choice.label;
+      btn.addEventListener("click", () => {
+        reply.textContent = choice.reply || "";
+        if (choice.correct) {
+          state.flags.add(ded.id);
+          head.textContent = `【${ded.chapter}の推理】${ded.question}　✓`;
+          playSe("page");
+        }
+      });
+      div.appendChild(btn);
+    });
+    div.appendChild(reply);
     body.appendChild(div);
   });
 }
@@ -1124,23 +1102,14 @@ function currentIsland() {
   return map && map.sceneIsland ? map.sceneIsland[state.sceneId] : null;
 }
 
-/* 地図（ADR-0046）: routes は [島A, 島B, 所要の説明]。withLabels で
- * 航路の中ほどに所要時間を出す（隅に一瞬出す小さな地図では出さない） */
-function routeShort(label) {
-  return String(label || "").replace(/（.*）/, "");
-}
-
-function mapSvg(withLabels) {
+function mapSvg() {
   const map = state.data.map;
   const byId = Object.fromEntries(map.islands.map((i) => [i.id, i]));
   const here = currentIsland();
-  const routes = (map.routes || []).map(([a, b, label]) => {
+  const routes = (map.routes || []).map(([a, b]) => {
     const A = byId[a]; const B = byId[b];
     if (!A || !B) return "";
-    const line = `<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" class="map-route"/>`;
-    if (!withLabels || !label) return line;
-    const mx = (A.x + B.x) / 2; const my = (A.y + B.y) / 2;
-    return `${line}<text x="${mx}" y="${my - 1.2}" class="map-route-label">${routeShort(label)}</text>`;
+    return `<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" class="map-route"/>`;
   }).join("");
   const islands = map.islands.map((isle) => {
     const visited = [...state.visitedScenes].some(
@@ -1148,7 +1117,7 @@ function mapSvg(withLabels) {
     const cls = ["map-island",
       isle.id === here ? "current" : "",
       visited ? "visited" : ""].join(" ");
-    return `<g class="${cls}" data-island="${isle.id}">
+    return `<g class="${cls}">
       <ellipse cx="${isle.x}" cy="${isle.y}" rx="13" ry="8"/>
       <text x="${isle.x}" y="${isle.y + 1.5}">${isle.name}</text>
       ${isle.id === here ? `<circle cx="${isle.x}" cy="${isle.y - 9}" r="2.2" class="map-pin"/>` : ""}
@@ -1161,7 +1130,7 @@ function mapSvg(withLabels) {
 function openMap() {
   openPanel("島々の地図");
   const wrap = document.createElement("div");
-  wrap.innerHTML = mapSvg(true);
+  wrap.innerHTML = mapSvg();
   el.panelBody.appendChild(wrap);
   const map = state.data.map;
   const here = (map.islands || []).find((i) => i.id === currentIsland());
@@ -1172,29 +1141,6 @@ function openMap() {
     ? `現在地：${here.name}（${(scene && scene.place) || ""}）。${here.note || ""}`
     : `現在地：${(scene && scene.place) || ""}`;
   el.panelBody.appendChild(note);
-  // 島の案内（ADR-0046）: 名物・航路と所要時間・時刻表・味わったもの。
-  // 地図の島か下のボタンで切り替える。最初は現在地の島
-  const detail = document.createElement("div");
-  detail.className = "map-detail";
-  const tabs = document.createElement("div");
-  tabs.className = "notebook-tabs";
-  const showIsland = (id) => {
-    [...tabs.children].forEach((b) => b.classList.toggle("active", b.dataset.island === id));
-    renderIslandDetail(detail, id);
-  };
-  (map.islands || []).forEach((isle) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.dataset.island = isle.id;
-    b.textContent = isle.name;
-    b.addEventListener("click", () => showIsland(isle.id));
-    tabs.appendChild(b);
-  });
-  wrap.querySelectorAll(".map-island").forEach((g) => {
-    g.addEventListener("click", () => showIsland(g.dataset.island));
-  });
-  el.panelBody.append(tabs, detail);
-  showIsland(here ? here.id : (map.islands[0] || {}).id);
   // 地図から移動：今選べる「いどう」コマンドをそのまま実行できる
   const moves = state.visibleCommands
     .map((cmd, i) => ({ cmd, i }))
@@ -1220,44 +1166,6 @@ function openMap() {
   }
 }
 
-function renderIslandDetail(box, id) {
-  const map = state.data.map;
-  const isle = (map.islands || []).find((i) => i.id === id);
-  box.innerHTML = "";
-  if (!isle) return;
-  const byId = Object.fromEntries(map.islands.map((i) => [i.id, i]));
-  const add = (cls, text) => {
-    const p = document.createElement("p");
-    p.className = cls;
-    p.textContent = text;
-    box.appendChild(p);
-  };
-  add("evidence-head", `◆ ${isle.name}`);
-  if (isle.specialty) add("map-line", `名物：${isle.specialty}`);
-  const routes = (map.routes || []).filter(([a, b]) => a === id || b === id);
-  if (routes.length) {
-    add("map-sub", "航路");
-    routes.forEach(([a, b, label]) => {
-      const other = byId[a === id ? b : a];
-      add("map-line", `・${other ? other.name : ""}　${label || ""}`);
-    });
-  }
-  if ((isle.ferry || []).length) {
-    add("map-sub", "フェリー時刻表");
-    isle.ferry.forEach((line) => add("map-line", `・${line}`));
-  }
-  const foods = (isle.foods || []);
-  if (foods.length) {
-    add("map-sub", "味わったもの");
-    const eaten = foods.filter((f) => state.flags.has(f.flag));
-    if (eaten.length) {
-      eaten.forEach((f) => add("map-line", `・${f.text}`));
-    } else {
-      add("map-line backlog-empty", "まだない");
-    }
-  }
-}
-
 /* 島を移ったとき、情景の隅に小さな地図を一瞬出す（操作は邪魔しない） */
 let mapToastTimer = null;
 function showMapToast() {
@@ -1274,37 +1182,15 @@ function showMapToast() {
 
 function renderMenu() {
   const scene = state.data.scenes[state.sceneId];
-  const ded = state.asking && findDeduction(state.asking.id);
-  const showCmd = !ded && state.showing &&
-    (scene.commands || []).find((c) => c.label === state.showing.label);
-  if (showCmd) {
-    // 「みせる」の間は、コマンドの代わりに持っている証拠品を並べる（ADR-0045）
-    state.visibleCommands = state.items.map((id) => ({
-      label: (state.data.items[id] || {}).name || id, showItem: id, system: true,
-    }));
-    state.visibleCommands.push({ label: "やめる", cancelShow: true, system: true });
-  } else if (ded) {
-    // 推理の問いに答えている間は、コマンドの代わりに選択肢を出す（ADR-0044）
-    state.visibleCommands = ded.choices.map((choice) => ({
-      label: choice.label, choice, system: true,
-    }));
-    state.visibleCommands.push({
-      label: "もう少し調べる", cancelAsk: true, system: true,
-    });
-  } else {
-    state.visibleCommands = (scene.commands || []).filter(commandVisible);
-    // 章終了シーンなど、次へ進む一択にしたい場面では「もちもの」も出さない
-    if (!scene.hideItemsCommand) state.visibleCommands.push(itemsCommand());
-  }
+  state.visibleCommands = (scene.commands || []).filter(commandVisible);
+  // 章終了シーンなど、次へ進む一択にしたい場面では「もちもの」も出さない
+  if (!scene.hideItemsCommand) state.visibleCommands.push(itemsCommand());
   if (state.selected >= state.visibleCommands.length) state.selected = 0;
-  updateFreshCommands(state.sceneId, state.visibleCommands);
 
   el.menu.innerHTML = "";
-  el.menu.classList.toggle("asking", !!ded);
   state.visibleCommands.forEach((cmd, i) => {
     const btn = document.createElement("button");
     btn.type = "button";
-    if (cmd.choice) btn.classList.add("choice");
     const visited = !cmd.system && isVisited(cmd);
     if (visited) {
       btn.classList.add("visited");
@@ -1314,18 +1200,6 @@ function renderMenu() {
       mark.setAttribute("aria-hidden", "true");
       btn.appendChild(mark);
       btn.setAttribute("aria-label", `${cmd.label}（選択済み）`);
-    } else if (isFresh(cmd)) {
-      btn.classList.add("fresh");
-      const mark = document.createElement("span");
-      mark.className = "fresh-mark";
-      mark.textContent = "新";
-      mark.setAttribute("aria-hidden", "true");
-      btn.appendChild(mark);
-      btn.setAttribute("aria-label", `${cmd.label}（新しい）`);
-    }
-    if (cmd.notebook && state.notebookUnread) {
-      btn.classList.add("notebook-unread");
-      btn.setAttribute("aria-label", `${cmd.label}（新しい記録あり）`);
     }
     btn.appendChild(document.createTextNode(cmd.label));
     if (i === state.selected) btn.classList.add("selected");
@@ -1376,12 +1250,7 @@ function enterScene(sceneId, opts) {
   const portrait = portraitPlan(
     options.speaker !== undefined ? options.speaker : scene.speaker,
     options.expression !== undefined ? options.expression : scene.expression);
-  let lines = options.lines !== undefined ? options.lines : scene.lines;
-  // エンディングでは推理の記録を本文の後ろに付け、おまけを開く（ADR-0044）
-  if (scene.showRecord && options.log !== false) {
-    lines = [...(lines || []), ...recordLines()];
-    markCleared();
-  }
+  const lines = options.lines !== undefined ? options.lines : scene.lines;
   // 文章途中に演出切替（ADR-0014）がある場合は、移動先シーンの背景・場所・
   // BGMを最初に適用せず、演出指定の行が決める（例: 民宿で話してから夕景へ）。
   const stages = collectStages(lines);
@@ -1427,9 +1296,6 @@ function enterScene(sceneId, opts) {
     requestBgm(options.bgm !== undefined ? options.bgm : scene.bgm);
   }
   renderMenu();
-  autosave();
-  // 章の最初の場面に入ったら、章えらび用にその時点を残す（ADR-0044）
-  if (gameStarted && options.log !== false) recordCheckpoint(buildSaveData());
 }
 
 function executeCommand(index) {
@@ -1441,38 +1307,12 @@ function executeCommand(index) {
     cmd.action();
     return;
   }
-  if (cmd.choice) {
-    answerQuestion(cmd.choice);
-    return;
-  }
-  if (cmd.cancelAsk) {
-    cancelQuestion();
-    return;
-  }
-  if (cmd.showItem) {
-    showItemTo(cmd.showItem);
-    return;
-  }
-  if (cmd.cancelShow) {
-    cancelShow();
-    return;
-  }
-  if (cmd.extras) {
-    openExtras();
-    return;
-  }
   if (cmd.restart) {
     // 最初から遊ぶ：進行状態を初期化して開始シーンへ戻る（セーブスロットは残す）
     state.flags = new Set();
     state.items = [];
     state.visited = {};
     state.visitedScenes = new Set();
-    state.seenCommands = {};
-    state.freshCommands = {};
-    state.notebookUnread = false;
-    state.asking = null;
-    state.showing = null;
-    state.firstAnswers = {};
     state.backlog = [];
     state.selected = 0;
     enterScene(state.data.startScene);
@@ -1492,24 +1332,6 @@ function executeCommand(index) {
     cmdLines = withFirstTimeFurigana(cmdLines, cmd.firstTimeFurigana);
   }
   const showFirstTimeImage = firstTime && !!cmd.firstTimeImage;
-  if (showFirstTimeImage) recordGalleryImage(cmd.firstTimeImage);
-  if (cmd.ask) {
-    // 推理の問い（ADR-0044）。答えが正しければ、このコマンドの
-    // setFlag／giveItem／goto と successLines が実行される
-    startQuestion(cmd, cmdLines);
-    return;
-  }
-  if (cmd.show) {
-    startShow(cmd, cmdLines);
-    return;
-  }
-  applyCommandOutcome(cmd, cmdLines, showFirstTimeImage);
-}
-
-/* コマンドの結果（フラグ・証拠・移動・本文表示）を実行する。
- * 推理の正解時（answerQuestion）からも使う */
-function applyCommandOutcome(cmd, linesIn, showFirstTimeImage) {
-  let cmdLines = linesIn;
   if (showFirstTimeImage) {
     const dest = cmd.goto ? state.data.scenes[cmd.goto] : null;
     cmdLines = withFirstTimeImage(
@@ -1521,7 +1343,6 @@ function applyCommandOutcome(cmd, linesIn, showFirstTimeImage) {
   if (cmd.setFlag) state.flags.add(cmd.setFlag);
   if (cmd.giveItem && !state.items.includes(cmd.giveItem)) {
     state.items.push(cmd.giveItem);
-    state.notebookUnread = true; // 「てちょう」に印（renderMenu で描く）
     playSe("page"); // 証拠品入手
     showSystemMessage(
       `手帳に記録した：${(state.data.items[cmd.giveItem] || {}).name || cmd.giveItem}`);
@@ -1554,313 +1375,6 @@ function applyCommandOutcome(cmd, linesIn, showFirstTimeImage) {
   });
   requestBgm(cmd.bgm);
   renderMenu();
-  autosave();
-}
-
-/* ---- 推理の問い（ADR-0044） ----
- * 「すいり」コマンド（ask: 推理ID）で、本文に問いを出し、コマンドの
- * 代わりに選択肢を並べる。誤答は篠原の独白（choice.reply）で突っ込み、
- * もう一度選べる。正答でそのコマンドの結果（setFlag／giveItem／goto）を
- * 実行し、reply と successLines を本文に流す。最初の答えが正解だったかは
- * firstAnswers に記録し、エンディングの記録に使う。
- * 「もう少し調べる」で問いを閉じて、調べ直してから戻れる（詰まない）。 */
-function findDeduction(id) {
-  return (state.data.deductions || []).find((d) => d.id === id) || null;
-}
-
-function startQuestion(cmd, cmdLines) {
-  const ded = findDeduction(cmd.ask);
-  if (!ded) {
-    applyCommandOutcome(cmd, cmdLines, false);
-    return;
-  }
-  restoreSceneImage();
-  state.asking = {
-    id: ded.id, sceneId: state.sceneId, label: cmd.label,
-    // 正解したときに実行する結果。「みせる」の反応から問いに入る場合も
-    // あるので、コマンドを探し直さずにここへ写しておく
-    outcome: {
-      label: cmd.label, setFlag: cmd.setFlag, giveItem: cmd.giveItem,
-      goto: cmd.goto, successLines: cmd.successLines,
-      speaker: cmd.goto ? cmd.speaker : undefined,
-      expression: cmd.goto ? cmd.expression : undefined,
-    },
-  };
-  state.selected = 0;
-  const portrait = portraitPlan(cmd.speaker || null, cmd.expression);
-  showLines([...cmdLines, `【推理】${ded.question}`], {
-    images: [portrait.src],
-    applyImages: portrait.apply,
-  });
-  requestBgm(cmd.bgm);
-  renderMenu();
-  autosave();
-}
-
-function answerQuestion(choice) {
-  const ded = state.asking && findDeduction(state.asking.id);
-  if (!ded) {
-    state.asking = null;
-    renderMenu();
-    return;
-  }
-  pushBacklog("", `▶ ${choice.label}`);
-  if (!Object.prototype.hasOwnProperty.call(state.firstAnswers, ded.id)) {
-    state.firstAnswers[ded.id] = !!choice.correct;
-  }
-  if (!choice.correct) {
-    const portrait = portraitPlan(null);
-    // 問いをもう一度出しておく（選択肢だけ残ると何を問われているか見失う）
-    showLines([choice.reply || "（いや、違う）", "（もう一度、考え直そう）",
-      `【推理】${ded.question}`], {
-      images: [portrait.src],
-      applyImages: portrait.apply,
-    });
-    renderMenu();
-    autosave();
-    return;
-  }
-  state.flags.add(ded.id);
-  playSe("page");
-  const scene = state.data.scenes[state.asking.sceneId];
-  const cmd = state.asking.outcome || (scene &&
-    (scene.commands || []).find((c) => c.label === state.asking.label));
-  state.asking = null;
-  state.selected = 0;
-  const lines = [...(choice.reply ? [choice.reply] : []),
-    ...((cmd && cmd.successLines) || [])];
-  if (!cmd) {
-    showLines(lines);
-    renderMenu();
-    autosave();
-    return;
-  }
-  applyCommandOutcome(cmd, lines, false);
-}
-
-function cancelQuestion() {
-  state.asking = null;
-  state.selected = 0;
-  const portrait = portraitPlan(null);
-  showLines(["（もう少し、手がかりを確かめてからにしよう）"], {
-    images: [portrait.src],
-    applyImages: portrait.apply,
-  });
-  renderMenu();
-  autosave();
-}
-
-/* ---- みせる（ADR-0045） ----
- * コマンドの show: { reactions: [...], default: [...] } で、持っている
- * 証拠品から1つを選んで相手に見せる。反応は reactions の上から、
- * item が一致し requiresFlag／hideIfFlag を満たす最初のもの。
- * 反応には lines と setFlag／giveItem／goto／speaker／expression／bgm、
- * または ask（そのまま推理の問いへ）を書ける。合う反応がなければ
- * default の台詞（相手の speaker で）。どちらの後もコマンド選択に戻る。 */
-function startShow(cmd, cmdLines) {
-  restoreSceneImage();
-  state.showing = { sceneId: state.sceneId, label: cmd.label };
-  state.selected = 0;
-  const portrait = portraitPlan(cmd.speaker || null, cmd.expression);
-  const lines = cmdLines.length ? cmdLines : ["（何を見せようか）"];
-  showLines(lines, { images: [portrait.src], applyImages: portrait.apply });
-  requestBgm(cmd.bgm);
-  renderMenu();
-  autosave();
-}
-
-function reactionMatches(r, itemId) {
-  if (r.item !== itemId) return false;
-  if (r.requiresFlag && !state.flags.has(r.requiresFlag)) return false;
-  if (r.hideIfFlag && state.flags.has(r.hideIfFlag)) return false;
-  return true;
-}
-
-function showItemTo(itemId) {
-  const scene = state.data.scenes[state.sceneId];
-  const cmd = state.showing &&
-    (scene.commands || []).find((c) => c.label === state.showing.label);
-  state.showing = null;
-  state.selected = 0;
-  if (!cmd || !cmd.show) {
-    renderMenu();
-    return;
-  }
-  const name = (state.data.items[itemId] || {}).name || itemId;
-  pushBacklog("", `▶ ${name}を見せた`);
-  const reaction = (cmd.show.reactions || [])
-    .find((r) => reactionMatches(r, itemId));
-  if (!reaction) {
-    const portrait = portraitPlan(cmd.speaker || null, cmd.show.defaultExpression);
-    showLines(cmd.show.default || ["（反応はない。別のものを見せよう）"], {
-      images: [portrait.src], applyImages: portrait.apply,
-    });
-    renderMenu();
-    autosave();
-    return;
-  }
-  if (reaction.se) playSe(reaction.se);
-  const outcome = {
-    label: cmd.label,
-    speaker: reaction.speaker !== undefined ? reaction.speaker : cmd.speaker,
-    expression: reaction.expression !== undefined
-      ? reaction.expression : cmd.expression,
-    setFlag: reaction.setFlag, giveItem: reaction.giveItem,
-    goto: reaction.goto, bgm: reaction.bgm,
-    ask: reaction.ask, successLines: reaction.successLines,
-  };
-  if (reaction.ask) {
-    startQuestion(outcome, reaction.lines || []);
-    return;
-  }
-  applyCommandOutcome(outcome, reaction.lines || [], false);
-}
-
-function cancelShow() {
-  state.showing = null;
-  state.selected = 0;
-  renderMenu();
-}
-
-/* いま気になっていること（ADR-0045）: data の hints を上から見て、
- * when（フラグか証拠品ID）がそろい unless が立っていない最後の1つ */
-function currentHint() {
-  const has = (key) => state.flags.has(key) || state.items.includes(key);
-  let hint = null;
-  (state.data.hints || []).forEach((h) => {
-    if (h.when && !has(h.when)) return;
-    if (h.unless && has(h.unless)) return;
-    hint = h;
-  });
-  return hint ? hint.text : "";
-}
-
-/* エンディングの推理の記録（ADR-0044）。showRecord の付いたシーンの
- * 本文の後ろに付ける。評価は data の records.ratings（min 以上で一番上） */
-function recordLines() {
-  const deds = state.data.deductions || [];
-  const n = deds.filter((d) => state.firstAnswers[d.id] === true).length;
-  const ratings = ((state.data.records || {}).ratings || [])
-    .filter((r) => n >= r.min)
-    .sort((a, b) => b.min - a.min);
-  const lines = ["", `推理の記録：最初の答えで正解 ${n}／${deds.length}`];
-  if (ratings[0]) {
-    lines.push(`評価：${ratings[0].title}`);
-    if (ratings[0].text) lines.push(ratings[0].text);
-  }
-  return lines;
-}
-
-/* ---- おまけ（ADR-0044）: 章えらび・1枚画・音楽 ----
- * クリア後に開ける。章の始まりの状態（checkpoints）、見た1枚画
- * （gallery）、クリア済みか（cleared）を、セーブとは別のキーに残す。
- * 「最初から遊ぶ」でも消えない。 */
-const EXTRAS_KEY = "setouchi-miotsukushi-extras";
-const extras = { cleared: false, gallery: [], checkpoints: {} };
-let extrasPrevBgm = null;
-
-function saveExtras() {
-  idbSet(EXTRAS_KEY, JSON.stringify(extras));
-}
-
-function updateExtrasButton() {
-  if (el.extrasButton) el.extrasButton.hidden = !extras.cleared;
-}
-
-function recordGalleryImage(src) {
-  if (!src || extras.gallery.includes(src)) return;
-  extras.gallery.push(src);
-  saveExtras();
-}
-
-function markCleared() {
-  if (extras.cleared) return;
-  extras.cleared = true;
-  saveExtras();
-  updateExtrasButton();
-}
-
-/* 章の始まり：その章で最初の自動セーブを、章えらび用に残す */
-function recordCheckpoint(data) {
-  if (!data.chapter || extras.checkpoints[data.chapter] || state.asking) return;
-  extras.checkpoints[data.chapter] = { ...data, backlog: [] };
-  saveExtras();
-}
-
-function chapterNumber(title) {
-  const m = /第(\d+)章/.exec(title || "");
-  return m ? Number(m[1]) : 99;
-}
-
-function openExtras(view) {
-  if (extrasPrevBgm === null) extrasPrevBgm = bgm.desired;
-  openPanel("おまけ");
-  if (view && view.image) {
-    const img = document.createElement("img");
-    img.className = "extras-large";
-    img.src = view.image;
-    img.alt = "";
-    const back = document.createElement("button");
-    back.type = "button";
-    back.className = "deduction-choice";
-    back.textContent = "一覧に戻る";
-    back.addEventListener("click", () => openExtras());
-    el.panelBody.append(img, back);
-    return;
-  }
-  const section = (title) => {
-    const h = document.createElement("p");
-    h.className = "evidence-head";
-    h.textContent = title;
-    el.panelBody.appendChild(h);
-  };
-  section("章をえらんで遊ぶ");
-  const chapters = Object.keys(extras.checkpoints)
-    .sort((a, b) => chapterNumber(a) - chapterNumber(b));
-  if (!chapters.length) {
-    const p = document.createElement("p");
-    p.className = "backlog-empty";
-    p.textContent = "まだない。";
-    el.panelBody.appendChild(p);
-  }
-  chapters.forEach((title) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "deduction-choice";
-    btn.textContent = title;
-    btn.addEventListener("click", () => {
-      extrasPrevBgm = null;
-      closePanel();
-      restoreSave(extras.checkpoints[title]);
-      showSystemMessage(`${title}の始まりから`);
-    });
-    el.panelBody.appendChild(btn);
-  });
-  section("1枚画");
-  const grid = document.createElement("div");
-  grid.className = "extras-gallery";
-  extras.gallery.forEach((src) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.setAttribute("aria-label", "1枚画を大きく見る");
-    const img = document.createElement("img");
-    img.src = src;
-    img.alt = "";
-    btn.appendChild(img);
-    btn.addEventListener("click", () => openExtras({ image: src }));
-    grid.appendChild(btn);
-  });
-  if (!extras.gallery.length) grid.textContent = "まだない。";
-  el.panelBody.appendChild(grid);
-  section("音楽");
-  Object.entries(state.data.music || {}).forEach(([id, def]) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "deduction-choice";
-    btn.textContent = `♪ ${def.name || id}`;
-    btn.addEventListener("click", () => requestBgm(id));
-    el.panelBody.appendChild(btn);
-  });
 }
 
 /* ---- ギアパネル（ADR-0032） ----
@@ -1915,12 +1429,6 @@ function openPanel(title) {
 
 function closePanel() {
   el.panelOverlay.hidden = true;
-  // おまけで曲を聴いていたら、場面の曲に戻す（ADR-0044）
-  if (extrasPrevBgm !== null) {
-    const prev = extrasPrevBgm;
-    extrasPrevBgm = null;
-    if (prev) requestBgm(prev);
-  }
 }
 
 el.panelClose.addEventListener("click", closePanel);
@@ -1994,72 +1502,31 @@ function openSettings() {
   });
   speedRow.append(speedLabel, speed);
 
-  // 文字の大きさ（ADR-0043）。変えたら今のページ位置のまま分け直す
-  const scaleRow = document.createElement("div");
-  scaleRow.className = "settings-row";
-  const scaleLabel = document.createElement("label");
-  scaleLabel.htmlFor = "settings-text-scale";
-  scaleLabel.textContent = "文字の大きさ";
-  const scale = document.createElement("select");
-  scale.id = "settings-text-scale";
-  TEXT_SCALES.forEach((s) => {
-    const opt = document.createElement("option");
-    opt.value = String(s.value);
-    opt.textContent = s.label;
-    if (s.value === settings.textScale) opt.selected = true;
-    scale.appendChild(opt);
-  });
-  scale.addEventListener("change", () => {
-    settings.textScale = Number(scale.value);
-    saveSettings();
-    applyTextScale();
-    repaginateKeepingPosition();
-  });
-  scaleRow.append(scaleLabel, scale);
-
   const note = document.createElement("p");
   note.className = "settings-note";
   note.textContent = "本文をクリックすると、そのページの全文表示→次のページへ進みます。設定はこのブラウザに保存されます。";
 
-  el.panelBody.append(volumeRow, speedRow, scaleRow, note);
+  el.panelBody.append(volumeRow, speedRow, note);
   paintVolumeSlider(volume);
 }
 
-/* ---- セーブ／ロード（1スロット、IndexedDBのみ） ----
- * 手動セーブ（SAVE_KEY）に加えて、場面に入るたび・コマンドを選ぶたびに
- * 自動セーブ（AUTOSAVE_KEY）する（ADR-0043）。オープニングの
- * 「つづきから」は、両方のうち新しい方から再開する。
- * 保存形式は両方同じ。 */
+/* ---- セーブ／ロード（1スロット、IndexedDBのみ） ---- */
 const SAVE_KEY = "setouchi-miotsukushi-save";
-const AUTOSAVE_KEY = "setouchi-miotsukushi-autosave";
-let gameStarted = false; // 「はじめる／つづきから」の後だけ自動セーブする
 
-function setsToArrays(obj) {
-  const out = {};
-  Object.entries(obj || {}).forEach(([k, set]) => { out[k] = [...set]; });
-  return out;
-}
-
-function arraysToSets(obj) {
-  const out = {};
-  Object.entries(obj || {}).forEach(([k, arr]) => {
-    out[k] = new Set(Array.isArray(arr) ? arr : []);
+async function saveGame() {
+  if (!state.sceneId) return;
+  const visited = {};
+  Object.entries(state.visited).forEach(([sceneId, set]) => {
+    visited[sceneId] = [...set];
   });
-  return out;
-}
-
-function buildSaveData() {
-  const scene = state.data.scenes[state.sceneId];
-  return {
+  const data = {
     version: 1,
     savedAt: new Date().toISOString(),
     sceneId: state.sceneId,
-    place: (scene && scene.place) || "",
-    chapter: (scene && scene.chapter) || "",
     flags: [...state.flags],
     items: state.items.slice(),
     backlog: state.backlog,
-    visited: setsToArrays(state.visited),
+    visited,
     currentLines: state.currentLines,
     sceneImageRestore: state.sceneImageRestore,
     currentSpeaker: state.currentSpeaker,
@@ -2068,22 +1535,8 @@ function buildSaveData() {
     bgm: bgm.desired,
     visitedScenes: [...state.visitedScenes],
     ambience: ambience.desired,
-    seenCommands: setsToArrays(state.seenCommands),
-    freshCommands: setsToArrays(state.freshCommands),
-    notebookUnread: state.notebookUnread,
-    // 文章途中で背景が切り替わる場面（ADR-0014）の途中から再開しても、
-    // そのとき見えていた背景と場所を出せるように残す
-    displayedScene: state.displayedSceneSrc,
-    placeText: el.place.textContent,
-    asking: state.asking,
-    showing: state.showing,
-    firstAnswers: state.firstAnswers,
   };
-}
-
-async function saveGame() {
-  if (!state.sceneId) return;
-  if (await idbSet(SAVE_KEY, JSON.stringify(buildSaveData()))) {
+  if (await idbSet(SAVE_KEY, JSON.stringify(data))) {
     const scene = state.data.scenes[state.sceneId];
     showSystemMessage(`セーブした（${(scene && scene.place) || state.sceneId}）`);
   } else {
@@ -2091,63 +1544,25 @@ async function saveGame() {
   }
 }
 
-/* 自動セーブ。続けて呼ばれても書き込みは最後の1回にまとめる。
- * 失敗しても何も表示しない（手動セーブがあるため、遊びを止めない） */
-let autosaveTimer = null;
-function autosave() {
-  if (!gameStarted || !state.sceneId) return;
-  clearTimeout(autosaveTimer);
-  autosaveTimer = setTimeout(() => {
-    idbSet(AUTOSAVE_KEY, JSON.stringify(buildSaveData()));
-  }, 300);
-}
-// ページを閉じる・アプリを切り替える直前にも、待たずに書いておく
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState !== "hidden" || !gameStarted) return;
-  clearTimeout(autosaveTimer);
-  if (state.sceneId) idbSet(AUTOSAVE_KEY, JSON.stringify(buildSaveData()));
-});
-
-async function readSave(key) {
-  const raw = await idbGet(key);
+async function loadGame() {
+  const raw = await idbGet(SAVE_KEY);
+  let data = null;
   try {
-    const data = JSON.parse(raw || "null");
-    if (!data || !data.sceneId || !state.data ||
-        !state.data.scenes[data.sceneId]) return null;
-    return data;
-  } catch (err) { return null; }
-}
-
-/* 「つづきから」用：手動セーブと自動セーブのうち新しい方 */
-async function newestSave() {
-  const [manual, auto] = await Promise.all([
-    readSave(SAVE_KEY), readSave(AUTOSAVE_KEY),
-  ]);
-  if (!manual) return auto;
-  if (!auto) return manual;
-  return String(auto.savedAt) >= String(manual.savedAt) ? auto : manual;
-}
-
-function restoreSave(data) {
+    data = JSON.parse(raw || "null");
+  } catch (err) { data = null; }
+  if (!data || !data.sceneId || !state.data.scenes[data.sceneId]) {
+    showSystemMessage("セーブデータがない");
+    return;
+  }
   state.flags = new Set(data.flags || []);
   state.items = (data.items || []).slice();
   state.backlog = Array.isArray(data.backlog) ? data.backlog : [];
-  state.visited = arraysToSets(data.visited);
+  state.visited = {};
+  Object.entries(data.visited || {}).forEach(([sceneId, labels]) => {
+    state.visited[sceneId] = new Set(labels);
+  });
   // 旧セーブには無いので、その場合は現在シーンだけ既訪にする
   state.visitedScenes = new Set(data.visitedScenes || [data.sceneId]);
-  // 旧セーブには「新」印の記録がない。その場合は印なしで始める
-  state.seenCommands = arraysToSets(data.seenCommands);
-  state.freshCommands = arraysToSets(data.freshCommands);
-  state.notebookUnread = !!data.notebookUnread;
-  if (data.displayedScene) {
-    el.sceneImage.src = data.displayedScene;
-    el.sceneImage.hidden = false;
-    state.displayedSceneSrc = data.displayedScene;
-  }
-  if (data.placeText !== undefined) el.place.textContent = data.placeText;
-  state.asking = data.asking || null;
-  state.showing = data.showing || null;
-  state.firstAnswers = { ...(data.firstAnswers || {}) };
   enterScene(data.sceneId, {
     lines: data.currentLines || [],
     speaker: data.currentSpeaker || null,
@@ -2158,16 +1573,6 @@ function restoreSave(data) {
   });
   // 初回1枚画の表示中にセーブされていたら、戻し先も復元する（ADR-0036）
   state.sceneImageRestore = data.sceneImageRestore || null;
-  if (data.ambience) requestAmbience(data.ambience);
-}
-
-async function loadGame() {
-  const data = await readSave(SAVE_KEY);
-  if (!data) {
-    showSystemMessage("セーブデータがない");
-    return;
-  }
-  restoreSave(data);
   showSystemMessage("ロードした");
 }
 
@@ -2177,19 +1582,9 @@ async function loadGame() {
  * 設定・音量を変えていたら、その新しい値を優先して上書きしない。
  * セーブはロード時に読むのでここでは触らない。 */
 async function hydrateStorage() {
-  const [idbSettings, idbAudio, idbExtras] = await Promise.all([
-    idbGet(SETTINGS_KEY), idbGet(AUDIO_KEY), idbGet(EXTRAS_KEY),
+  const [idbSettings, idbAudio] = await Promise.all([
+    idbGet(SETTINGS_KEY), idbGet(AUDIO_KEY),
   ]);
-
-  if (idbExtras) {
-    try {
-      const saved = JSON.parse(idbExtras);
-      extras.cleared = !!saved.cleared;
-      extras.gallery = Array.isArray(saved.gallery) ? saved.gallery : [];
-      extras.checkpoints = saved.checkpoints || {};
-      updateExtrasButton();
-    } catch (err) { /* 壊れていれば空で進む */ }
-  }
 
   if (idbSettings && !storageTouched.settings) {
     try {
@@ -2198,10 +1593,6 @@ async function hydrateStorage() {
         settings.textSpeed = saved.textSpeed;
         const speedSelect = document.getElementById("settings-text-speed");
         if (speedSelect) speedSelect.value = String(settings.textSpeed);
-      }
-      if (TEXT_SCALES.some((s) => s.value === saved.textScale)) {
-        settings.textScale = saved.textScale;
-        applyTextScale();
       }
     } catch (err) { /* 壊れていれば既定値で進む */ }
   }
@@ -2222,7 +1613,6 @@ document.getElementById("backlog-button").addEventListener("click", openBacklog)
 document.getElementById("save-button").addEventListener("click", saveGame);
 document.getElementById("load-button").addEventListener("click", loadGame);
 document.getElementById("settings-button").addEventListener("click", openSettings);
-el.extrasButton.addEventListener("click", () => openExtras());
 
 // 検証・デバッグ用に現在の進行状態を公開する
 window.__gameState = () => ({
@@ -2385,48 +1775,20 @@ async function boot() {
   // 待っている間にリサイズされていた場合に備え、表示直前にもう一度合わせる
   syncOpeningHeight();
   el.opening.classList.add("is-ready");
-  // 前回の続きがあれば「つづきから」を出す（ADR-0043）
-  const save = await newestSave();
-  if (save && el.opening.hidden === false && !gameStarted) {
-    continueSave = save;
-    el.continueButton.hidden = false;
-    el.continueNote.textContent = `前回：${save.place || ""}`;
-    el.continueNote.hidden = false;
-    el.continueButton.focus();
-  } else {
-    el.startButton.focus();
-  }
-}
-
-let continueSave = null;
-
-/* オープニングからゲーム画面へ。音楽の再生解禁を兼ねる */
-function leaveOpening() {
-  bgm.started = true;
-  gameStarted = true;
-  el.opening.hidden = true;
-  el.gameScreen.hidden = false;
-  el.text.focus(); // Enter／スペースのページ送りをすぐ使えるように
+  el.startButton.focus();
 }
 
 el.startButton.addEventListener("click", () => {
-  leaveOpening();
-  recordCheckpoint(buildSaveData()); // 第1章の始まり
+  bgm.started = true;
+  el.opening.hidden = true;
+  el.gameScreen.hidden = false;
+  el.text.focus(); // Enter／スペースのページ送りをすぐ使えるように
   playBgm(bgm.desired);
   playAmbience(ambience.desired);
   // オープニングの裏で流れ終わっていた導入文は、開始後に流し直す
   if (!pendingDisplay && !typewriter.timer && state.currentLines.length > 0) {
     renderText(linesToText(state.currentLines));
   }
-  autosave();
-});
-
-el.continueButton.addEventListener("click", () => {
-  if (!continueSave) return;
-  leaveOpening();
-  restoreSave(continueSave);
-  playBgm(bgm.desired);
-  playAmbience(ambience.desired);
 });
 
 boot();
