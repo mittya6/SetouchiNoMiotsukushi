@@ -410,11 +410,35 @@ body {
   color: #93a5ba;
 }
 
-#command-menu button:hover,
-#command-menu button.selected {
+/* 明るい枠は「今触れているコマンド」だけに出す（2026-12-22 安田指摘）。
+ * .selected は Enter で実行される対象を内部で保持するための印で、
+ * マウス操作中はホバーしているものだけを光らせる。カーソルがどの
+ * コマンドにも乗っていないときは全て通常表示になる。
+ * 矢印キーで操作しているとき（.keyboard-nav）だけ .selected を光らせる。
+ * hover が使える環境に限ることで、タップ後のホバー残りも防ぐ。 */
+@media (hover: hover) {
+  #command-menu:not(.keyboard-nav) button:hover {
+    background: #2b3a50;
+    border-color: #c9a86a;
+    color: #fff;
+  }
+}
+
+#command-menu.keyboard-nav button.selected {
   background: #2b3a50;
   border-color: #c9a86a;
   color: #fff;
+}
+
+/* クリック後にフォーカスが残っても枠が明るく見えないようにする。
+ * Tab キー等でフォーカスしたとき（:focus-visible）だけ枠を出す。 */
+#command-menu button:focus {
+  outline: none;
+}
+
+#command-menu button:focus-visible {
+  outline: 1px solid #c9a86a;
+  outline-offset: 2px;
 }
 
 /* メッセージが続く間はコマンド選択不可（ADR-0015）。
@@ -438,8 +462,8 @@ body {
   color: #5f7089;
 }
 
-#command-menu button.selected:disabled,
-#command-menu button.selected:disabled:hover {
+#command-menu.keyboard-nav button.selected:disabled,
+#command-menu.keyboard-nav button.selected:disabled:hover {
   background: #1a2331;
   border-color: #6b5a38;
   color: #8b9bb2;

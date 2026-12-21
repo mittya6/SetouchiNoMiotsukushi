@@ -504,3 +504,10 @@
 - 手帳・ログ等のパネル（#panel-overlay）はコピーできるよう対象外（user-select: auto のまま）。
 - 検証: 実プレイで本文をドラッグ選択・ダブルクリックしても選択文字列が空になること、#text-window の user-select: none / touch-action: manipulation、パネル側 auto を確認。verify-playthrough 3 PASS。verify-ui は54 PASS / 2 FAIL（「半券を見せる」コマンド名の旧形式前提で、今回の変更とは無関係の既存追随漏れ）。
 - キャッシュバスター v=20261222b。
+
+## 2026-12-22 コマンドの明るい枠が残る問題を修正
+- 安田指摘: コマンドにカーソルを当てると枠線が明るくなるが、カーソルがどのコマンドにも当たっていない状態でも、最後に当てたコマンドの枠線が明るく残っている。どのコマンドにも触れていない場合は全ての枠線を明るくしないでほしい（スクリーンショット付き）。
+- 原因: Enter実行対象を保持する .selected クラスが常時1つのコマンドに付いており、CSSで :hover と同じ明るい表示（金枠＋明るい背景）にしていた。mouseenterで selected が移るため、ホバーを外しても最後のコマンドが明るいまま残り、シーン遷移直後は先頭コマンドが明るく見えていた。
+- 修正: src/style.css で明るい表示を「ホバー中のコマンド（hover可能な環境のみ）」と「矢印キー操作中（#command-menu.keyboard-nav）の .selected」だけに限定。クリック後にフォーカスが残っても明るく見えないよう #command-menu button:focus は outline なし、Tab等の :focus-visible のときだけ金枠。src/engine.js は矢印キーで keyboard-nav を付け、マウス移動・コマンドへの mouseenter で外す。メッセージ中の弱い金枠（selected:disabled）も keyboard-nav 時のみに限定。
+- 検証: 実プレイ（Playwright）で初期状態・ホバー中（1つだけ明るい）・ホバー解除後・クリック後にマウスを外した状態・矢印キー操作中（選択中1つだけ明るい）・その後マウス移動で消えること、計7項目PASS。verify-playthrough 3 PASS。
+- キャッシュバスター v=20261222c。

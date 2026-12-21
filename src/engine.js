@@ -1452,6 +1452,9 @@ function renderMenu() {
     btn.appendChild(document.createTextNode(cmd.label));
     if (i === state.selected) btn.classList.add("selected");
     btn.addEventListener("mouseenter", () => {
+      // マウス操作に戻ったらキーボード選択の明るい枠は消す。
+      // 明るくなるのはホバー中のコマンドだけ（2026-12-22 安田指摘）
+      el.menu.classList.remove("keyboard-nav");
       if (messageInProgress()) return; // メッセージ中は選択も動かさない
       state.selected = i;
       renderMenuSelection();
@@ -2387,6 +2390,12 @@ window.__idbDump = async () => ({
   audio: await idbGet(AUDIO_KEY),
 });
 
+// マウスを動かしたらキーボード選択の明るい枠を消す。カーソルがどの
+// コマンドにも乗っていないときは全て通常表示（2026-12-22 安田指摘）
+document.addEventListener("mousemove", () => {
+  el.menu.classList.remove("keyboard-nav");
+});
+
 document.addEventListener("keydown", (ev) => {
   if (!el.opening.hidden) return; // オープニング画面表示中はコマンド操作を受けない
   if (!el.panelOverlay.hidden) {
@@ -2407,12 +2416,14 @@ document.addEventListener("keydown", (ev) => {
   if (ev.key === "ArrowDown" || ev.key === "ArrowRight") {
     ev.preventDefault();
     if (messageInProgress()) return; // メッセージ中は選択を動かさない
+    el.menu.classList.add("keyboard-nav"); // 矢印キー操作中だけ選択を光らせる
     state.selected =
       (state.selected + 1) % Math.max(state.visibleCommands.length, 1);
     renderMenuSelection();
   } else if (ev.key === "ArrowUp" || ev.key === "ArrowLeft") {
     ev.preventDefault();
     if (messageInProgress()) return;
+    el.menu.classList.add("keyboard-nav");
     const n = Math.max(state.visibleCommands.length, 1);
     state.selected = (state.selected - 1 + n) % n;
     renderMenuSelection();
