@@ -61,7 +61,7 @@ async function main() {
     });
   });
   check("全表情画像ファイルが存在する",
-    exprFiles === 28 && exprMissing.length === 0,
+    exprFiles === 32 && exprMissing.length === 0,
     `${exprFiles} files missing=${exprMissing.join(",")}`);
   let badAssign = [];
   Object.entries(data.scenes).forEach(([sceneId, scene]) => {
