@@ -148,7 +148,8 @@
         }
       ],
       "id": "deduce_ch1",
-      "question": "澪は本当に岡部船長のフェリーで潮見島を出たのか？"
+      "question": "澪は本当に岡部船長のフェリーで潮見島を出たのか？",
+      "image": "img/scene/port.png?v=20261216b"
     },
     {
       "chapter": "第2章",
@@ -168,7 +169,8 @@
         }
       ],
       "id": "deduce_ch2",
-      "question": "拓也の死と澪の失踪をつなぐものは？"
+      "question": "拓也の死と澪の失踪をつなぐものは？",
+      "image": "img/scene/dock.png?v=20261216b"
     },
     {
       "chapter": "第3章",
@@ -188,7 +190,8 @@
         }
       ],
       "id": "deduce_ch3",
-      "question": "澪はなぜ祭りに現れなかったのか？"
+      "question": "澪はなぜ祭りに現れなかったのか？",
+      "image": "img/scene/kagura_festival.png?v=20261216b"
     },
     {
       "chapter": "第4章",
@@ -208,7 +211,8 @@
         }
       ],
       "id": "deduce_tide",
-      "question": "九月十二日の夜、最終フェリー（20時40分）の後に、蜜柑島から鉄浜島へ砂州を歩いて渡れたのは何時ごろか？"
+      "question": "九月十二日の夜、最終フェリー（20時40分）の後に、蜜柑島から鉄浜島へ砂州を歩いて渡れたのは何時ごろか？",
+      "image": "img/scene/mikan_sandbar.png?v=20261216b"
     },
     {
       "chapter": "第4章",
@@ -228,7 +232,8 @@
         }
       ],
       "id": "deduce_ch4",
-      "question": "藤堂のアリバイは本物か？"
+      "question": "藤堂のアリバイは本物か？",
+      "image": "img/scene/mikan_orchard.png?v=20261216b"
     },
     {
       "chapter": "第5章",
@@ -248,7 +253,8 @@
         }
       ],
       "id": "deduce_ch5",
-      "question": "この事件をほどいたのは何だったか？"
+      "question": "この事件をほどいたのは何だったか？",
+      "image": "img/scene/shiomi_festival.png?v=20261216b"
     }
   ],
   "hints": [

@@ -1048,6 +1048,8 @@ function deductionUnlocked(ded) {
     !!(state.asking && state.asking.id === ded.id);
 }
 
+let notebookPeoplePage = 0;
+
 function notebookTabs(active) {
   const tabs = document.createElement("div");
   tabs.className = "notebook-tabs";
@@ -1121,30 +1123,78 @@ function openNotebook(tab) {
 
   if (active === "people") {
     const people = state.data.people || {};
+    const entries = [];
     Object.entries(people).forEach(([id, def]) => {
       const notes = (def.notes || []).filter((n) =>
         (!n.flag || state.flags.has(n.flag)) &&
         (!n.item || state.items.includes(n.item)));
-      if (notes.length === 0) return;
-      const div = document.createElement("div");
-      div.className = "evidence-entry";
-      const head = document.createElement("p");
-      head.className = "evidence-head";
-      head.textContent = `◆ ${speakerName(id)}`;
-      const role = document.createElement("p");
-      role.className = "people-role";
-      role.textContent = def.role || "";
-      div.append(head, role);
-      notes.forEach((n) => {
-        const p = document.createElement("p");
-        p.className = "people-note";
-        p.textContent = `・${n.text}`;
-        div.appendChild(p);
-      });
-      body.appendChild(div);
+      if (notes.length) entries.push([id, def, notes]);
     });
-    if (!body.children.length) {
+    if (!entries.length) {
       body.innerHTML = "<p class=\"backlog-empty\">まだ人物メモはない。</p>";
+      return;
+    }
+    // 人物メモは1ページ3人。画像付きで枠に収める（2026-12-22 安田指示）
+    const PAGE_SIZE = 3;
+    const pages = Math.ceil(entries.length / PAGE_SIZE);
+    notebookPeoplePage = Math.min(Math.max(notebookPeoplePage, 0), pages - 1);
+    entries.slice(notebookPeoplePage * PAGE_SIZE,
+                  (notebookPeoplePage + 1) * PAGE_SIZE)
+      .forEach(([id, def, notes]) => {
+        const div = document.createElement("div");
+        div.className = "people-entry";
+        const exprs = ((state.data.characters || {})[id] || {}).expressions || {};
+        const portrait = exprs.normal || exprs.smile || Object.values(exprs)[0];
+        if (portrait) {
+          const img = document.createElement("img");
+          img.className = "people-image";
+          img.src = portrait;
+          img.alt = speakerName(id);
+          img.loading = "lazy";
+          div.appendChild(img);
+        }
+        const text = document.createElement("div");
+        text.className = "people-text";
+        const head = document.createElement("p");
+        head.className = "evidence-head people-name";
+        head.textContent = `◆ ${speakerName(id)}`;
+        const role = document.createElement("p");
+        role.className = "people-role";
+        role.textContent = def.role || "";
+        role.title = def.role || "";
+        text.append(head, role);
+        notes.forEach((n) => {
+          const p = document.createElement("p");
+          p.className = "people-note";
+          p.textContent = `・${n.text}`;
+          text.appendChild(p);
+        });
+        div.appendChild(text);
+        body.appendChild(div);
+      });
+    if (pages > 1) {
+      const pager = document.createElement("div");
+      pager.className = "notebook-pager";
+      const prev = document.createElement("button");
+      prev.type = "button";
+      prev.textContent = "◀ 前へ";
+      prev.disabled = notebookPeoplePage === 0;
+      prev.addEventListener("click", () => {
+        notebookPeoplePage -= 1;
+        openNotebook("people");
+      });
+      const label = document.createElement("span");
+      label.textContent = `${notebookPeoplePage + 1} / ${pages} ページ`;
+      const next = document.createElement("button");
+      next.type = "button";
+      next.textContent = "次へ ▶";
+      next.disabled = notebookPeoplePage >= pages - 1;
+      next.addEventListener("click", () => {
+        notebookPeoplePage += 1;
+        openNotebook("people");
+      });
+      pager.append(prev, label, next);
+      body.appendChild(pager);
     }
     return;
   }
@@ -1165,6 +1215,15 @@ function openNotebook(tab) {
     head.textContent = `【${ded.chapter}の推理】${ded.question}` +
       (solved ? "　✓" : "");
     div.appendChild(head);
+    if (ded.image) {
+      // その章のイメージ画像（deductions の image）
+      const img = document.createElement("img");
+      img.className = "deduction-image";
+      img.src = ded.image;
+      img.alt = `${ded.chapter}のイメージ`;
+      img.loading = "lazy";
+      div.appendChild(img);
+    }
     const p = document.createElement("p");
     p.className = "deduction-reply";
     if (solved) {
