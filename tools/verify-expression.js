@@ -5,7 +5,7 @@
  *    素材高さの約15%位置なので情景の約40%＝中央やや上に収まる）
  * - 名前プレートも人物の中央にそろう
  * - 全表情画像に端のフェードがない（半透明ピクセルがわずか）
- * - speaker＋expression で表情画像が切り替わる（和子 normal→angry、岡部 serious）
+ * - speaker＋expression で表情画像が切り替わる（和子 normal→sad、岡部 serious）
  * - 岡部の帽子左端が風景左端から十分内側にある（切り抜き欠けの再発防止）
  * - 話者なしコマンドでは人物が隠れる
  * - シナリオの全表情画像ファイルが存在する
@@ -61,7 +61,7 @@ async function main() {
     });
   });
   check("全表情画像ファイルが存在する",
-    exprFiles === 27 && exprMissing.length === 0,
+    exprFiles === 28 && exprMissing.length === 0,
     `${exprFiles} files missing=${exprMissing.join(",")}`);
   let badAssign = [];
   Object.entries(data.scenes).forEach(([sceneId, scene]) => {
@@ -296,7 +296,7 @@ async function main() {
       `${expression}=${m.displayedHatLeft.toFixed(1)}px`).join(" "));
   await page.screenshot({ path: path.join(ROOT, "verify/26-expression-okabe.png") });
 
-  // 民宿→和子 normal、会話で angry
+  // 民宿→和子 normal、会話で sad（2026-12-21 安田指示で怒り→悲しみ）
   await clickCmd("民宿「みやけ」へ");
   await waitText();
   info = await portraitInfo();
@@ -305,9 +305,9 @@ async function main() {
   await clickCmd("はなす：和子");
   await waitText();
   info = await portraitInfo();
-  check("和子angry（決意）に切り替わる",
-    info.src.startsWith("img/character/kazuko/angry.png") &&
-    info.state.expression === "angry", JSON.stringify(info.src));
+  check("和子sad（悲しみ）に切り替わる",
+    info.src.startsWith("img/character/kazuko/sad.png") &&
+    info.state.expression === "sad", JSON.stringify(info.src));
   await page.screenshot({ path: path.join(ROOT, "verify/27-expression-kazuko.png") });
 
   // セーブ→表情を変えてからロードで表情も戻る
@@ -319,7 +319,7 @@ async function main() {
   await waitText();
   info = await portraitInfo();
   check("ロードで表情も復元される",
-    info.src.startsWith("img/character/kazuko/angry.png"), JSON.stringify(info.src));
+    info.src.startsWith("img/character/kazuko/sad.png"), JSON.stringify(info.src));
 
   // スマホ幅: 横スクロールなし・人物が情景内
   await page.setViewportSize({ width: 390, height: 844 });

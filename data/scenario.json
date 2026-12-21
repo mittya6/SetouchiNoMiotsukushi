@@ -44,6 +44,7 @@
       "expressions": {
         "angry": "img/character/kazuko/angry.png?v=20261216d",
         "normal": "img/character/kazuko/normal.png?v=20261216d",
+        "sad": "img/character/kazuko/sad.png?v=20261221c",
         "smile": "img/character/kazuko/smile.png?v=20261216d"
       },
       "name": "三宅和子"
@@ -369,54 +370,63 @@
       "chapter": "第3章",
       "desc": "澪が白石葵に宛てた手紙。「帳簿の写しは私が預かっています。神楽島の祭りで渡します。来られなければ、蜜柑島へ」――澪は生きて、移動している。",
       "foundIn": "神楽島・祭りの通り",
+      "image": "img/evidence/aoi_letter.jpg?v=20261221c",
       "name": "澪から白石への手紙"
     },
     "diary_page": {
       "chapter": "第2章",
       "desc": "拓也の作業日誌から破り取られたページの切れ端。端に「澪に預けた。あとは頼む」と走り書きがある。本文は破れて読めない。",
       "foundIn": "拓也の下宿",
+      "image": "img/evidence/diary_page.jpg?v=20261221c",
       "name": "拓也の作業日誌の破れたページ"
     },
     "festival_photo": {
       "chapter": "第3章",
       "desc": "神社の写真展示に貼られていた一枚。祭りの人混みの端に、帽子を目深にかぶった澪の姿が写り込んでいる。撮影は昨日の夕方。",
       "foundIn": "神楽島・神社の写真展示",
+      "image": "img/evidence/festival_photo.jpg?v=20261221c",
       "name": "祭りの写真"
     },
     "ledger_copy": {
       "chapter": "第5章",
       "desc": "拓也が澪に預けた、開発補助金の二重計上を示す帳簿の写し。澪が島々を移動しながら守り抜いた証拠だ。",
       "foundIn": "潮見島・祭りの通り",
+      "image": "img/evidence/ledger_copy.jpg?v=20261221c",
       "name": "帳簿の写し"
     },
     "letter": {
       "chapter": "第1章",
       "desc": "「娘の澪が帰省中に姿を消しました。警察は家出だと言って取り合ってくれません」――民宿を営む三宅和子からの相談の手紙。",
       "foundIn": "フェリーの上",
+      "image": "img/evidence/letter.jpg?v=20261221c",
       "name": "和子からの手紙"
     },
     "signature_copy": {
       "chapter": "第2章",
       "desc": "鉄浜造船所の閉鎖反対署名簿の写し。工員や島の人々の名前がびっしり並ぶ。事故当夜、拓也が持っていたはずの資料だ。",
       "foundIn": "拓也の下宿",
+      "image": "img/evidence/signature_copy.jpg?v=20261221c",
       "name": "閉鎖反対署名簿の写し"
     },
     "stake_photo": {
       "chapter": "第4章",
       "desc": "開発予定地の境界杭を写した写真。杭には真新しい傷があり、抜いて打ち直した跡が見える。土地の面積を水増しして補助金を受け取るための工作か。",
       "foundIn": "蜜柑島・開発予定地",
+      "image": "img/evidence/stake_photo.jpg?v=20261221c",
       "name": "境界杭の写真"
     },
     "ticket": {
       "chapter": "第1章",
       "desc": "澪の部屋の引き出しにあった半券。日付は、澪が島を出たとされる日の「前日」になっている。おかしい。",
       "foundIn": "民宿「みやけ」・澪の部屋",
+      "image": "img/evidence/ticket.jpg?v=20261221c",
       "name": "フェリーの半券"
     },
     "tide_table": {
       "chapter": "第4章",
       "desc": "港の待合所に貼られていた潮見表。九月十日から十三日までの干潮と満潮の時刻：十日 干潮20:31、十一日 干潮21:58、十二日 干潮23:12、十三日 干潮 翌0:20。",
       "foundIn": "蜜柑島・港の待合所",
+      "image": "img/evidence/tide_table.jpg?v=20261221c",
       "name": "潮見表"
     }
   },
@@ -1717,7 +1727,7 @@
       "chapter": "第1章 潮見島――半券の日付",
       "commands": [
         {
-          "expression": "angry",
+          "expression": "sad",
           "extraLinesIfFlag": {
             "flag": "heard_captain",
             "lines": [

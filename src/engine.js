@@ -1100,7 +1100,20 @@ function openNotebook(tab) {
         (def.chapter ? `　（${def.chapter}${def.foundIn ? "・" + def.foundIn : ""}）` : "");
       const desc = document.createElement("p");
       desc.textContent = def.desc || "";
-      div.append(head, desc);
+      const text = document.createElement("div");
+      text.className = "evidence-text";
+      text.append(head, desc);
+      if (def.image) {
+        // 証拠品の画像（items の image）。手帳で見返せるよう左に添える
+        const img = document.createElement("img");
+        img.className = "evidence-image";
+        img.src = def.image;
+        img.alt = def.name || "";
+        img.loading = "lazy";
+        div.append(img, text);
+      } else {
+        div.append(text);
+      }
       body.appendChild(div);
     });
     return;

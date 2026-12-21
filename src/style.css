@@ -940,7 +940,20 @@ input[type="range"].volume-range::-moz-range-thumb {
   border-color: #c9a86a;
   color: #fff;
 }
-.evidence-entry { margin: 0 0 16px; }
+.evidence-entry { margin: 0 0 16px; display: flex; gap: 14px; align-items: flex-start; }
+.evidence-image {
+  width: 128px;
+  height: 128px;
+  object-fit: cover;
+  flex: 0 0 auto;
+  border: 1px solid #3a4356;
+  background: #1d2735;
+}
+.evidence-text { min-width: 0; }
+@media (max-width: 480px) {
+  .evidence-image { width: 88px; height: 88px; }
+  .evidence-entry { gap: 10px; }
+}
 .evidence-head {
   color: #d8c493;
   letter-spacing: 0.08em;

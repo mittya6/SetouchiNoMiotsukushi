@@ -472,3 +472,11 @@
 - 修正：aea4114 の親コミット（60e006d）から engine.js・index.html・RUN_LOG.md を復元し、人物ちらつき修正（preloadImage の decode 待ち＋portraitPlan の隠して差し替え＋世代番号ガード）を新エンジンへ再適用。decode が返らない環境で止まらないよう3秒の上限も追加。index.html の engine.js は ?v=20261221b でキャッシュ回避。ローカルチェックアウトも main の scenario.json・style.css・tools/verify-*.js に同期し、再発を防いだ。
 - 同種チェック：全章のコマンド定義とエンジン対応を機械照合（コマンド全フィールドをエンジンが読むか、goto先・証拠品・推理ID・requiresFlag の設定元・全シーン到達可能性）→ 問題0件。
 - 検証：新規 tools/verify-playthrough.js で全5章を正規ルートで通しプレイし、第5章終了シーン到達・推理6問解決・JSエラーなし（3 PASS / 0 FAIL）。verify-image-order 11 PASS／verify-expression 14 PASS。既存の verify-brushup 等は「はなす：和子（半券を見せる）」前提の旧フローで書かれており新形式に未追随（PRマージ時に更新されていなかった）ため、回帰検出は verify-playthrough.js が担う。
+
+## 2026-12-21 和子の表情を悲しみに変更・手帳の証拠品に画像を追加
+
+- 背景：安田指示「三宅和子が『はなす：和子』で話す顔が怒っているが、悲しい顔に変更してほしい」「手帳の証拠品も証拠品の画像も出してほしい」。
+- 和子：悲しみ表情（img/character/kazuko/sad.png）を新規生成（normal を参照に表情だけ変更、背景透過・高さ720pxで既存差分に合わせた）。data/scenario.json の characters.kazuko.expressions に sad を追加し、第1章民宿「はなす：和子」の expression を angry→sad に変更。和子の angry 指定はシナリオ全体でこの1件だけだったため、他の場面への影響なし（angry 画像自体は残置）。
+- 手帳：証拠品9件すべてに水彩静物画の画像（img/evidence/<item>.jpg、512px）を新規生成し、items の image に設定。手帳の証拠品タブで、説明文の左に128px（スマホ幅では88px）の画像を添える表示に変更（src/engine.js、src/style.css）。image がない証拠品は従来どおり文字のみ。
+- キャッシュ回避：index.html の engine.js・style.css を ?v=20261221c に更新（style.css にもバージョン付与）。
+- 検証：verify-playthrough 3 PASS（全5章到達・推理6問・JSエラーなし）、verify-expression 14 PASS（和子sad切替・ロード復元・半透明率を確認。期待値を angry→sad、表情数27→28に更新）、verify-image-order 11 PASS。手帳は実プレイ（手紙＋半券取得後）でデスクトップ・スマホ幅とも画像表示とレイアウト崩れなしをスクリーンショット確認。
