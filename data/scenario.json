@@ -767,6 +767,10 @@
               "bgm": "title",
               "expression": "normal",
               "image": "img/scene/ferry_tetsuhama.png?v=20261218a",
+              "mood": {
+                "time": "morning",
+                "weather": "clear"
+              },
               "place": "フェリー「しおかぜ」甲板",
               "speaker": "shinohara",
               "text": "翌朝、篠原は岡部船長のフェリーで鉄浜島へ渡った。"
@@ -810,7 +814,11 @@
           "lines": [
             {
               "bgm": "ending",
-              "image": "img/scene/sunset.png?v=20261216b",
+              "image": "img/scene/ferry.png?v=20261216b",
+              "mood": {
+                "time": "morning",
+                "weather": "clear"
+              },
               "place": "フェリー「かぐら丸」甲板",
               "speaker": null,
               "text": "翌朝、篠原は神楽島行きのフェリー「かぐら丸」に乗った。潮見島航路の「しおかぜ」とは別の船だ。"
@@ -872,7 +880,11 @@
           "lines": [
             {
               "bgm": "ending",
-              "image": "img/scene/sunset.png?v=20261216b",
+              "image": "img/scene/ferry.png?v=20261216b",
+              "mood": {
+                "time": "morning",
+                "weather": "clear"
+              },
               "place": "フェリー「ゆうなぎ」甲板",
               "speaker": null,
               "text": "翌朝、篠原は蜜柑島行きのフェリー「ゆうなぎ」に乗った。神楽島と蜜柑島を結ぶ、小さな船だ。"
@@ -894,11 +906,11 @@
         }
       ],
       "hideItemsCommand": true,
-      "image": "img/scene/sunset.png?v=20261216b",
+      "image": "img/scene/ferry.png?v=20261216b",
       "lines": [
         {
           "bgm": "ending",
-          "image": "img/scene/sunset.png?v=20261216b",
+          "image": "img/scene/ferry.png?v=20261216b",
           "place": "神楽島・朝の海",
           "speaker": null,
           "text": "翌朝。篠原は蜜柑島行きのフェリー「ゆうなぎ」を待っていた。"
@@ -918,8 +930,8 @@
           "#1c2f42"
         ],
         "sky": [
-          "#d97b5a",
-          "#f2c99b"
+          "#a8c4d9",
+          "#e8d9b8"
         ]
       }
     },
@@ -1079,7 +1091,7 @@
           "setFlag": "saw_land_sale"
         },
         {
-          "expression": "angry",
+          "expression": "normal",
           "label": "みせる：久保田源三",
           "requiresFlag": "talked_kubota_ch2",
           "show": {
@@ -1088,6 +1100,7 @@
             ],
             "reactions": [
               {
+                "expression": "angry",
                 "item": "signature_copy",
                 "lines": [
                   {
@@ -2155,7 +2168,7 @@
         },
         {
           "bgm": "tension",
-          "expression": "angry",
+          "expression": "normal",
           "hideIfFlag": "todo_resolved",
           "label": "つきつける：藤堂誠一",
           "lines": [
@@ -2168,6 +2181,7 @@
             ],
             "reactions": [
               {
+                "expression": "angry",
                 "hideIfFlag": "todo_step1",
                 "item": "stake_photo",
                 "lines": [
@@ -2181,6 +2195,7 @@
                 "setFlag": "todo_step1"
               },
               {
+                "expression": "angry",
                 "hideIfFlag": "todo_step2",
                 "item": "tide_table",
                 "lines": [

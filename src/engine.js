@@ -1822,7 +1822,9 @@ function startShow(cmd, cmdLines) {
   restoreSceneImage();
   state.showing = { sceneId: state.sceneId, label: cmd.label };
   state.selected = 0;
-  const portrait = portraitPlan(cmd.speaker || null, cmd.expression);
+  // 証拠品を選ぶ前は通常の表情。cmd.expression は見せた後の反応の
+  // 既定値なので、選択画面では使わない（選ぶだけで怒り顔になる事故防止）
+  const portrait = portraitPlan(cmd.speaker || null, undefined);
   const lines = cmdLines.length ? cmdLines : ["（何を見せようか）"];
   showLines(lines, { images: [portrait.src], applyImages: portrait.apply });
   requestBgm(cmd.bgm);
