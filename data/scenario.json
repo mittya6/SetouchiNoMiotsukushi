@@ -42,8 +42,8 @@
     "kajiwara": {
       "defaultExpression": "normal",
       "expressions": {
-        "normal": "img/character/kajiwara/normal.png?v=20261221d",
-        "smile": "img/character/kajiwara/smile.png?v=20261221d"
+        "normal": "img/character/kajiwara/normal.png?v=20261222e",
+        "smile": "img/character/kajiwara/smile.png?v=20261222e"
       },
       "name": "梶原鉄平"
     },
@@ -52,7 +52,7 @@
       "expressions": {
         "angry": "img/character/kazuko/angry.png?v=20261216d",
         "normal": "img/character/kazuko/normal.png?v=20261216d",
-        "sad": "img/character/kazuko/sad.png?v=20261221c",
+        "sad": "img/character/kazuko/sad.png?v=20261222e",
         "smile": "img/character/kazuko/smile.png?v=20261216d"
       },
       "name": "三宅和子"
@@ -78,8 +78,8 @@
     "manabe": {
       "defaultExpression": "normal",
       "expressions": {
-        "normal": "img/character/manabe/normal.png?v=20261221d",
-        "smile": "img/character/manabe/smile.png?v=20261221d"
+        "normal": "img/character/manabe/normal.png?v=20261222e",
+        "smile": "img/character/manabe/smile.png?v=20261222e"
       },
       "name": "真鍋千鶴"
     },
