@@ -804,6 +804,8 @@ input[type="range"].volume-range::-moz-range-thumb {
 
 #panel-body {
   overflow-y: auto;
+  /* スクロールバーの有無で本文幅が変わって跳ねないよう溝を常時確保 */
+  scrollbar-gutter: stable;
   padding: 14px 18px;
   line-height: 1.85;
   font-size: calc(15px * var(--text-scale, 1));
@@ -982,6 +984,23 @@ input[type="range"].volume-range::-moz-range-thumb {
   background: #2b3a50;
   border-color: #c9a86a;
   color: #fff;
+}
+/* タブ切替・ページ送りの高さ遷移（engine.js が明示heightを付ける間だけ）。
+ * 遷移中はスクロールバーを出さず、内容がはみ出しても枠が跳ねないようにする */
+#panel-body.panel-body-animating {
+  overflow: hidden;
+  transition: height 0.28s ease;
+}
+.notebook-body-enter {
+  animation: notebook-fade-in 0.28s ease both;
+}
+@keyframes notebook-fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #panel-body.panel-body-animating { transition: none; }
+  .notebook-body-enter { animation: none; }
 }
 .evidence-entry { margin: 0 0 16px; display: flex; gap: 14px; align-items: flex-start; }
 .evidence-image {

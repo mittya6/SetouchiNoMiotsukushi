@@ -1065,8 +1065,44 @@ function notebookTabs(active) {
   return tabs;
 }
 
+/* タブ切替・人物メモのページ送りでは、手帳の高さが一瞬で変わらないよう
+ * 切替前後の高さを測って滑らかに遷移させる（2026-12-22 安田指示）。
+ * 描画は同期的に行われるため、切替前の高さ→描画→切替後の高さ測定→
+ * 明示heightで遷移、の順でも途中の状態は画面に出ない。 */
+let notebookAnimTimer = null;
+
 function openNotebook(tab) {
   const active = tab || "evidence";
+  const switching = !el.panelOverlay.hidden &&
+    !!el.panelBody.querySelector(".notebook-body");
+  const prevHeight = switching ? el.panelBody.offsetHeight : null;
+  // 前回のアニメーションが残っていたら片付けてから描画する
+  // （連打時は途中の高さを prevHeight として引き継ぐ）
+  if (notebookAnimTimer) {
+    clearTimeout(notebookAnimTimer);
+    notebookAnimTimer = null;
+  }
+  el.panelBody.classList.remove("panel-body-animating");
+  el.panelBody.style.height = "";
+  renderNotebook(active);
+  if (prevHeight === null) return;
+  const body = el.panelBody.querySelector(".notebook-body");
+  if (body) body.classList.add("notebook-body-enter");
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const nextHeight = el.panelBody.offsetHeight;
+  if (Math.abs(nextHeight - prevHeight) < 2) return;
+  el.panelBody.style.height = `${prevHeight}px`;
+  void el.panelBody.offsetHeight; // 遷移の開始高さを確定させる
+  el.panelBody.classList.add("panel-body-animating");
+  el.panelBody.style.height = `${nextHeight}px`;
+  notebookAnimTimer = setTimeout(() => {
+    el.panelBody.classList.remove("panel-body-animating");
+    el.panelBody.style.height = "";
+    notebookAnimTimer = null;
+  }, 340);
+}
+
+function renderNotebook(active) {
   if (state.notebookUnread) {
     state.notebookUnread = false;
     renderMenu();

@@ -511,3 +511,10 @@
 - 修正: src/style.css で明るい表示を「ホバー中のコマンド（hover可能な環境のみ）」と「矢印キー操作中（#command-menu.keyboard-nav）の .selected」だけに限定。クリック後にフォーカスが残っても明るく見えないよう #command-menu button:focus は outline なし、Tab等の :focus-visible のときだけ金枠。src/engine.js は矢印キーで keyboard-nav を付け、マウス移動・コマンドへの mouseenter で外す。メッセージ中の弱い金枠（selected:disabled）も keyboard-nav 時のみに限定。
 - 検証: 実プレイ（Playwright）で初期状態・ホバー中（1つだけ明るい）・ホバー解除後・クリック後にマウスを外した状態・矢印キー操作中（選択中1つだけ明るい）・その後マウス移動で消えること、計7項目PASS。verify-playthrough 3 PASS。
 - キャッシュバスター v=20261222c。
+
+## 2026-12-22 手帳タブ切替の高さアニメーション
+- 安田指示: 証拠品・人物メモ・推理のタブを選ぶたびに一瞬で高さが変わるので、アニメーションにしてほしい。
+- src/engine.js: openNotebook をラッパー＋renderNotebook（描画本体）に分割。タブ切替・人物メモのページ送り（openNotebook 再呼び出し）のとき、切替前の #panel-body 高さを測り、描画後に切替後の高さを測って、明示 height ＋ CSS transition（0.28s ease）で滑らかに遷移させる。描画は同期的で途中の状態は画面に出ない。終了後は明示 height とクラスを外す。連打時は途中の高さを引き継ぐ。手帳の初期表示ではアニメーションしない。タブ内容はフェードイン（opacity＋4px浮上、0.28s）。
+- src/style.css: #panel-body.panel-body-animating（overflow hidden で遷移中のスクロールバー出没を抑止）、.notebook-body-enter のフェードイン、#panel-body に scrollbar-gutter: stable（スクロールバーの有無で本文幅が変わって跳ねないよう溝を常時確保）。prefers-reduced-motion では JS 側で高さ遷移をスキップし、CSS 側でフェードも無効化。
+- 検証: 実プレイ（Playwright）で手帳を開き高さをフレームごとに記録。デスクトップ・スマホ390pxとも、1章時点（証拠品285→人物メモ410→推理318px、スマホ396→490→333px）で中間値を経て段階的に遷移し、遷移中に本文幅不変・横スクロールなし・終了後に明示height残留なし。終盤（全タブ上限高さ付近）でも人物メモのページ送り586→559pxが滑らか。タブ連打後も正常。reduced-motion 環境では即時切替・アニメーションなしを確認。計42項目PASS。verify-playthrough 3 PASS。
+- キャッシュバスター v=20261222d。
