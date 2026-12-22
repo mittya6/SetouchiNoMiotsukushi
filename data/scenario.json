@@ -814,7 +814,7 @@
           "lines": [
             {
               "bgm": "ending",
-              "image": "img/scene/ferry.png?v=20261216b",
+              "image": "img/scene/ferry_kagura.png?v=20261222g",
               "mood": {
                 "time": "morning",
                 "weather": "clear"
@@ -880,7 +880,7 @@
           "lines": [
             {
               "bgm": "ending",
-              "image": "img/scene/ferry.png?v=20261216b",
+              "image": "img/scene/ferry_mikan.png?v=20261222g",
               "mood": {
                 "time": "morning",
                 "weather": "clear"

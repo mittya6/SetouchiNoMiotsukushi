@@ -136,3 +136,25 @@ Antigravityクォータ枯渇中のためClaudeの画像生成で、既存風景
 
 - 表示用に 1008 × 567 px へリサイズ・減色圧縮
 - 目視確認：人物なし、読める文字なし、窓の灯り・干し魚・坂道と海が見える
+
+## 14. img/scene/ferry_kagura.png — 神楽島へ向かうフェリー「かぐら丸」甲板（第3章冒頭、2026-12-22生成）
+
+安田指示「神楽島へ向かう風景もオリジナルを作ってほしい」。Antigravity CLI（agy）で、ferry.png と kagura_festival.png を画風参照として生成。
+
+```
+view from the deck of a small Japanese ferry in the morning, white railing and an orange life ring in the foreground, approaching a small island town across calm Seto Inland Sea water; the island ahead has a small harbor with fishing boats, houses climbing a green hill, a stone stairway leading up to a small Shinto shrine, and tall festival banners (nobori flags) and paper lanterns visible along the harbor street for an autumn kagura festival that night, soft clear morning light, pale blue sky with thin clouds, distant layered islands, wide 16:9 landscape composition, painterly semi-realistic watercolor illustration style like 1980s Japanese adventure game background art, muted colors, no people, no text, no letters, no readable signs, no watermark
+```
+
+- 生成時 1344 × 756 px、表示用に 1008 × 567 px へリサイズ・256色減色圧縮（431KB）
+- 目視確認：人物なし、読める文字なし、甲板・浮き輪・港・神社の石段・幟と提灯が見える
+
+## 15. img/scene/ferry_mikan.png — 蜜柑島へ向かうフェリー「ゆうなぎ」甲板（第4章冒頭、2026-12-22生成）
+
+安田指示「蜜柑島へ向かうのも流用だったらオリジナルにしてほしい」。Antigravity CLI（agy）で、ferry.png と mikan_orchard.png を画風参照として生成。
+
+```
+view from the deck of a small Japanese ferry in the morning, white railing and an orange life ring in the foreground, approaching a small island across calm Seto Inland Sea water; the island ahead is covered with terraced mikan orange orchards, rows of citrus trees heavy with orange fruit on stone-walled terraces climbing the hillside, a small quiet harbor with a few fishing boats and a handful of houses at the foot of the orchards, soft clear morning light, pale blue sky with thin clouds, distant layered islands, wide 16:9 landscape composition, painterly semi-realistic watercolor illustration style like 1980s Japanese adventure game background art, muted colors, no people, no text, no letters, no readable signs, no watermark
+```
+
+- 生成時 1344 × 756 px、表示用に 1008 × 567 px へリサイズ・256色減色圧縮（403KB）
+- 目視確認：人物なし、読める文字なし、甲板・浮き輪・段々畑の蜜柑・小さな港が見える
