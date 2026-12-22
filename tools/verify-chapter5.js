@@ -244,10 +244,10 @@ async function main() {
   check("tide text low tide", s.textFull.includes("干潮は"));
   check("no portrait at tide table", !s.speaker, String(s.speaker));
 
-  check("talk okabe sandbar", await clickCmd("岡部船長"));
+  check("talk kajiwara sandbar", await clickCmd("梶原船長"));
   s = await game();
   check("sandbar proof flag", s.flags.includes("sandbar_proof"));
-  check("okabe portrait shown", s.speaker === "okabe", String(s.speaker));
+  check("kajiwara portrait shown", s.speaker === "kajiwara", String(s.speaker));
   check("bgm tension on proof", (await bgm()).desired === "tension");
 
   check("back to orchard for confront", await clickCmd("柑橘畑へ戻る"));
