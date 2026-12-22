@@ -48,7 +48,10 @@
  * システム機能（ADR-0004）:
  * - バックログ: 表示したテキストと選んだコマンドを順に記録し「ログ」で一覧表示
  * - セーブ／ロード: 進行状態を IndexedDB（1スロット）に保存・復元
- *   （ADR-0030。PLiCyのクラウドセーブ対象に合わせIndexedDBのみ）
+ *   （ADR-0030。PLiCyのクラウドセーブ対象に合わせIndexedDBのみ）。
+ *   セーブには scenario.json 原文のハッシュ（scenarioVersion）を持ち、
+ *   シナリオ更新後のロードでは本文・背景・場所を最新定義から取り直す
+ *   （表示スナップショットのまま古い背景・文面が残るのを防ぐ）
  * - 設定: BGM音量とテキスト表示速度（タイプライター）。どちらも実際に効く
  * - 既読マーク: 一度選んだコマンドに✓と色変化。シーンごとに保持し、
  *   同じシーンに戻っても残る（調べ直しの防止）
@@ -79,6 +82,7 @@
 
 const state = {
   data: null,
+  scenarioVersion: null, // scenario.json 原文のハッシュ（セーブ移行判定用）
   sceneId: null,
   flags: new Set(),
   items: [],
@@ -1994,7 +1998,7 @@ function openExtras(view) {
     btn.addEventListener("click", () => {
       extrasPrevBgm = null;
       closePanel();
-      restoreSave(extras.checkpoints[title]);
+      restoreSave(extras.checkpoints[title], { checkpoint: title });
       showSystemMessage(`${title}の始まりから`);
     });
     el.panelBody.appendChild(btn);
@@ -2211,10 +2215,314 @@ function arraysToSets(obj) {
   return out;
 }
 
+/* ---- セーブのシナリオ版数移行 ----
+ * セーブの表示系（currentLines＝本文行オブジェクトごと、displayedScene、
+ * placeText、sceneImageRestore）はセーブ時点のスナップショットなので、
+ * そのまま復元すると、セーブ後に差し替えた背景・文面がロードに反映
+ * されない。そこで scenario.json 原文のハッシュを版数としてセーブに
+ * 持ち、ロード時に現在の版数と違えば（版数なしの旧セーブ含む）、
+ * 表示系を現在のシナリオ定義から取り直す。
+ * 版数は原文ハッシュなので、シナリオを直せば自動で変わり、上げ忘れが
+ * ない。整形だけの変更でも移行が走るが、再構成結果は同じ本文になる
+ * だけなので副作用はない（99KBのハッシュ計算も起動時に1回だけ）。
+ * 進行状態（フラグ・証拠品・既読・推理／みせる途中・話者・BGM等）は
+ * ID保存なのでそのまま引き継ぐ。ページ位置も引き継ぎ、本文が短く
+ * なってページ数が減った場合は renderPage が最終ページに丸める。 */
+async function scenarioVersionFromText(text) {
+  try {
+    if (window.crypto && crypto.subtle && window.TextEncoder) {
+      const digest = await crypto.subtle.digest(
+        "SHA-256", new TextEncoder().encode(text));
+      const hex = [...new Uint8Array(digest)]
+        .map((b) => b.toString(16).padStart(2, "0")).join("");
+      return `sha256:${hex.slice(0, 32)}`;
+    }
+  } catch (err) { /* 下の簡易ハッシュへ */ }
+  // crypto.subtle が使えない環境向けの簡易ハッシュ（FNV-1a 2系統）
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ code, 0x01000193);
+    h2 = Math.imul(h2 ^ (code + i), 0x85ebca6b);
+  }
+  return `fnv:${(h1 >>> 0).toString(16)}-${(h2 >>> 0).toString(16)}`;
+}
+
+function cloneJson(value) {
+  return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
+}
+
+/* コマンド本文の出方（分岐の一言・初回ふりがな）の候補を全部作る。
+ * セーブ時点の本文がどの出方だったかは保存していないので、
+ * 移行時は候補と照合して一番近いものを現在の定義で使う。 */
+function commandLineVariants(cmd) {
+  let variants = [cloneJson(cmd.lines || [])];
+  if (cmd.extraLinesIfFlag && cmd.extraLinesIfFlag.lines) {
+    variants.push([...cloneJson(cmd.lines || []),
+      ...cloneJson(cmd.extraLinesIfFlag.lines)]);
+  }
+  if (cmd.firstTimeFurigana) {
+    variants = [...variants, ...variants.map((v) =>
+      withFirstTimeFurigana(cloneJson(v), cmd.firstTimeFurigana))];
+  }
+  return variants;
+}
+
+/* 文字2グラムの重なり（Dice係数）で本文の近さを測る。
+ * 背景だけ差し替えた場合は本文が完全一致し、文面を直した場合も
+ * 一番近い候補が元の本文として選ばれる。 */
+function textSimilarity(a, b) {
+  if (a === b) return 1;
+  if (!a || !b) return 0;
+  const grams = (s) => {
+    const set = new Map();
+    for (let i = 0; i + 1 < s.length; i += 1) {
+      const g = s.slice(i, i + 2);
+      set.set(g, (set.get(g) || 0) + 1);
+    }
+    return set;
+  };
+  const ga = grams(a);
+  const gb = grams(b);
+  let common = 0;
+  ga.forEach((count, g) => {
+    common += Math.min(count, gb.get(g) || 0);
+  });
+  const total = [...ga.values()].reduce((n, c) => n + c, 0) +
+    [...gb.values()].reduce((n, c) => n + c, 0);
+  return total ? (2 * common) / total : 0;
+}
+
+/* 推理途中の outcome（正解時の結果）もスナップショットなので、
+ * 現在のシナリオから取り直す。問い・選択肢はIDで引くため最新になる。 */
+function migratedAsking(data) {
+  if (!data.asking) return null;
+  const asking = cloneJson(data.asking);
+  const matches = [];
+  Object.entries(state.data.scenes).forEach(([sceneId, scene]) => {
+    (scene.commands || []).forEach((cmd) => {
+      if (cmd.ask === asking.id) {
+        matches.push({ sceneId, label: cmd.label, outcome: cmd });
+      }
+      if (cmd.show) {
+        (cmd.show.reactions || []).forEach((reaction) => {
+          if (reaction.ask !== asking.id) return;
+          matches.push({
+            sceneId,
+            label: cmd.label,
+            outcome: {
+              ...reaction,
+              label: cmd.label,
+              speaker: reaction.speaker !== undefined
+                ? reaction.speaker : cmd.speaker,
+              expression: reaction.expression !== undefined
+                ? reaction.expression : cmd.expression,
+            },
+          });
+        });
+      }
+    });
+  });
+  const match = matches.find((m) => m.sceneId === asking.sceneId &&
+      m.label === asking.label) ||
+    matches.find((m) => m.label === asking.label) ||
+    matches.find((m) => m.sceneId === asking.sceneId) ||
+    (matches.length === 1 ? matches[0] : null);
+  if (match) {
+    const cmd = match.outcome;
+    asking.outcome = {
+      label: match.label,
+      setFlag: cmd.setFlag,
+      giveItem: cmd.giveItem,
+      goto: cmd.goto,
+      successLines: cloneJson(cmd.successLines || []),
+      speaker: cmd.goto ? cmd.speaker : undefined,
+      expression: cmd.goto ? cmd.expression : undefined,
+    };
+  }
+  return asking;
+}
+
+/* 版数が違うセーブの表示系を、現在のシナリオ定義で作り直す。
+ * 移行不要（版数一致）なら null。呼び出し側（restoreSave）が
+ * 進行状態を state に入れた後で呼ぶこと（エンディングの記録文が
+ * firstAnswers を使うため）。 */
+function migrateSaveData(data) {
+  if (!state.scenarioVersion ||
+      data.scenarioVersion === state.scenarioVersion) return null;
+  const scene = state.data.scenes[data.sceneId];
+  if (!scene) return null;
+  const sceneLines = () => {
+    let lines = cloneJson(scene.lines || []);
+    if (scene.showRecord) lines = [...lines, ...recordLines()];
+    return lines;
+  };
+
+  // 現在のシーンで表示されうる本文の候補を、現在の定義から全部作る
+  const candidates = [];
+  const seen = new Set();
+  const add = (lines, initialSceneId, mode) => {
+    if (!Array.isArray(lines)) return;
+    const cloned = cloneJson(lines);
+    const key = JSON.stringify(
+      [initialSceneId || data.sceneId, mode || "normal", cloned]);
+    if (seen.has(key)) return;
+    seen.add(key);
+    candidates.push({
+      lines: cloned,
+      initialSceneId: initialSceneId || data.sceneId,
+      mode: mode || "normal",
+    });
+  };
+  // コマンド／反応の結果として表示される本文。
+  // 移動ありなら「移動文＋空行＋移動先の導入文」、なしならその場の本文
+  const addOutcome = (lines, outcome, sourceId) => {
+    if (outcome.goto) {
+      if (outcome.goto !== data.sceneId) return;
+      add(lines.length ? [...lines, "", ...sceneLines()] : sceneLines(),
+        sourceId);
+    } else if (sourceId === data.sceneId) {
+      add(lines, sourceId);
+    }
+  };
+
+  add(sceneLines(), data.sceneId);
+  add(["（もう少し、手がかりを確かめてからにしよう）"], data.sceneId);
+  Object.entries(state.data.scenes).forEach(([sourceId, sourceScene]) => {
+    (sourceScene.commands || []).forEach((cmd) => {
+      const variants = commandLineVariants(cmd);
+      if (cmd.ask) {
+        const ded = findDeduction(cmd.ask);
+        if (!ded) return;
+        if (sourceId === data.sceneId) {
+          variants.forEach((v) =>
+            add([...v, `【推理】${ded.question}`], sourceId, "asking"));
+          ded.choices.forEach((choice) => {
+            add([choice.reply || "（いや、違う）",
+              "（もう一度、考え直そう）", `【推理】${ded.question}`],
+              sourceId, "asking");
+          });
+        }
+        ded.choices.forEach((choice) => {
+          addOutcome([...(choice.reply ? [choice.reply] : []),
+            ...cloneJson(cmd.successLines || [])], cmd, sourceId);
+        });
+        return;
+      }
+      if (cmd.show) {
+        if (sourceId === data.sceneId) {
+          variants.forEach((v) =>
+            add(v.length ? v : ["（何を見せようか）"], sourceId, "showing"));
+          add(cloneJson(cmd.show.default ||
+            ["（反応はない。別のものを見せよう）"]), sourceId);
+        }
+        (cmd.show.reactions || []).forEach((reaction) => {
+          if (reaction.ask) {
+            const ded = findDeduction(reaction.ask);
+            if (!ded) return;
+            if (sourceId === data.sceneId) {
+              add([...cloneJson(reaction.lines || []),
+                `【推理】${ded.question}`], sourceId, "asking");
+              ded.choices.forEach((choice) => {
+                add([choice.reply || "（いや、違う）",
+                  "（もう一度、考え直そう）", `【推理】${ded.question}`],
+                  sourceId, "asking");
+              });
+            }
+            ded.choices.forEach((choice) => {
+              addOutcome([...(choice.reply ? [choice.reply] : []),
+                ...cloneJson(reaction.successLines || [])],
+                reaction, sourceId);
+            });
+          } else {
+            addOutcome(cloneJson(reaction.lines || []), reaction, sourceId);
+          }
+        });
+        return;
+      }
+      variants.forEach((v) => {
+        addOutcome(v, cmd, sourceId);
+        if (cmd.firstTimeImage) {
+          const dest = cmd.goto ? state.data.scenes[cmd.goto] : null;
+          addOutcome(withFirstTimeImage(cloneJson(v), cmd.firstTimeImage,
+            dest ? dest.place : undefined), cmd, sourceId);
+        }
+      });
+    });
+  });
+
+  // 推理／みせるの途中なら、その状態で出る本文だけを候補にする
+  let pool = candidates.filter((c) => c.mode ===
+    (data.asking ? "asking" : data.showing ? "showing" : "normal"));
+  if (!pool.length) pool = candidates;
+
+  const savedText = linesToText(data.currentLines || []);
+  const savedStages = collectStages(data.currentLines || []);
+  let best = null;
+  let bestScore = -1;
+  pool.forEach((candidate) => {
+    let score = textSimilarity(savedText, linesToText(candidate.lines));
+    // 本文が同じ候補が複数あるときは、演出指定の数・話者の並びが
+    // セーブ時点と合う方を優先する
+    const stages = collectStages(candidate.lines);
+    if (stages.length === savedStages.length) score += 0.01;
+    const speakers = (list) => list.map((s) => s.entry.speaker || "").join(",");
+    if (speakers(stages) === speakers(savedStages)) score += 0.01;
+    if (score > bestScore) {
+      bestScore = score;
+      best = candidate;
+    }
+  });
+
+  let lines;
+  let initialSceneId = data.sceneId;
+  if (!savedText && !data.asking && !data.showing) {
+    lines = []; // 本文なしでコマンド待ちだったセーブはそのまま
+  } else if (best && bestScore >= 0.45) {
+    lines = best.lines;
+    initialSceneId = best.initialSceneId;
+  } else if (data.asking) {
+    const ded = findDeduction(data.asking.id);
+    lines = ded ? [`【推理】${ded.question}`] : sceneLines();
+  } else if (data.showing) {
+    const cmd = (scene.commands || [])
+      .find((c) => c.label === data.showing.label);
+    const variants = cmd ? commandLineVariants(cmd) : [];
+    lines = variants.length && variants[0].length
+      ? variants[0] : ["（何を見せようか）"];
+  } else {
+    lines = sceneLines();
+  }
+
+  // 演出指定の行に到達する前に見えている背景・場所は、
+  // 本文の出所シーン（移動元など）の現在の定義で出す。
+  // 到達後のページでは renderPage が演出指定を適用する
+  const initialScene = state.data.scenes[initialSceneId] || scene;
+  return {
+    ...data,
+    scenarioVersion: state.scenarioVersion,
+    chapter: scene.chapter || data.chapter || "",
+    place: scene.place || data.place || "",
+    currentLines: lines,
+    displayedScene: initialScene.image || null,
+    placeText: initialScene.place || "",
+    // 初回1枚画の戻し先も現在のシーン定義で解決する
+    sceneImageRestore: data.sceneImageRestore
+      ? { image: scene.image || null } : null,
+    asking: migratedAsking(data),
+    // pageIndex・savedAt・進行状態はそのまま引き継ぐ
+  };
+}
+
 function buildSaveData() {
   const scene = state.data.scenes[state.sceneId];
   return {
     version: 1,
+    // シナリオ版数（scenario.json 原文のハッシュ）。ロード時に現在の
+    // 版数と違えば、表示系を最新定義から取り直して移行する。
+    // 手で上げる必要はなく、シナリオを直せば自動で変わる
+    scenarioVersion: state.scenarioVersion,
     savedAt: new Date().toISOString(),
     sceneId: state.sceneId,
     place: (scene && scene.place) || "",
@@ -2281,17 +2589,25 @@ async function readSave(key) {
   } catch (err) { return null; }
 }
 
-/* 「つづきから」用：手動セーブと自動セーブのうち新しい方 */
+/* 「つづきから」用：手動セーブと自動セーブのうち新しい方。
+ * 移行後の書き戻し先が分かるよう、キーも一緒に返す */
 async function newestSave() {
   const [manual, auto] = await Promise.all([
     readSave(SAVE_KEY), readSave(AUTOSAVE_KEY),
   ]);
-  if (!manual) return auto;
-  if (!auto) return manual;
-  return String(auto.savedAt) >= String(manual.savedAt) ? auto : manual;
+  if (!manual) return auto ? { data: auto, key: AUTOSAVE_KEY } : null;
+  if (!auto) return { data: manual, key: SAVE_KEY };
+  return String(auto.savedAt) >= String(manual.savedAt)
+    ? { data: auto, key: AUTOSAVE_KEY }
+    : { data: manual, key: SAVE_KEY };
 }
 
-function restoreSave(data) {
+/* セーブ復元。source は移行後の書き戻し先
+ * （{ key: SAVE_KEY } 等、または { checkpoint: 章タイトル }）。
+ * シナリオ版数が違うセーブは表示系を最新定義へ移行し、同じスロットへ
+ * 新しい版数で書き戻す（savedAt は変えないので「つづきから」の
+ * 新旧判定には影響しない。次回ロードでは再移行しない）。 */
+function restoreSave(data, source) {
   state.flags = new Set(data.flags || []);
   state.items = (data.items || []).slice();
   state.backlog = Array.isArray(data.backlog) ? data.backlog : [];
@@ -2302,26 +2618,41 @@ function restoreSave(data) {
   state.seenCommands = arraysToSets(data.seenCommands);
   state.freshCommands = arraysToSets(data.freshCommands);
   state.notebookUnread = !!data.notebookUnread;
-  if (data.displayedScene) {
-    el.sceneImage.src = data.displayedScene;
-    el.sceneImage.hidden = false;
-    state.displayedSceneSrc = data.displayedScene;
-  }
-  if (data.placeText !== undefined) el.place.textContent = data.placeText;
-  state.asking = data.asking || null;
-  state.showing = data.showing || null;
   state.firstAnswers = { ...(data.firstAnswers || {}) };
-  enterScene(data.sceneId, {
-    lines: data.currentLines || [],
-    speaker: data.currentSpeaker || null,
-    expression: data.currentExpression || null,
-    bgm: data.bgm || undefined,
-    pageIndex: data.pageIndex || 0,
+  const migrated = migrateSaveData(data);
+  const save = migrated || data;
+  if (migrated && source && source.key) {
+    idbSet(source.key, JSON.stringify(migrated));
+  } else if (migrated && source && source.checkpoint) {
+    const entry = { ...migrated, backlog: [] };
+    if (migrated.chapter && migrated.chapter !== source.checkpoint &&
+        !extras.checkpoints[migrated.chapter]) {
+      delete extras.checkpoints[source.checkpoint];
+      extras.checkpoints[migrated.chapter] = entry;
+    } else {
+      extras.checkpoints[source.checkpoint] = entry;
+    }
+    saveExtras();
+  }
+  if (save.displayedScene) {
+    el.sceneImage.src = save.displayedScene;
+    el.sceneImage.hidden = false;
+    state.displayedSceneSrc = save.displayedScene;
+  }
+  if (save.placeText !== undefined) el.place.textContent = save.placeText;
+  state.asking = save.asking || null;
+  state.showing = save.showing || null;
+  enterScene(save.sceneId, {
+    lines: save.currentLines || [],
+    speaker: save.currentSpeaker || null,
+    expression: save.currentExpression || null,
+    bgm: save.bgm || undefined,
+    pageIndex: save.pageIndex || 0,
     log: false,
   });
   // 初回1枚画の表示中にセーブされていたら、戻し先も復元する（ADR-0036）
-  state.sceneImageRestore = data.sceneImageRestore || null;
-  if (data.ambience) requestAmbience(data.ambience);
+  state.sceneImageRestore = save.sceneImageRestore || null;
+  if (save.ambience) requestAmbience(save.ambience);
 }
 
 async function loadGame() {
@@ -2330,7 +2661,7 @@ async function loadGame() {
     showSystemMessage("セーブデータがない");
     return;
   }
-  restoreSave(data);
+  restoreSave(data, { key: SAVE_KEY });
   showSystemMessage("ロードした");
 }
 
@@ -2389,7 +2720,12 @@ el.extrasButton.addEventListener("click", () => openExtras());
 
 // 検証・デバッグ用に現在の進行状態を公開する
 window.__gameState = () => ({
+  scenarioVersion: state.scenarioVersion,
   sceneId: state.sceneId,
+  displayedSceneSrc: state.displayedSceneSrc,
+  placeText: el.place.textContent,
+  asking: state.asking ? state.asking.id : null,
+  showing: state.showing ? state.showing.label : null,
   flags: [...state.flags],
   items: state.items.slice(),
   backlogLength: state.backlog.length,
@@ -2424,6 +2760,8 @@ window.__gameState = () => ({
 // 検証・デバッグ用にIndexedDB側の保存内容を公開する
 window.__idbDump = async () => ({
   save: await idbGet(SAVE_KEY),
+  autosave: await idbGet(AUTOSAVE_KEY),
+  extras: await idbGet(EXTRAS_KEY),
   settings: await idbGet(SETTINGS_KEY),
   audio: await idbGet(AUDIO_KEY),
 });
@@ -2533,7 +2871,11 @@ async function boot() {
   try {
     const res = await fetch("data/scenario.json");
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    state.data = await res.json();
+    // 原文のハッシュをシナリオ版数にする（セーブ移行判定用）。
+    // シナリオを直せば自動で変わるので、版数の上げ忘れがない
+    const scenarioText = await res.text();
+    state.data = JSON.parse(scenarioText);
+    state.scenarioVersion = await scenarioVersionFromText(scenarioText);
   } catch (err) {
     // エラーはオープニングの裏に隠さず、ゲーム画面を出して見せる
     el.opening.hidden = true;
@@ -2561,7 +2903,7 @@ async function boot() {
   if (save && el.opening.hidden === false && !gameStarted) {
     continueSave = save;
     el.continueButton.hidden = false;
-    el.continueNote.textContent = `前回：${save.place || ""}`;
+    el.continueNote.textContent = `前回：${save.data.place || ""}`;
     el.continueNote.hidden = false;
     el.continueButton.focus();
   } else {
@@ -2595,7 +2937,7 @@ el.startButton.addEventListener("click", () => {
 el.continueButton.addEventListener("click", () => {
   if (!continueSave) return;
   leaveOpening();
-  restoreSave(continueSave);
+  restoreSave(continueSave.data, { key: continueSave.key });
   playBgm(bgm.desired);
   playAmbience(ambience.desired);
 });
