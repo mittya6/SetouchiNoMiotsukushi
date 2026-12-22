@@ -25,11 +25,11 @@ SRC = os.path.join(ROOT, "materials", "package-fashion-staging", "package-base.w
 DST = os.path.join(ROOT, "docs", "package-20261216.png")
 TITLE = "瀬戸内の澪標"
 # サブタイトル候補（真相のネタバレなし）:
-#   1. 消えた看護師と、潮の満ち引きの謎  ← 採用。失踪という導入と
+#   1. 消えた看護婦と、潮の満ち引きの謎  ← 採用。失踪という導入と
 #      謎解きの鍵（時刻表と潮）が一文で伝わる
 #   2. フェリーの半券が語る、島の秘密
 #   3. 島を出た者と、残った者の物語
-SUBTITLE = "消えた看護師と、潮の満ち引きの謎"
+SUBTITLE = "消えた看護婦と、潮の満ち引きの謎"
 
 # 明朝系（Noto Serif CJK JP Bold）。TTC の JP は index=2。
 FONT_CANDIDATES = [
