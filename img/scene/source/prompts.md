@@ -158,3 +158,58 @@ view from the deck of a small Japanese ferry in the morning, white railing and a
 
 - 生成時 1344 × 756 px、表示用に 1008 × 567 px へリサイズ・256色減色圧縮（403KB）
 - 目視確認：人物なし、読める文字なし、甲板・浮き輪・段々畑の蜜柑・小さな港が見える
+
+## 16. img/scene/shiomi_sunset.png — 潮見島・夕景（第1章終わり／民宿の推理成功時、2026-12-22生成）
+
+安田指示「全部で5枚作って」。Antigravity CLI（agy）で、minshuku.png・port.png・sunset.png を画風参照として生成。民宿の窓から見た夕景と第1章終わりの両方に合うよう、民宿の坂道越しに港と夕日が見える構図にした。
+
+```
+A quiet Japanese island inn street at sunset, seen from beside a traditional wooden minshuku on a steep stone-paved slope; the narrow lane descends between old tiled-roof houses toward a small harbor with moored fishing boats and a tiny ferry, the calm Seto Inland Sea and layered island silhouettes beyond, warm orange sunset light reflecting on the water, a few windows just beginning to glow, nostalgic and contemplative chapter-ending mood, wide 16:9 landscape composition, painterly semi-realistic watercolor illustration style like 1980s Japanese adventure game background art, muted colors, delicate ink outlines, visible watercolor paper texture, no people, no text, no letters, no readable signs, no watermark
+```
+
+- 生成時 1344 × 756 px、表示用に 1008 × 567 px へリサイズ・256色減色圧縮（413KB）
+- 目視確認：人物なし、読める文字なし、民宿・坂道・港・夕日の海が見える
+
+## 17. img/scene/tetsuhama_sunset.png — 鉄浜島・夕景（第2章終わり、2026-12-22生成）
+
+Antigravity CLI（agy）で、tetsuhama_port.png・dock.png・sunset.png を画風参照として生成。
+
+```
+A melancholic Japanese shipbuilding island harbor at sunset, seen low across calm harbor water; massive rusty gantry cranes and the dark steel gate of an old dry dock form strong silhouettes against an orange and violet evening sky, a weathered ship hull and scaffolding inside the dock, small old workers' houses at the edge of the yard, sunset reflections broken by moored work boats, quiet chapter-ending mood of a closing shipyard, wide 16:9 landscape composition, painterly semi-realistic watercolor illustration style like 1980s Japanese adventure game background art, muted colors, delicate ink outlines, visible watercolor paper texture, no people, no text, no letters, no readable signs, no watermark
+```
+
+- 生成時 1344 × 756 px、表示用に 1008 × 567 px へリサイズ・256色減色圧縮（394KB）
+- 目視確認：人物なし、読める文字なし、錆びたクレーン・ドックの船体・夕日の反射が見える
+
+## 18. img/scene/mikan_sunset.png — 蜜柑島・夕景（第4章終わり、2026-12-22生成）
+
+Antigravity CLI（agy）で、mikan_sandbar.png・mikan_orchard.png・sunset.png を画風参照として生成。本文「夕日が、潮の満ち始めた砂州を橙色に染めていた」をそのまま絵にした。
+
+```
+A narrow sandbar in the Seto Inland Sea at sunset just as the tide begins to return, thin channels of seawater cutting across wet orange-reflecting sand and gradually flooding the walkable path, shallow tidal pools mirroring the evening sky, a few small fishing boats resting tilted on the mudflat, terraced mikan orange orchards on the island edge to one side, a distant dark neighboring island with a tiny shipyard crane silhouette across the water, quiet suspenseful chapter-ending mood, wide 16:9 landscape composition, painterly semi-realistic watercolor illustration style like 1980s Japanese adventure game background art, muted colors, delicate ink outlines, visible watercolor paper texture, no people, no text, no letters, no readable signs, no watermark
+```
+
+- 生成時 1344 × 756 px、表示用に 1008 × 567 px へリサイズ・256色減色圧縮（389KB）
+- 目視確認：人物なし、読める文字なし、満ち始めた砂州・橙の夕日・蜜柑畑・対岸のクレーンが見える
+
+## 19. img/scene/kagura_morning_port.png — 神楽島・朝の海（第3章終わり、2026-12-22生成）
+
+Antigravity CLI（agy）で、ferry_kagura.png・kagura_festival.png・ferry.png を画風参照として生成。甲板から島を見る絵ではなく、港の桟橋で朝のフェリーを待つ視点にした。
+
+```
+Early morning on the quiet stone quay of a small Japanese island harbor, waiting for a ferry; weathered bollards, coiled ropes and an empty wooden bench in the foreground, moored fishing boats resting on calm pale-blue water, a small white ferry approaching through soft morning mist in the distance, behind the quay a harbor street with festival banners and paper lanterns left from the previous night and a stone stairway rising toward a small Shinto shrine among green trees, pale gold morning light, layered Seto Inland Sea islands beyond, hopeful quiet chapter-ending mood, wide 16:9 landscape composition, painterly semi-realistic watercolor illustration style like 1980s Japanese adventure game background art, muted colors, delicate ink outlines, visible watercolor paper texture, no people, no text, no letters, no readable signs, no watermark
+```
+
+- 生成時 1344 × 756 px、表示用に 1008 × 567 px へリサイズ・256色減色圧縮（392KB）
+- 目視確認：人物なし、読める文字なし、桟橋・ベンチ・係船柱・近づくフェリー・神社の石段と提灯が見える
+
+## 20. img/scene/ferry_shiomi_morning.png — フェリー「しおかぜ」甲板・朝（第5章終わり、2026-12-22生成）
+
+Antigravity CLI（agy）で、ferry.png・shiomi_festival.png・port.png・ferry_letter.png を画風参照として生成。全5章結末の一枚画として、引き波の対角線と遠ざかる潮見島で映画的な構図にした。
+
+```
+A cinematic final-scene view from the stern deck of a small Japanese ferry leaving an island in the early morning; a strong diagonal white wake leads from the lower foreground across a vast calm Seto Inland Sea toward the receding island, the ferry railing and an orange life ring framing one edge, the island harbor town growing smaller with houses climbing a green hill and tiny warm strings of festival lanterns still visible along the waterfront, soft golden morning light breaking through pale clouds, distant layered islands, one seagull following the wake, emotional sense of farewell and a new beginning, wide 16:9 landscape composition, painterly semi-realistic watercolor illustration style like 1980s Japanese adventure game background art, muted colors, delicate ink outlines, visible watercolor paper texture, no people, no text, no letters, no readable signs, no watermark
+```
+
+- 生成時 1344 × 756 px、表示用に 1008 × 567 px へリサイズ・256色減色圧縮（401KB）
+- 目視確認：人物なし、読める文字なし、船尾の引き波・遠ざかる港町と提灯の連なり・朝の海・カモメが見える

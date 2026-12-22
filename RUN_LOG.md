@@ -546,3 +546,15 @@
 - Antigravity（agy）で生成。img/scene/ferry_kagura.png: 「かぐら丸」甲板（手すり・浮き輪）から、港・漁船・神社へ続く石段・幟と提灯のある神楽島が近づく朝の風景。img/scene/ferry_mikan.png: 「ゆうなぎ」甲板から、石垣の段々畑に蜜柑の木が並ぶ蜜柑島と小さな港が近づく朝の風景。どちらも既存背景（ferry.png／kagura_festival.png／mikan_orchard.png）を画風参照にし、1008×567px・256色減色で既存と同容量に加工。人物・読める文字なしを目視確認。
 - data/scenario.json: chapter2_end→神楽島の遷移行を ferry_kagura.png、chapter3_end→蜜柑島の遷移行を ferry_mikan.png に差し替え（mood morning/clear 維持）。他シーンは変更なし。プロンプトは img/scene/source/prompts.md に記録。
 - キャッシュバスター v=20261222g。
+
+## 2026-12-22 章終わり・結末の専用背景5枚を新規生成
+- 安田指示: 背景流用の監査（sunset.png 3か所・ferry.png 3か所）を受けて「全部で5枚作って」。第1章冒頭の ferry.png はそのまま残し、残りの流用箇所を専用化した。
+- Antigravity（agy）で既存背景を画風参照に生成し、1008×567px・256色減色で既存と同容量に加工。人物・読める文字なしを全枚目視確認。プロンプトは img/scene/source/prompts.md 16〜20に記録。
+  - img/scene/shiomi_sunset.png: 民宿の坂道越しに港と夕日。第1章終わりと民宿の推理成功時（窓の外）の両方に適用。
+  - img/scene/tetsuhama_sunset.png: 錆びたクレーンとドックの船体のシルエットに夕日（第2章終わり）。
+  - img/scene/mikan_sunset.png: 潮の満ち始めた砂州を橙に染める夕日、蜜柑畑と対岸のクレーン（第4章終わり）。
+  - img/scene/kagura_morning_port.png: 神楽島の桟橋で朝のフェリーを待つ風景、神社の石段と提灯の名残（第3章終わり）。
+  - img/scene/ferry_shiomi_morning.png: 船尾の引き波の対角線と遠ざかる潮見島・提灯の連なり、朝の海（第5章終わり、結末の一枚画）。
+- data/scenario.json の該当11箇所（シーン背景＋演出行）だけ差し替え、mood等の演出指定は維持。第4章→潮見島の夕方遷移は汎用の sunset.png のまま（祭りの夜を迎える夕景として）。
+- 検証: verify-playthrough 3 PASS、verify-expression 14 PASS、verify-image-order 11 PASS。実プレイ通しで chapter1_end〜chapter5_end の背景が新画像に切り替わることをスクリーンショット確認（5シーンとも場所ラベル・画像パス一致、JSエラーなし）。
+- キャッシュバスター v=20261222h。
