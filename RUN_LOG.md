@@ -585,3 +585,11 @@
 - 監査: 本文・README・specに携帯・メール・バブル・リゾート法への言及なし（1984年はリゾート法1987年・バブル景気1986年以降より前だが、造船不況とリゾート開発の構図自体は成立）。
 - 検証: verify-playthrough 3 PASS、verify-expression 14 PASS、verify-image-order 11 PASS。実プレイで冒頭「1984年秋。」表示（verify/70-1984-opening.png）と第4章終わり到達（verify/71-1984-ch4end-phone.png）をスクリーンショット確認。
 - キャッシュバスター v=20261222k（se-phone.ogg にも ?v=20261222k）。
+
+## 2026-12-23 岡部茂の日焼けを弱めた
+- 安田指摘: 岡部茂の日焼けが強すぎて、他の絵と画風がずれてアニメ調が強くなっている。他の人よりほんのり日焼けぐらいでいい。
+- 原因: 2026-12-18 に tools/tan_okabe.py（強度0.8）で肌だけを茶色に寄せていた。退避してあった加工前の元画像（materials/pre-tanned-okabe-2026-12-18/）から、強度0.3で再適用し直した。生成し直しではなく色調補正のみで、顔立ち・服装・帽子・スケール・表示位置は不変（頭頂y=17〜18、高さ702〜703px、横中心±0.5px以内）。
+- 対象: img/character/okabe/{normal,serious,smile}.png と img/character/okabe.png。tools/tan_okabe.py の STRENGTH も 0.3 に更新。
+- 比較: 真鍋・梶原・藤堂・篠原・久保田と並べ、藤堂／久保田よりほんのり暖かく、元漁師の梶原よりは薄い程度に収まることを目視確認。
+- 検証: verify-playthrough 3 PASS、verify-expression 14 PASS、verify-image-order 11 PASS。実プレイで第1章「はなす：岡部船長」のスクリーンショット確認（verify/72-okabe-tan-softened.png）。
+- キャッシュバスター v=20261223a（index.html と岡部表情画像3枚）。

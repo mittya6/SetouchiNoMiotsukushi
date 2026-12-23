@@ -33,7 +33,8 @@ TARGETS = [
     "img/character/okabe/smile.png",
     "img/character/okabe.png",  # 既定表情（normal）由来のポートレート
 ]
-STRENGTH = 0.8  # 1.0 は橙色が強すぎ、0.7 でも十分焼けて見える。その中間
+STRENGTH = 0.3  # 2026-12-23 安田指摘: 0.8 は焼けすぎて画風がアニメ調にずれる。
+# 他の人よりほんのり日焼け程度に弱めた（元画像から再適用すること）
 
 
 def tan(im, strength=STRENGTH):
