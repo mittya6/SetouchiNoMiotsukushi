@@ -148,8 +148,8 @@
         }
       ],
       "id": "deduce_ch1",
-      "question": "澪は本当に岡部船長のフェリーで潮見島を出たのか？",
-      "image": "img/scene/port.png?v=20261216b"
+      "image": "img/scene/port.png?v=20261216b",
+      "question": "澪は本当に岡部船長のフェリーで潮見島を出たのか？"
     },
     {
       "chapter": "第2章",
@@ -169,8 +169,8 @@
         }
       ],
       "id": "deduce_ch2",
-      "question": "拓也の死と澪の失踪をつなぐものは？",
-      "image": "img/scene/dock.png?v=20261216b"
+      "image": "img/scene/dock.png?v=20261216b",
+      "question": "拓也の死と澪の失踪をつなぐものは？"
     },
     {
       "chapter": "第3章",
@@ -190,8 +190,8 @@
         }
       ],
       "id": "deduce_ch3",
-      "question": "澪はなぜ祭りに現れなかったのか？",
-      "image": "img/scene/kagura_festival.png?v=20261216b"
+      "image": "img/scene/kagura_festival.png?v=20261216b",
+      "question": "澪はなぜ祭りに現れなかったのか？"
     },
     {
       "chapter": "第4章",
@@ -211,8 +211,8 @@
         }
       ],
       "id": "deduce_tide",
-      "question": "九月十二日の夜、最終フェリー（20時40分）の後に、蜜柑島から鉄浜島へ砂州を歩いて渡れたのは何時ごろか？",
-      "image": "img/scene/mikan_sandbar.png?v=20261216b"
+      "image": "img/scene/mikan_sandbar.png?v=20261216b",
+      "question": "九月十二日の夜、最終フェリー（20時40分）の後に、蜜柑島から鉄浜島へ砂州を歩いて渡れたのは何時ごろか？"
     },
     {
       "chapter": "第4章",
@@ -232,8 +232,8 @@
         }
       ],
       "id": "deduce_ch4",
-      "question": "藤堂のアリバイは本物か？",
-      "image": "img/scene/mikan_orchard.png?v=20261216b"
+      "image": "img/scene/mikan_orchard.png?v=20261216b",
+      "question": "藤堂のアリバイは本物か？"
     },
     {
       "chapter": "第5章",
@@ -253,8 +253,8 @@
         }
       ],
       "id": "deduce_ch5",
-      "question": "この事件をほどいたのは何だったか？",
-      "image": "img/scene/shiomi_festival.png?v=20261216b"
+      "image": "img/scene/shiomi_festival.png?v=20261216b",
+      "question": "この事件をほどいたのは何だったか？"
     }
   ],
   "hints": [
@@ -268,6 +268,11 @@
     {
       "text": "澪の部屋に、何か残っていないか。",
       "when": "talked_kazuko"
+    },
+    {
+      "text": "引き出しの奥に、何か挟まっていた。",
+      "unless": "found_ticket",
+      "when": "opened_mio_drawer"
     },
     {
       "text": "半券の日付が一日ずれている。和子に見せてみよう。",
@@ -570,6 +575,7 @@
       "mikan_orchard": "mikan",
       "mikan_shore": "mikan",
       "minshuku": "shiomi",
+      "mio_room": "shiomi",
       "port": "shiomi",
       "shiomi_festival": "shiomi",
       "shiomi_minshuku": "shiomi",
@@ -1833,20 +1839,19 @@
           "speaker": "kazuko"
         },
         {
-          "bgm": "tension",
-          "firstTimeImage": "img/scene/mio_room_ticket.png?v=20261218a",
-          "giveItem": "ticket",
-          "hideIfFlag": "found_ticket",
-          "label": "しらべる：澪の部屋",
+          "goto": "mio_room",
+          "label": "いどう：澪の部屋へ",
           "lines": [
-            "澪の部屋。看護婦の参考書、島の写真、引き出しの中の小物。",
-            "引き出しの奥に、フェリーの半券があった。",
-            "日付は――澪が島を出たとされる日の、前日になっている。",
-            "（前日の半券が、なぜ部屋に？　澪は本当に、あの日のフェリーに乗ったのか？）",
-            "「フェリーの半券」を手に入れた。"
+            {
+              "bgm": "explore",
+              "image": "img/scene/minshuku.png?v=20261216b",
+              "place": "民宿「みやけ」",
+              "speaker": null,
+              "text": "和子に案内されて、廊下の奥にある澪の部屋へ向かった。"
+            }
           ],
           "requiresFlag": "talked_kazuko",
-          "setFlag": "found_ticket"
+          "se": "door"
         },
         {
           "expression": "smile",
@@ -1934,6 +1939,101 @@
       },
       "place": "民宿「みやけ」",
       "speaker": "kazuko",
+      "theme": {
+        "sea": [
+          "#4a7d94",
+          "#274b5e"
+        ],
+        "sky": [
+          "#e8b07d",
+          "#f7e3c3"
+        ]
+      }
+    },
+    "mio_room": {
+      "ambience": "indoor",
+      "bgm": "explore",
+      "chapter": "第1章 潮見島――半券の日付",
+      "commands": [
+        {
+          "label": "しらべる：机の上",
+          "lines": [
+            "机の上には、看護婦の参考書が積まれ、島の海を写した写真立てが置かれていた。",
+            "傍らには往診鞄。血圧計と聴診器が、きちんと収まっている。",
+            "（帰ってきた日も、お年寄りの家を回っていたという。家出を考えていた人の部屋には見えない）"
+          ]
+        },
+        {
+          "label": "しらべる：本棚",
+          "lines": [
+            "本棚には、医学の本に混じって、瀬戸内の島々を写した写真集が並んでいた。",
+            "背表紙の色あせた文庫本には、何度も読み返した跡がある。",
+            "（東京で働きながら、島のことを忘れなかったんだな）"
+          ]
+        },
+        {
+          "label": "しらべる：ベッド",
+          "lines": [
+            "ベッドはきちんと整えられ、枕元には読みかけの文庫本と目覚まし時計が置かれていた。",
+            "壁にはカーディガンが掛かったままだ。",
+            "（出ていくつもりなら、こんなふうには残さない）"
+          ]
+        },
+        {
+          "hideIfFlag": "opened_mio_drawer",
+          "label": "しらべる：机の引き出し",
+          "lines": [
+            "机の引き出しを開けた。ヘアピン、切手、使いかけの便箋。",
+            "小物の下に封筒や手帳が重なっている。その奥に、何か挟まっているようだ。"
+          ],
+          "setFlag": "opened_mio_drawer"
+        },
+        {
+          "bgm": "tension",
+          "firstTimeImage": "img/scene/mio_room_ticket.png?v=20261218a",
+          "giveItem": "ticket",
+          "hideIfFlag": "found_ticket",
+          "label": "しらべる：引き出しの奥",
+          "lines": [
+            "引き出しの奥を探ると、紙切れが指に触れた。フェリーの半券だった。",
+            "日付は――澪が島を出たとされる日の、前日になっている。",
+            "（前日の半券が、なぜ部屋に？　澪は本当に、あの日のフェリーに乗ったのか？）",
+            "「フェリーの半券」を手に入れた。"
+          ],
+          "requiresFlag": "opened_mio_drawer",
+          "setFlag": "found_ticket"
+        },
+        {
+          "goto": "minshuku",
+          "label": "いどう：居間へ戻る",
+          "lines": [
+            {
+              "bgm": "explore",
+              "image": "img/scene/mio_room.png?v=20261223b",
+              "place": "民宿「みやけ」・澪の部屋",
+              "speaker": null,
+              "text": "部屋を出て、居間へ戻った。"
+            }
+          ],
+          "se": "door"
+        }
+      ],
+      "image": "img/scene/mio_room.png?v=20261223b",
+      "lines": [
+        {
+          "bgm": "explore",
+          "image": "img/scene/mio_room.png?v=20261223b",
+          "place": "民宿「みやけ」・澪の部屋",
+          "speaker": null,
+          "text": "澪の部屋。窓の向こうに朝の海が見え、机と本棚、整えられたベッドが、あの日のまま残されていた。"
+        },
+        "何か手がかりはないか。気になるところを調べてみよう。"
+      ],
+      "mood": {
+        "time": "day",
+        "weather": "clear"
+      },
+      "place": "民宿「みやけ」・澪の部屋",
       "theme": {
         "sea": [
           "#4a7d94",

@@ -123,7 +123,10 @@ async function main() {
   check("ch1 ferry->port", await clickCmd("潮見島に到着する"));
   check("ch1 port->minshuku", await clickCmd("民宿「みやけ」へ"));
   check("ch1 talk kazuko", await clickCmd("はなす：和子"));
-  check("ch1 room ticket", await clickCmd("澪の部屋"));
+  check("ch1 room ticket enter", await clickCmd("澪の部屋"));
+  check("ch1 room ticket drawer", await clickCmd("机の引き出し"));
+  check("ch1 room ticket", await clickCmd("引き出しの奥"));
+  check("ch1 room ticket return", await clickCmd("居間へ戻る"));
   check("ch1 show ticket", await clickCmd("半券を見せる"));
   await waitText();
   check("at chapter1_end", (await game()).sceneId === "chapter1_end");

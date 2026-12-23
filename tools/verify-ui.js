@@ -517,7 +517,9 @@ async function main() {
   await page.click("#panel-close");
 
   // 一瞬設定ではコマンド実行直後に全文が出る
-  check("澪の部屋（半券）", await clickCmd("澪の部屋"));
+  check("澪の部屋へ", await clickCmd("澪の部屋"));
+  check("机の引き出し", await clickCmd("机の引き出し"));
+  check("引き出しの奥（半券）", await clickCmd("引き出しの奥"));
   s = await game();
   check("一瞬設定で1ページ目が即時全文表示",
     s.textShown === s.textPageFull && s.textFull.includes("半券"),
@@ -529,11 +531,11 @@ async function main() {
       !document.getElementById("portrait-box").hidden,
     restore: window.__gameState().sceneImageRestore,
   }));
-  check("澪の部屋の初回は半券の1枚画・人物表示なし・戻し先は民宿画",
+  check("引き出しの奥の初回は半券の1枚画・人物表示なし・戻し先は澪の部屋画",
     ticketFirst.displayed ===
       "img/scene/mio_room_ticket.png?v=20261218a" &&
     !ticketFirst.portraitVisible &&
-    ticketFirst.restore === "img/scene/minshuku.png?v=20261216b",
+    ticketFirst.restore === "img/scene/mio_room.png?v=20261223b",
     JSON.stringify(ticketFirst));
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.waitForTimeout(200);

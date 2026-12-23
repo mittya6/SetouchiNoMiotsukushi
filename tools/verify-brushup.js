@@ -176,7 +176,13 @@ async function main() {
   check("食の場面と島の人の一言", s.textFull.includes("焼き魚") && s.textFull.includes("夕方の海は凪いで"));
 
   /* 章末まで進めて推理 */
-  check("澪の部屋を調べる", await clickCmd("澪の部屋"));
+  check("澪の部屋へ入る", await clickCmd("澪の部屋"));
+  await finishMessage();
+  check("机の引き出しを調べる", await clickCmd("机の引き出し"));
+  await finishMessage();
+  check("引き出しの奥で半券", await clickCmd("引き出しの奥"));
+  await finishMessage();
+  check("居間へ戻る", await clickCmd("居間へ戻る"));
   await finishMessage();
   check("半券を見せる→章末", await clickCmd("半券を見せる"));
   await finishMessage();

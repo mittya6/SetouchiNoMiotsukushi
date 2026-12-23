@@ -213,3 +213,14 @@ A cinematic final-scene view from the stern deck of a small Japanese ferry leavi
 
 - 生成時 1344 × 756 px、表示用に 1008 × 567 px へリサイズ・256色減色圧縮（401KB）
 - 目視確認：人物なし、読める文字なし、船尾の引き波・遠ざかる港町と提灯の連なり・朝の海・カモメが見える
+
+## 21. img/scene/mio_room.png — 澪の部屋（第1章、2026-12-23生成）
+
+安田指示「澪の部屋入って、どこを調べるか複数出て、引き出しの中から出てくるようにしたい」。澪の部屋を独立シーン化するにあたり専用背景をAntigravity CLI（agy）で、minshuku.png・takuya_room.png・mio_room_ticket.png を画風・連続性参照として生成。机（引き出し付き）・本棚・ベッド・往診鞄が調べ場所コマンドと対応する構図。
+
+```
+Interior of a young nurse's tidy bedroom in a small island minshuku inn in Japan, autumn 1984, morning light through a lace-curtained window overlooking a calm Seto Inland Sea harbor; a wooden study desk with closed drawers on the left holding a small stack of plain medical reference books and a framed photograph of an island seascape, a small bookshelf with clothbound books, a neatly made single bed with a folded blanket on the right, a cloth visiting bag resting by the desk, wooden floor with a small rug, quiet nostalgic atmosphere of a room left exactly as its owner left it, wide 16:9 landscape composition, painterly semi-realistic watercolor illustration style like 1980s Japanese adventure game background art, muted colors, delicate ink outlines, visible watercolor paper texture, no people, no text, no letters, no readable signs, no watermark
+```
+
+- 生成時 1344 × 756 px、表示用に 1008 × 567 px へリサイズ・256色減色圧縮（442KB）
+- 目視確認：人物なし、読める文字なし、机と引き出し・本棚・ベッド・往診鞄・窓の向こうの海が見える

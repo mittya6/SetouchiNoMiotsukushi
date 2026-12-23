@@ -593,3 +593,12 @@
 - 比較: 真鍋・梶原・藤堂・篠原・久保田と並べ、藤堂／久保田よりほんのり暖かく、元漁師の梶原よりは薄い程度に収まることを目視確認。
 - 検証: verify-playthrough 3 PASS、verify-expression 14 PASS、verify-image-order 11 PASS。実プレイで第1章「はなす：岡部船長」のスクリーンショット確認（verify/72-okabe-tan-softened.png）。
 - キャッシュバスター v=20261223a（index.html と岡部表情画像3枚）。
+
+## 2026-12-23 澪の部屋の調べ方を多段階化
+- 安田指摘: 「しらべる：澪の部屋」で一発で半券が見つかるのがあっけない。澪の部屋に入って、どこを調べるか複数出て、引き出しの中から出てくるようにしたい。
+- data/scenario.json: 民宿シーンの「しらべる：澪の部屋」を「いどう：澪の部屋へ」に変え、新シーン mio_room（民宿「みやけ」・澪の部屋）を追加。調べ場所は「しらべる：机の上」（看護婦の参考書・写真立て・往診鞄の血圧計と聴診器）、「しらべる：本棚」（医学の本・島の写真集・読み返した文庫本）、「しらべる：ベッド」（整えられたベッド・読みかけの文庫本・掛かったままのカーディガン）の3か所で澪の人柄・生活を描き、証拠品は増やしていない。半券は「しらべる：机の引き出し」（ヘアピン・切手・便箋、奥に何か挟まっている）→「しらべる：引き出しの奥」（新印つきで出現、初回1枚画 mio_room_ticket.png・tension・giveItem ticket・found_ticket は従来通り）の2段階で出てくる。ヒントに「引き出しの奥に、何か挟まっていた。」（opened_mio_drawer、found_ticket で消える）を追加。地図の sceneIsland に mio_room=shiomi を追加。調べ済み✓・新印は既存の仕組み（visited/freshCommands）で自動。
+- 背景 img/scene/mio_room.png をAntigravity（agy）で新規生成（minshuku・takuya_room・mio_room_ticket を画風参照、1008×567・256色減色442KB、人物なし・読める文字なしを目視確認）。プロンプトは img/scene/source/prompts.md の21に記録。
+- 検証スクリプトの正規ルートを更新（verify-playthrough／verify-chapter2〜5／verify-brushup／verify-music／verify-staged-background／verify-ui の澪の部屋ステップに引き出し2段階＋居間へ戻るを追加。verify-ui の半券1枚画の戻し先は民宿画→澪の部屋画に更新）。
+- 監査（修正は澪の部屋のみ、他は提案）: 「しらべる」一発で重要証拠が出る箇所は他に、拓也の下宿「しらべる：机の引き出し」→作業日誌の破れたページ（部屋内に押し入れ・大家もあり2点目と段階はある）、神楽島「しらべる：神社の写真展示」→祭りの写真（目撃談を聞いた後に出る）、蜜柑島「しらべる：開発予定地の境界杭」→境界杭の写真（土地取引を聞いた後）、蜜柑島・海岸「しらべる：潮見表」→潮見表（条件なしだが表を読む描写8行あり）、神楽殿の裏→足跡と案内（待ちぼうけの後）。
+- 検証: verify-playthrough 3 PASS、verify-expression 14 PASS、verify-image-order 11 PASS。実プレイで澪の部屋の全コマンドを通し、調べ場所4つ表示・引き出しの奥は最初出ない・机/本棚/ベッドでは半券未入手・引き出し→奥で半券入手・居間へ戻る、の19項目PASS（verify/73-mio-room-commands.png、74-mio-room-drawer.png、75-mio-room-ticket.png）。
+- キャッシュバスター v=20261223b（index.html と澪の部屋背景）。

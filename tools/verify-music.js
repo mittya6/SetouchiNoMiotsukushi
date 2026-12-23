@@ -122,10 +122,13 @@ async function main() {
   await expectTrack("民宿=explore継続（再生し直さない）", "explore");
 
   check("和子と話す", await clickCmd("はなす：和子"));
-  check("澪の部屋（半券）", await clickCmd("澪の部屋"));
+  check("澪の部屋へ", await clickCmd("澪の部屋"));
+  check("机の引き出し", await clickCmd("机の引き出し"));
+  check("引き出しの奥（半券）", await clickCmd("引き出しの奥"));
   await expectTrack("半券発見=tension「潮の底」", "tension");
   await page.screenshot({ path: path.join(ROOT, "verify/12-tension-music.png") });
 
+  check("居間へ戻る", await clickCmd("居間へ戻る"));
   check("半券を見せる", await clickCmd("半券を見せる"));
   // ADR-0014: 会話中は民宿のexplore継続、「窓の外」のページでendingへ
   await expectTrack("半券の会話中=explore継続", "explore");

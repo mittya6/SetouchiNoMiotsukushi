@@ -115,7 +115,10 @@ async function main() {
   check("ferry->port", await clickCmd("潮見島に到着する"));
   check("port->minshuku", await clickCmd("民宿「みやけ」へ"));
   check("talk kazuko", await clickCmd("はなす：和子"));
-  check("room ticket", await clickCmd("澪の部屋"));
+  check("room ticket enter", await clickCmd("澪の部屋"));
+  check("room ticket drawer", await clickCmd("机の引き出し"));
+  check("room ticket", await clickCmd("引き出しの奥"));
+  check("room ticket return", await clickCmd("居間へ戻る"));
   check("show ticket", await clickCmd("半券を見せる"));
   await waitPage();
 
