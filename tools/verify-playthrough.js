@@ -102,18 +102,39 @@ async function main() {
     return false;
   }
   async function clickCmd(part) {
-    const cmds = await page.evaluate(() =>
-      [...document.querySelectorAll("#command-menu button")]
-        .map((b) => ({ label: b.textContent, disabled: b.disabled })));
-    const idx = cmds.findIndex((c) => c.label.includes(part) && !c.disabled);
-    if (idx < 0) {
-      check(`コマンドが選べる（${part}）`, false,
-        JSON.stringify(cmds.map((c) => c.label)));
-      return false;
+    // アイコンUI（ADR-0047）: 展開中の対象になければ、種類の
+    // アイコンを順に開いて対象を探す。手帳アイコンは押すと開いて
+    // しまうので、手帳自体を探すとき以外は開かない。
+    const findAndClick = async () => {
+      const cmds = await page.evaluate(() =>
+        [...document.querySelectorAll("#command-menu [data-command-index]")]
+          .map((b) => ({
+            label: b.dataset.label || b.textContent,
+            disabled: b.disabled,
+          })));
+      const idx = cmds.findIndex((c) => c.label.includes(part) && !c.disabled);
+      if (idx < 0) return false;
+      await page.locator("#command-menu [data-command-index]").nth(idx).click();
+      await page.waitForTimeout(200);
+      return true;
+    };
+    if (await findAndClick()) return drain(part);
+    const categories = await page.evaluate(() =>
+      [...document.querySelectorAll("#command-menu .command-category")]
+        .map((b) => b.dataset.category));
+    for (const category of categories) {
+      if (category === "notebook" &&
+          !part.includes("てちょう") && !part.includes("手帳")) continue;
+      await page.locator(
+        `#command-menu .command-category[data-category="${category}"]`)
+        .click();
+      await page.waitForTimeout(50);
+      if (await findAndClick()) return drain(part);
     }
-    await page.locator("#command-menu button").nth(idx).click();
-    await page.waitForTimeout(200);
-    return drain(part);
+    const labels = await page.evaluate(() =>
+      window.__gameState().commandLabels);
+    check(`コマンドが選べる（${part}）`, false, JSON.stringify(labels));
+    return false;
   }
 
   let ok = await drain("開始");

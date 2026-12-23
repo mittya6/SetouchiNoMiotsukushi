@@ -88,6 +88,9 @@ const state = {
   items: [],
   selected: 0,
   visibleCommands: [],
+  commandCategory: null, // アイコンUIで展開中のカテゴリID（ADR-0047）
+  commandCategorySceneId: null,
+  commandGroups: [],     // 現在のコマンドをカテゴリ別に分けたもの
   backlog: [],          // {head, text} の配列
   visited: {},          // sceneId -> Set(コマンドlabel)
   currentLines: [],     // 現在表示中（または表示予定）のテキスト
@@ -619,7 +622,7 @@ function messageInProgress() {
 function updateCommandAvailability() {
   const disabled = messageInProgress();
   el.menu.classList.toggle("commands-disabled", disabled);
-  [...el.menu.children].forEach((btn) => {
+  [...el.menu.querySelectorAll("button")].forEach((btn) => {
     btn.disabled = disabled;
     if (disabled) {
       btn.setAttribute("aria-disabled", "true");
@@ -1041,6 +1044,85 @@ function isFresh(cmd) {
   return !cmd.system && !!fresh && fresh.has(cmd.label) && !isVisited(cmd);
 }
 
+/* ---- アイコンベースのコマンドUI（ADR-0047） ----
+ * コマンドの label（例「はなす：和子」）は従来どおりシナリオ側の
+ * 識別子として残し、表示だけを「種類のアイコン＋対象のサブコマンド」
+ * に分ける。セーブの既読・新印・みせる／推理途中の label 参照は
+ * 変えないので、旧セーブもそのまま読める。
+ * アイコンは外部素材を使わず、画風に合わせた細い線画SVGで描く。 */
+const COMMAND_CATEGORIES = [
+  {
+    id: "move", prefix: "いどう", label: "移動",
+    icon: '<path d="M5 19c4-1 3-5 7-6 3.2-.8 4.5-2.4 5.2-5"/><path d="M14.5 4.2h3.7v3.7"/><circle cx="5" cy="19" r="1.6"/>',
+  },
+  {
+    id: "talk", prefix: "はなす", label: "話す",
+    icon: '<path d="M5 5.5h14v9H10l-4.2 3.4v-3.4H5z"/><path d="M8.5 9h7M8.5 11.8h4.5"/>',
+  },
+  {
+    id: "search", prefix: "しらべる", label: "調べる",
+    icon: '<circle cx="10.5" cy="10.5" r="5.8"/><path d="M15 15l5 5"/>',
+  },
+  {
+    id: "notebook", prefix: null, label: "手帳",
+    icon: '<path d="M6.5 4.5h11v15h-11z"/><path d="M9.5 4.5v15"/><path d="M13 8h2.8M13 11h2.8"/>',
+  },
+  {
+    id: "show", prefix: "みせる", label: "見せる",
+    icon: '<path d="M3.5 12c2.4-3.6 5.2-5.4 8.5-5.4s6.1 1.8 8.5 5.4c-2.4 3.6-5.2 5.4-8.5 5.4S5.9 15.6 3.5 12z"/><circle cx="12" cy="12" r="2.7"/>',
+  },
+  {
+    id: "deduce", prefix: "すいり", label: "推理",
+    icon: '<path d="M9.5 18h5M10.5 21h3"/><path d="M12 3.5a6 6 0 0 1 3.5 10.8c-.7.6-1 1.2-1.1 2.2h-4.8c-.1-1-.4-1.6-1.1-2.2A6 6 0 0 1 12 3.5z"/>',
+  },
+  {
+    id: "confront", prefix: "つきつける", label: "突きつける",
+    icon: '<path d="M6 3.8h8L18 7.8v12.4H6z"/><path d="M13.8 3.8v4.2H18"/><path d="M12 10v4.2"/><circle cx="12" cy="17" r="0.4" fill="currentColor"/>',
+  },
+  {
+    id: "eat", prefix: "たべる", label: "食べる",
+    icon: '<path d="M4 12h16a8 8 0 0 1-16 0z"/><path d="M8.5 20h7"/><path d="M9 8.5c0-1.8 2-1.8 2-3.5M14 8.5c0-1.8 2-1.8 2-3.5"/>',
+  },
+  {
+    id: "other", prefix: null, label: "その他",
+    icon: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+  },
+];
+
+function commandCategoryId(cmd) {
+  if (cmd.notebook) return "notebook";
+  const prefix = String(cmd.label || "").split("：")[0];
+  const def = COMMAND_CATEGORIES.find((c) => c.prefix === prefix);
+  return def ? def.id : "other";
+}
+
+function commandTargetLabel(cmd) {
+  if (cmd.notebook) return "手帳を開く";
+  const label = String(cmd.label || "");
+  const at = label.indexOf("：");
+  return at >= 0 ? label.slice(at + 1) : label;
+}
+
+function groupCommands(commands) {
+  return COMMAND_CATEGORIES
+    .map((def) => ({
+      def,
+      entries: commands
+        .map((cmd, index) => ({ cmd, index }))
+        .filter(({ cmd }) => commandCategoryId(cmd) === def.id),
+    }))
+    .filter((group) => group.entries.length > 0);
+}
+
+function commandCategoryIcon(def) {
+  const span = document.createElement("span");
+  span.className = "command-category-icon";
+  span.setAttribute("aria-hidden", "true");
+  span.innerHTML =
+    `<svg viewBox="0 0 24 24" focusable="false">${def.icon}</svg>`;
+  return span;
+}
+
 /* ---- 手帳（証拠品・人物メモ・章末の推理） ----
  * 証拠品は items（chapter/foundIn付き）、人物メモは people
  * （フラグ・証拠で増える）、推理は deductions（章末シーン到達で解禁）。
@@ -1434,6 +1516,94 @@ function showMapToast() {
   }, 2600);
 }
 
+function createCommandButton(cmd, index, displayLabel) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.dataset.label = cmd.label;
+  btn.dataset.commandIndex = String(index);
+  if (cmd.choice) btn.classList.add("choice");
+  const visited = !cmd.system && isVisited(cmd);
+  if (visited) {
+    btn.classList.add("visited");
+    const mark = document.createElement("span");
+    mark.className = "visited-mark";
+    mark.textContent = "✓";
+    mark.setAttribute("aria-hidden", "true");
+    btn.appendChild(mark);
+    btn.setAttribute("aria-label", `${cmd.label}（選択済み）`);
+  } else if (isFresh(cmd)) {
+    btn.classList.add("fresh");
+    const mark = document.createElement("span");
+    mark.className = "fresh-mark";
+    mark.textContent = "新";
+    mark.setAttribute("aria-hidden", "true");
+    btn.appendChild(mark);
+    btn.setAttribute("aria-label", `${cmd.label}（新しい）`);
+  } else {
+    btn.setAttribute("aria-label", cmd.label);
+  }
+  if (cmd.notebook && state.notebookUnread) {
+    btn.classList.add("notebook-unread");
+    btn.setAttribute("aria-label", `${cmd.label}（新しい記録あり）`);
+  }
+  btn.appendChild(document.createTextNode(displayLabel));
+  if (index === state.selected) btn.classList.add("selected");
+  btn.addEventListener("mouseenter", () => {
+    // マウス操作に戻ったらキーボード選択の明るい枠は消す。
+    // 明るくなるのはホバー中のコマンドだけ（2026-12-22 安田指摘）
+    el.menu.classList.remove("keyboard-nav");
+    if (messageInProgress()) return; // メッセージ中は選択も動かさない
+    state.selected = index;
+    renderMenuSelection();
+  });
+  btn.addEventListener("focus", () => {
+    if (messageInProgress()) return;
+    state.selected = index;
+    renderMenuSelection();
+  });
+  btn.addEventListener("click", () => executeCommand(index));
+  return btn;
+}
+
+function renderSubcommands() {
+  const box = el.menu.querySelector(".command-subcommands");
+  if (!box) return;
+  const group = state.commandGroups
+    .find((g) => g.def.id === state.commandCategory);
+  box.innerHTML = "";
+  if (!group) return;
+  box.setAttribute("aria-label", `${group.def.label}の対象`);
+  group.entries.forEach(({ cmd, index }) => {
+    const btn = createCommandButton(cmd, index, commandTargetLabel(cmd));
+    btn.classList.add("command-subcommand");
+    box.appendChild(btn);
+  });
+}
+
+function activateCommandCategory(categoryId) {
+  if (messageInProgress()) return;
+  const group = state.commandGroups
+    .find((g) => g.def.id === categoryId);
+  if (!group) return;
+  const changed = state.commandCategory !== categoryId;
+  state.commandCategory = categoryId;
+  state.commandCategorySceneId = state.sceneId;
+  if (!group.entries.some(({ index }) => index === state.selected)) {
+    state.selected = group.entries[0].index;
+  }
+  if (!changed && el.menu.querySelector(".command-subcommands button")) {
+    renderMenuSelection();
+    return;
+  }
+  el.menu.querySelectorAll(".command-category").forEach((btn) => {
+    const active = btn.dataset.category === categoryId;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-expanded", active ? "true" : "false");
+  });
+  renderSubcommands();
+  updateCommandAvailability();
+}
+
 function renderMenu() {
   const scene = state.data.scenes[state.sceneId];
   const ded = state.asking && findDeduction(state.asking.id);
@@ -1463,51 +1633,123 @@ function renderMenu() {
 
   el.menu.innerHTML = "";
   el.menu.classList.toggle("asking", !!ded);
-  state.visibleCommands.forEach((cmd, i) => {
+  el.menu.classList.toggle("showing", !!showCmd);
+  el.menu.classList.toggle("icon-ui", !ded && !showCmd);
+
+  // 推理の選択肢と証拠品選択は、対象そのものが選択肢なので
+  // カテゴリに分けず従来どおり一覧で出す。
+  if (ded || showCmd) {
+    state.commandGroups = [];
+    const box = document.createElement("div");
+    box.className = "command-flat";
+    state.visibleCommands.forEach((cmd, i) => {
+      const btn = createCommandButton(cmd, i, cmd.label);
+      btn.classList.add("command-flat-button");
+      box.appendChild(btn);
+    });
+    el.menu.appendChild(box);
+    updateCommandAvailability();
+    return;
+  }
+
+  const groups = groupCommands(state.visibleCommands);
+  state.commandGroups = groups;
+  const enteredScene = state.commandCategorySceneId !== state.sceneId;
+  let active = enteredScene ? null : groups
+    .find((g) => g.def.id === state.commandCategory);
+  if (!active) {
+    if (enteredScene && state.visibleCommands[state.selected]) {
+      // シーンに入った直後は、従来の先頭コマンドの種類を展開しておく。
+      // Enterで実行される対象も従来どおり先頭コマンドのままになる。
+      const selectedCategory =
+        commandCategoryId(state.visibleCommands[state.selected]);
+      active = groups.find((g) => g.def.id === selectedCategory);
+    }
+    if (!active) active = groups[0];
+  }
+  state.commandCategory = active ? active.def.id : null;
+  state.commandCategorySceneId = state.sceneId;
+  if (active &&
+      !active.entries.some(({ index }) => index === state.selected)) {
+    state.selected = active.entries[0].index;
+  }
+
+  const categoryRow = document.createElement("div");
+  categoryRow.className = "command-categories";
+  categoryRow.setAttribute("role", "group");
+  categoryRow.setAttribute("aria-label", "コマンドの種類");
+  groups.forEach((group) => {
     const btn = document.createElement("button");
     btn.type = "button";
-    if (cmd.choice) btn.classList.add("choice");
-    const visited = !cmd.system && isVisited(cmd);
-    if (visited) {
-      btn.classList.add("visited");
-      const mark = document.createElement("span");
-      mark.className = "visited-mark";
-      mark.textContent = "✓";
-      mark.setAttribute("aria-hidden", "true");
-      btn.appendChild(mark);
-      btn.setAttribute("aria-label", `${cmd.label}（選択済み）`);
-    } else if (isFresh(cmd)) {
-      btn.classList.add("fresh");
-      const mark = document.createElement("span");
-      mark.className = "fresh-mark";
-      mark.textContent = "新";
-      mark.setAttribute("aria-hidden", "true");
-      btn.appendChild(mark);
-      btn.setAttribute("aria-label", `${cmd.label}（新しい）`);
+    btn.className = "command-category";
+    btn.dataset.category = group.def.id;
+    btn.title = group.def.label;
+    btn.setAttribute("aria-controls", "command-subcommands");
+    btn.setAttribute("aria-expanded",
+      group.def.id === state.commandCategory ? "true" : "false");
+    if (group.def.id === state.commandCategory) btn.classList.add("active");
+    const fresh = group.entries.some(({ cmd }) => isFresh(cmd));
+    const unread = group.def.id === "notebook" && state.notebookUnread;
+    if (fresh) btn.classList.add("has-fresh");
+    if (unread) btn.classList.add("notebook-unread");
+    btn.setAttribute("aria-label",
+      `${group.def.label}（${group.entries.length}件）` +
+      (fresh ? "（新しいコマンドあり）" : "") +
+      (unread ? "（新しい記録あり）" : ""));
+    btn.appendChild(commandCategoryIcon(group.def));
+    const label = document.createElement("span");
+    label.className = "command-category-label";
+    label.textContent = group.def.label;
+    btn.appendChild(label);
+    if (fresh) {
+      const badge = document.createElement("span");
+      badge.className = "command-category-badge";
+      badge.textContent = "新";
+      badge.setAttribute("aria-hidden", "true");
+      btn.appendChild(badge);
     }
-    if (cmd.notebook && state.notebookUnread) {
-      btn.classList.add("notebook-unread");
-      btn.setAttribute("aria-label", `${cmd.label}（新しい記録あり）`);
+    if (unread) {
+      const dot = document.createElement("span");
+      dot.className = "command-category-dot";
+      dot.setAttribute("aria-hidden", "true");
+      btn.appendChild(dot);
     }
-    btn.appendChild(document.createTextNode(cmd.label));
-    if (i === state.selected) btn.classList.add("selected");
     btn.addEventListener("mouseenter", () => {
-      // マウス操作に戻ったらキーボード選択の明るい枠は消す。
-      // 明るくなるのはホバー中のコマンドだけ（2026-12-22 安田指摘）
       el.menu.classList.remove("keyboard-nav");
-      if (messageInProgress()) return; // メッセージ中は選択も動かさない
-      state.selected = i;
-      renderMenuSelection();
+      activateCommandCategory(group.def.id);
     });
-    btn.addEventListener("click", () => executeCommand(i));
-    el.menu.appendChild(btn);
+    btn.addEventListener("focus", () => {
+      activateCommandCategory(group.def.id);
+    });
+    btn.addEventListener("click", () => {
+      if (group.def.id === "notebook") {
+        executeCommand(group.entries[0].index);
+      } else {
+        activateCommandCategory(group.def.id);
+      }
+    });
+    categoryRow.appendChild(btn);
   });
+  el.menu.appendChild(categoryRow);
+
+  const subBox = document.createElement("div");
+  subBox.id = "command-subcommands";
+  subBox.className = "command-subcommands";
+  subBox.setAttribute("role", "group");
+  el.menu.appendChild(subBox);
+  renderSubcommands();
   updateCommandAvailability();
 }
 
 function renderMenuSelection() {
-  [...el.menu.children].forEach((btn, i) => {
-    btn.classList.toggle("selected", i === state.selected);
+  el.menu.querySelectorAll(".command-category").forEach((btn) => {
+    const active = btn.dataset.category === state.commandCategory;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-expanded", active ? "true" : "false");
+  });
+  el.menu.querySelectorAll("[data-command-index]").forEach((btn) => {
+    btn.classList.toggle("selected",
+      Number(btn.dataset.commandIndex) === state.selected);
   });
 }
 
@@ -1531,6 +1773,9 @@ function enterScene(sceneId, opts) {
   state.sceneImageRestore = null;
   state.sceneId = sceneId;
   state.selected = 0;
+  state.commandCategory = null;
+  state.commandCategorySceneId = null;
+  state.commandGroups = [];
   state.visitedScenes.add(sceneId);
   if (scene.mood) applyMood(scene.mood);
   if (scene.ambience) requestAmbience(scene.ambience);
@@ -2747,6 +2992,8 @@ window.__gameState = () => ({
   messageInProgress: messageInProgress(),
   commandsEnabled: !messageInProgress(),
   selected: state.selected,
+  commandCategory: state.commandCategory,
+  commandLabels: state.visibleCommands.map((cmd) => cmd.label),
   visitedScenes: [...state.visitedScenes],
   island: currentIsland(),
   mood: state.mood,
@@ -2789,20 +3036,33 @@ document.addEventListener("keydown", (ev) => {
     // ギアパネル表示中はコマンド操作を受けない（Tabでの移動は許可）
     if (ev.key !== "Tab") return;
   }
-  if (ev.key === "ArrowDown" || ev.key === "ArrowRight") {
+  if (ev.key.startsWith("Arrow")) {
     ev.preventDefault();
     if (messageInProgress()) return; // メッセージ中は選択を動かさない
     el.menu.classList.add("keyboard-nav"); // 矢印キー操作中だけ選択を光らせる
-    state.selected =
-      (state.selected + 1) % Math.max(state.visibleCommands.length, 1);
-    renderMenuSelection();
-  } else if (ev.key === "ArrowUp" || ev.key === "ArrowLeft") {
-    ev.preventDefault();
-    if (messageInProgress()) return;
-    el.menu.classList.add("keyboard-nav");
-    const n = Math.max(state.visibleCommands.length, 1);
-    state.selected = (state.selected - 1 + n) % n;
-    renderMenuSelection();
+    const delta = ev.key === "ArrowDown" || ev.key === "ArrowRight" ? 1 : -1;
+    const groups = state.commandGroups || [];
+    if (groups.length && (ev.key === "ArrowLeft" || ev.key === "ArrowRight")) {
+      // ←→はコマンドの種類（アイコン）を切り替える
+      const at = Math.max(0, groups
+        .findIndex((g) => g.def.id === state.commandCategory));
+      const next = groups[(at + delta + groups.length) % groups.length];
+      state.selected = next.entries[0].index;
+      activateCommandCategory(next.def.id);
+    } else if (groups.length) {
+      // ↑↓は展開中の種類の中で対象を切り替える
+      const group = groups.find((g) => g.def.id === state.commandCategory) ||
+        groups[0];
+      const at = Math.max(0, group.entries
+        .findIndex(({ index }) => index === state.selected));
+      state.selected = group.entries[
+        (at + delta + group.entries.length) % group.entries.length].index;
+      renderMenuSelection();
+    } else {
+      const n = Math.max(state.visibleCommands.length, 1);
+      state.selected = (state.selected + delta + n) % n;
+      renderMenuSelection();
+    }
   } else if (ev.key === "Enter" || ev.key === " ") {
     // ボタンにフォーカスがあるときはブラウザ標準のクリックに任せる（二重実行防止）
     if (target && target.closest && target.closest("button")) return;

@@ -608,3 +608,11 @@
 - 背景 img/scene/mio_room.png をAntigravity（agy）で編集。部屋の構図・机と引き出し・本棚・ベッド・窓の向こうの朝の海・明るさ・水彩画風を維持し、床の鞄だけを明るいクリーム色の布製トート風往診鞄（淡いセージグリーンの下部、薄茶色の持ち手、小花柄の小さな前ポケット）に差し替えた。初回候補の三角ロゴ風装飾は再編集で除去。1008×567・256色減色447KB、人物なし・読める文字なし・ロゴ風装飾なしを目視確認。プロンプトは img/scene/source/prompts.md の22に記録。
 - 検証: verify-playthrough 3 PASS、verify-expression 14 PASS、verify-image-order 11 PASS。実プレイで澪の部屋まで進み、新背景（mio_room.png?v=20261223c）と調べ場所コマンド表示をスクリーンショット確認（verify/76-mio-room-bag.png）。
 - キャッシュバスター v=20261223c（index.html と澪の部屋背景）。
+
+## 2026-12-24 コマンドをアイコンベースの2段UIへ（ADR-0047）
+- 安田指示: 下に並べるだけのコマンドを、移動・話す・調べる・手帳などのアイコンが並び、フォーカスを当てるとサブコマンドとして「和子」などが出る形式にしたい。HTML-in-CanvasやWeb Animations APIは無理に使わない。
+- src/engine.js: コマンドlabelの接頭辞（いどう／はなす／しらべる／みせる／すいり／つきつける／たべる／てちょう）で種類分けし、上段に線画SVGアイコン＋名前（移動／話す／調べる／手帳／見せる／推理／突きつける／食べる／その他、その場面にある種類だけ）、下段に展開中の対象（labelの「：」より後ろ）を2列表示。ホバー／フォーカス／クリック／タップで展開、手帳アイコンのクリック／タップは直接手帳を開く。シーン入場時は先頭コマンドの種類を展開しEnter対象は従来どおり、同じシーン内では展開を保持。キーボードは←→で種類・↑↓で対象・Enterで実行。既読✓・「新」印・手帳未読の点は対象側に残し、「新」と未読はアイコン右上にもバッジ／点を表示。推理の問いと「みせる」の証拠品選択は一覧のまま。label・シナリオ・セーブ形式は不変（展開状態はセーブしない）で旧セーブ互換を維持。__gameStateにcommandCategory／commandLabelsを追加。
+- src/style.css: アイコン行（均等幅・展開中は金枠）＋対象2列（高さ固定でフッターの跳ねを防止）。スマホ幅ではアイコンと名前を小さくし、6種類並んでも「突きつける」が切れない大きさにした。アニメーションはCSS transitionのみ、prefers-reduced-motionで無効化。index.htmlの操作ガイドとREADMEの操作説明も新UIに更新。
+- 検証スクリプト: clickCmdを「展開中の対象になければ種類アイコンを開いてdata-labelで探す」形に全verifyへ反映。verify-uiの配置チェックをアイコン1行＋対象2列に、verify-text-pagingの手帳判定をアイコン側に更新。ついでに澪の部屋分割後も残っていたverify-uiの旧ルート（半券を見せる→居間へ戻る／みせる：和子／半券／推理）と半券1枚画の戻し先キャッシュ版数を現行に直した。
+- 検証: verify-playthrough 3 PASS、verify-expression 14 PASS、verify-image-order 11 PASS、verify-save-migration 28 PASS、verify-ui 59 PASS、verify-text-paging 32 PASS。実プレイ確認14項目PASS（フェリー初期展開、移動／話すホバー展開、←→↑↓、既読✓、引き出しの奥の「新」バッジ、手帳直接オープン、スマホ390pxタップ展開・横スクロールなし）。スクリーンショット verify/77-icon-ui-desktop.png、78-icon-ui-mobile.png、79-icon-ui-mio-room.png。
+- キャッシュバスター v=20261224a（index.html）。

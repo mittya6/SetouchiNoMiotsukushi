@@ -76,13 +76,36 @@ async function main() {
 
   const clickCmd = async (page, labelPart) => {
     await closeGear(page); // パネルがコマンドを覆うので先に閉じる
-    const btns = page.locator("#command-menu button");
-    const n = await btns.count();
-    for (let i = 0; i < n; i += 1) {
-      if ((await btns.nth(i).textContent()).includes(labelPart)) {
-        await btns.nth(i).click();
-        return true;
+    // アイコンUI（ADR-0047）: 展開中の対象になければ、種類の
+    // アイコンを順に開いて対象を探す。手帳アイコンは押すと開いて
+    // しまうので、手帳自体を探すとき以外は開かない。
+    const findAndClick = async () => {
+      const btns = page.locator("#command-menu [data-command-index]");
+      for (let i = 0; i < await btns.count(); i += 1) {
+        const btn = btns.nth(i);
+        const label = (await btn.getAttribute("data-label")) ||
+          (await btn.textContent()) || "";
+        if (label.includes(labelPart) && await btn.isEnabled()) {
+          await btn.click();
+          return true;
+        }
       }
+      return false;
+    };
+    if (await findAndClick()) return true;
+    const categories = await page.evaluate(() =>
+      [...document.querySelectorAll("#command-menu .command-category")]
+        .map((b) => b.dataset.category));
+    for (const category of categories) {
+      if (category === "notebook" &&
+          !labelPart.includes("てちょう") && !labelPart.includes("手帳")) {
+        continue;
+      }
+      await page.locator(
+        `#command-menu .command-category[data-category="${category}"]`)
+        .click();
+      await page.waitForTimeout(50);
+      if (await findAndClick()) return true;
     }
     return false;
   };

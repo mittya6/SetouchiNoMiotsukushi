@@ -351,23 +351,123 @@ body {
   50% { transform: translateY(3px); }
 }
 
-/* コマンド：2列を基本に均等割り。奇数個なら最後が全幅に広がる */
+/* コマンド（ADR-0047）：
+ * 上段に種類のアイコン（移動・話す・調べる・手帳など）を並べ、
+ * フォーカス／ホバー／タップした種類の対象だけを下段に展開する。
+ * 推理の選択肢と証拠品選択は対象そのものが選択肢なので一覧のまま。 */
 #command-menu {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: block;
 }
 
 #command-menu button {
-  flex: 1 1 calc(50% - 4px);
   font: inherit;
-  font-size: calc(15px * var(--text-scale, 1));
-  text-align: left;
   background: #1d2735;
   color: #e8e4d8;
   border: 1px solid #3a4356;
-  padding: 8px 14px;
   cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease,
+    color 0.16s ease, opacity 0.16s ease;
+}
+
+.command-categories {
+  display: flex;
+  gap: 8px;
+}
+
+#command-menu .command-category {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 5px 2px 4px;
+  color: #c7d3e2;
+}
+
+.command-category-icon {
+  display: block;
+  width: 25px;
+  height: 25px;
+  line-height: 0;
+}
+
+.command-category-icon svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.command-category-label {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: calc(12px * var(--text-scale, 1));
+  line-height: 1.25;
+  letter-spacing: 0.08em;
+}
+
+/* 展開中の種類は、金の枠と少し明るい地で分かるようにする */
+#command-menu .command-category.active {
+  background: #2b3a50;
+  border-color: #c9a86a;
+  color: #fff;
+}
+
+#command-menu .command-category.active .command-category-icon {
+  color: #e8cf96;
+}
+
+.command-category-badge {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  font-size: 10px;
+  line-height: 1;
+  color: #10151c;
+  background: #c9a86a;
+  padding: 2px 3px;
+}
+
+.command-category-dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #c9a86a;
+}
+
+.command-subcommands,
+.command-flat {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* 対象が1〜2件でも下段の高さをそろえ、種類を切り替えるたびに
+ * フッターの位置が跳ねないようにする（3件以上は必要なだけ伸びる） */
+.command-subcommands {
+  min-height: 84px;
+  align-content: start;
+}
+
+#command-menu .command-subcommand,
+#command-menu .command-flat-button {
+  min-height: 38px;
+  font-size: calc(15px * var(--text-scale, 1));
+  text-align: left;
+  padding: 7px 14px;
   letter-spacing: 0.08em;
 }
 
@@ -389,12 +489,14 @@ body {
   vertical-align: 0.12em;
 }
 
-#command-menu button:disabled .fresh-mark {
+#command-menu button:disabled .fresh-mark,
+#command-menu button:disabled .command-category-badge {
   background: #7a6a4a;
 }
 
-/* 手帳に新しい記録があるときの「てちょう」の印（開くと消える） */
-#command-menu button.notebook-unread::after {
+/* 手帳に新しい記録があるときの印（開くと消える）。
+ * アイコン側は右上の点、展開した「手帳を開く」側は末尾の点で示す */
+#command-menu .command-subcommand.notebook-unread::after {
   content: "";
   display: inline-block;
   width: 7px;
@@ -413,7 +515,7 @@ body {
 /* 明るい枠は「今触れているコマンド」だけに出す（2026-12-22 安田指摘）。
  * .selected は Enter で実行される対象を内部で保持するための印で、
  * マウス操作中はホバーしているものだけを光らせる。カーソルがどの
- * コマンドにも乗っていないときは全て通常表示になる。
+ * コマンドにも乗っていないときは、展開中の種類だけが通常表示で分かる。
  * 矢印キーで操作しているとき（.keyboard-nav）だけ .selected を光らせる。
  * hover が使える環境に限ることで、タップ後のホバー残りも防ぐ。 */
 @media (hover: hover) {
@@ -452,6 +554,12 @@ body {
   opacity: 0.55;
 }
 
+#command-menu .command-category.active:disabled {
+  background: #1a2331;
+  border-color: #6b5a38;
+  color: #8b9bb2;
+}
+
 #command-menu button:disabled .visited-mark {
   color: #7a6a4a;
 }
@@ -462,11 +570,21 @@ body {
   color: #5f7089;
 }
 
+#command-menu .command-category.active:disabled:hover {
+  background: #1a2331;
+  border-color: #6b5a38;
+  color: #8b9bb2;
+}
+
 #command-menu.keyboard-nav button.selected:disabled,
 #command-menu.keyboard-nav button.selected:disabled:hover {
   background: #1a2331;
   border-color: #6b5a38;
   color: #8b9bb2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #command-menu button { transition: none; }
 }
 
 /* 操作ガイドはギアパネル内（狭い画面でも折り返して表示） */
@@ -599,7 +717,7 @@ input[type="range"].volume-range::-moz-range-thumb {
  * はじめるボタンはコマンド選択ボタンの場所、フッターも同じ高さで
  * 置く。開始時の切り替えで各要素の位置が跳ねない。
  * 全体の高さはUI含めたゲーム画面全体と揃える。ここは起動直後の
- * 概算（情景＋本文141.2＋コマンド3行133＋フッター41＋間隔24）で、
+ * 概算（情景＋本文141.2＋コマンド144＋フッター41＋間隔24）で、
  * シナリオ読み込み後は engine.js の syncOpeningHeight() がゲーム
  * 画面の実測値にぴったり合わせる（コマンドの折り返し等で実高さが
  * 変わる環境でも一致させるため）。コマンド枠（#opening-card）は
@@ -608,7 +726,7 @@ input[type="range"].volume-range::-moz-range-thumb {
  * 幅もゲーム画面と同じ列（#game の760px列）に揃える（ADR-0035） */
 #opening-screen {
   width: 100%;
-  height: calc(var(--scene-h) + 339.2px);
+  height: calc(var(--scene-h) + 350.2px);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -885,9 +1003,25 @@ input[type="range"].volume-range::-moz-range-thumb {
     padding: 11px 28px 11px 14px;
   }
   #start-button, #continue-button { padding: 9px 26px; font-size: 16px; }
-  #command-menu button {
+  .command-categories { gap: 6px; }
+  #command-menu .command-category {
+    min-height: 50px;
+    padding: 4px 1px 3px;
+  }
+  .command-category-icon { width: 23px; height: 23px; }
+  .command-category-label {
+    /* 6種類並ぶ場面でも「突きつける」が切れない大きさ */
+    font-size: calc(10px * var(--text-scale, 1));
+    letter-spacing: 0;
+  }
+  .command-subcommands,
+  .command-flat { gap: 6px; margin-top: 6px; }
+  .command-subcommands { min-height: 82px; }
+  #command-menu .command-subcommand,
+  #command-menu .command-flat-button {
+    min-height: 38px;
     font-size: calc(14px * var(--text-scale, 1));
-    padding: 10px;
+    padding: 8px 10px;
     letter-spacing: 0.03em;
   }
   #footer-main { gap: 4px 10px; }
@@ -1158,7 +1292,11 @@ input[type="range"].volume-range::-moz-range-thumb {
   }
   #text-window { font-size: calc(17px * var(--text-scale, 1)); }
   #opening-text { font-size: calc(17px * var(--text-scale, 1)); }
-  #command-menu button { font-size: calc(16px * var(--text-scale, 1)); }
+  #command-menu .command-subcommand,
+  #command-menu .command-flat-button {
+    font-size: calc(16px * var(--text-scale, 1));
+  }
+  .command-category-label { font-size: calc(13px * var(--text-scale, 1)); }
 }
 
 /* ---- 推理の問いとおまけ（ADR-0044） ---- */

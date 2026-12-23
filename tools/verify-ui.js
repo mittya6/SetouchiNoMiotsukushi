@@ -82,14 +82,37 @@ async function main() {
   const clickCmd = async (labelPart) => {
     await closeGear(page); // パネルがコマンドを覆うので先に閉じる
     await finishMessage();
-    const btns = page.locator("#command-menu button");
-    const n = await btns.count();
-    for (let i = 0; i < n; i += 1) {
-      if ((await btns.nth(i).textContent()).includes(labelPart)) {
-        await btns.nth(i).click();
+    // アイコンUI（ADR-0047）: 展開中の対象になければ、種類の
+    // アイコンを順に開いて対象を探す。手帳アイコンは押すと開いて
+    // しまうので、手帳自体を探すとき以外は開かない。
+    const findAndClick = async () => {
+      const btns = page.locator("#command-menu [data-command-index]");
+      for (let i = 0; i < await btns.count(); i += 1) {
+        const btn = btns.nth(i);
+        const label = (await btn.getAttribute("data-label")) ||
+          (await btn.textContent()) || "";
+        if (label.includes(labelPart) && await btn.isEnabled()) {
+          await btn.click();
         await page.waitForTimeout(300);
-        return true;
+          return true;
+        }
       }
+      return false;
+    };
+    if (await findAndClick()) return true;
+    const categories = await page.evaluate(() =>
+      [...document.querySelectorAll("#command-menu .command-category")]
+        .map((b) => b.dataset.category));
+    for (const category of categories) {
+      if (category === "notebook" &&
+          !labelPart.includes("てちょう") && !labelPart.includes("手帳")) {
+        continue;
+      }
+      await page.locator(
+        `#command-menu .command-category[data-category="${category}"]`)
+        .click();
+      await page.waitForTimeout(50);
+      if (await findAndClick()) return true;
     }
     return false;
   };
@@ -186,18 +209,29 @@ async function main() {
   check("操作ガイドが明るい", rgb[0] + rgb[1] + rgb[2] > 0x71 + 0x83 + 0x9a,
     hintColor);
 
-  // 3. コマンド5つ（旅情コマンド追加、ADR-0029）が2列で均等幅・最後は全幅
-  const boxes = await page.evaluate(() =>
-    [...document.querySelectorAll("#command-menu button")].map((b) => {
-      const r = b.getBoundingClientRect();
-      return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width) };
-    }));
-  check("コマンド5つ=2列・均等幅・最後は全幅",
-    boxes.length === 5 &&
-    boxes[0].y === boxes[1].y && boxes[2].y === boxes[3].y &&
-    boxes[0].y !== boxes[2].y &&
-    Math.abs(boxes[0].w - boxes[1].w) <= 1 &&
-    Math.abs(boxes[0].w - boxes[2].w) <= 1,
+  // 3. アイコンUI（ADR-0047）: 種類アイコンが1行に均等幅で並び、
+  // 展開中の対象は2列で均等幅
+  const boxes = await page.evaluate(() => {
+    const rects = (selector) =>
+      [...document.querySelectorAll(selector)].map((b) => {
+        const r = b.getBoundingClientRect();
+        return { x: Math.round(r.x), y: Math.round(r.y),
+          w: Math.round(r.width), text: b.textContent.trim() };
+      });
+    return {
+      categories: rects("#command-menu .command-category"),
+      subcommands: rects("#command-menu .command-subcommand"),
+    };
+  });
+  check("アイコン3つが1行均等幅・対象3つが2列均等幅",
+    boxes.categories.length === 3 &&
+    boxes.categories.every((b) => b.y === boxes.categories[0].y) &&
+    boxes.categories.every(
+      (b) => Math.abs(b.w - boxes.categories[0].w) <= 1) &&
+    boxes.subcommands.length === 3 &&
+    boxes.subcommands[0].y === boxes.subcommands[1].y &&
+    boxes.subcommands[2].y !== boxes.subcommands[0].y &&
+    Math.abs(boxes.subcommands[0].w - boxes.subcommands[1].w) <= 1,
     JSON.stringify(boxes));
 
   // 4. フッター常時表示はタイトル・章タイトル・ギアボタンのみ（ADR-0032）
@@ -486,8 +520,8 @@ async function main() {
     s.textFull.includes("家出なんかじゃありません"),
     JSON.stringify(s));
   const roomVisible = await page.evaluate(() =>
-    [...document.querySelectorAll("#command-menu button")]
-      .some((b) => b.textContent.includes("澪の部屋")));
+    window.__gameState().commandLabels
+      .some((label) => label.includes("澪の部屋")));
   check("ロード後に澪の部屋コマンドが出る", roomVisible);
   if (await page.locator("#gear-panel").isVisible()) {
     await page.click("#gear-close");
@@ -535,7 +569,7 @@ async function main() {
     ticketFirst.displayed ===
       "img/scene/mio_room_ticket.png?v=20261218a" &&
     !ticketFirst.portraitVisible &&
-    ticketFirst.restore === "img/scene/mio_room.png?v=20261223b",
+    ticketFirst.restore === "img/scene/mio_room.png?v=20261223c",
     JSON.stringify(ticketFirst));
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.waitForTimeout(200);
@@ -565,7 +599,10 @@ async function main() {
   await page.waitForTimeout(200);
   await page.selectOption("#settings-text-speed", "0");
   await page.click("#panel-close");
-  check("半券を見せる", await clickCmd("半券を見せる"));
+  check("居間へ戻る", await clickCmd("居間へ戻る"));
+  check("半券を見せる",
+    await clickCmd("みせる：和子") && await clickCmd("半券") &&
+    await clickCmd("すいり：澪は本当に") && await clickCmd("出ていない"));
   await page.waitForTimeout(400);
   s = await game();
   check("章終了シーン到達", s.sceneId === "chapter1_end", s.sceneId);
@@ -589,22 +626,28 @@ async function main() {
   await mobile.click("#start-button");
   await mobile.waitForTimeout(1500);
   const mobileInfo = await mobile.evaluate(() => {
-    const btns = [...document.querySelectorAll("#command-menu button")]
+    const cats = [...document.querySelectorAll(
+      "#command-menu .command-category")]
+      .map((b) => b.getBoundingClientRect());
+    const subs = [...document.querySelectorAll(
+      "#command-menu .command-subcommand")]
       .map((b) => b.getBoundingClientRect());
     const g = document.getElementById("game-screen")
       .getBoundingClientRect();
     return {
       scrollW: document.documentElement.scrollWidth,
       innerW: window.innerWidth,
-      twoCol: btns.length === 5 &&
-        Math.round(btns[0].y) === Math.round(btns[1].y) &&
-        Math.round(btns[2].y) === Math.round(btns[3].y),
+      twoCol: cats.length === 3 &&
+        cats.every((r) => Math.round(r.y) === Math.round(cats[0].y)) &&
+        subs.length === 3 &&
+        Math.round(subs[0].y) === Math.round(subs[1].y) &&
+        Math.round(subs[2].y) !== Math.round(subs[0].y),
       game: { h: Math.round(g.height), w: Math.round(g.width),
         left: Math.round(g.left), right: Math.round(g.right),
         bottom: Math.round(g.bottom) },
     };
   });
-  check("スマホ幅390pxで横スクロールなし・2列維持",
+  check("スマホ幅390pxで横スクロールなし・アイコン1行と対象2列維持",
     mobileInfo.scrollW <= mobileInfo.innerW && mobileInfo.twoCol,
     JSON.stringify(mobileInfo));
   check("スマホ幅390px オープニング幅・高さ・左右位置＝ゲーム画面",
@@ -735,7 +778,8 @@ async function main() {
     JSON.stringify(unmutedInfo));
   await laptopGear.close();
 
-  // ノートPCの表示領域でスクロールなしに収まる（コマンド7つの最悪ケース含む）
+  // ノートPCの表示領域でスクロールなしに収まる
+  // （アイコン6種・対象6つの最悪ケース含む、ADR-0047）
   for (const [w, h, shot] of [[1366, 768, "verify/48-ui-laptop-1366x768.png"],
                                [1920, 1080, "verify/49-ui-laptop-1920x1080.png"]]) {
     const laptop = await context.newPage();
@@ -745,9 +789,13 @@ async function main() {
     await laptop.click("#start-button");
     await laptop.waitForTimeout(900);
     const fit = await laptop.evaluate(() => {
-      const menu = document.getElementById("command-menu");
-      while (menu.children.length < 7) {
-        menu.appendChild(menu.children[0].cloneNode(true));
+      const categories = document.querySelector(".command-categories");
+      while (categories.children.length < 6) {
+        categories.appendChild(categories.children[0].cloneNode(true));
+      }
+      const subcommands = document.querySelector(".command-subcommands");
+      while (subcommands.children.length < 6) {
+        subcommands.appendChild(subcommands.children[0].cloneNode(true));
       }
       const footer = document.getElementById("footer-bar")
         .getBoundingClientRect();
@@ -759,7 +807,7 @@ async function main() {
           .getBoundingClientRect().top),
       };
     });
-    check(`ノートPC ${w}x${h} でコマンド7つでもスクロールなし`,
+    check(`ノートPC ${w}x${h} でアイコン6種・対象6つでもスクロールなし`,
       fit.scrollH <= fit.innerH && fit.footerBottom <= fit.innerH &&
       fit.sceneTop <= 10, JSON.stringify(fit));
     await laptop.screenshot({ path: path.join(ROOT, shot) });

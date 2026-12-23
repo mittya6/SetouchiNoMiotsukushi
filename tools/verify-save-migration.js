@@ -140,18 +140,39 @@ async function main() {
     return waitSettled(p);
   }
   async function clickCmd(p, part) {
-    const cmds = await p.evaluate(() =>
-      [...document.querySelectorAll("#command-menu button")]
-        .map((b) => ({ label: b.textContent, disabled: b.disabled })));
-    const idx = cmds.findIndex((c) => c.label.includes(part) && !c.disabled);
-    if (idx < 0) {
-      check(`コマンドが選べる（${part}）`, false,
-        JSON.stringify(cmds.map((c) => c.label)));
-      return false;
+    // アイコンUI（ADR-0047）: 展開中の対象になければ、種類の
+    // アイコンを順に開いて対象を探す。手帳アイコンは押すと開いて
+    // しまうので、手帳自体を探すとき以外は開かない。
+    const findAndClick = async () => {
+      const cmds = await p.evaluate(() =>
+        [...document.querySelectorAll("#command-menu [data-command-index]")]
+          .map((b) => ({
+            label: b.dataset.label || b.textContent,
+            disabled: b.disabled,
+          })));
+      const idx = cmds.findIndex((c) => c.label.includes(part) && !c.disabled);
+      if (idx < 0) return false;
+      await p.locator("#command-menu [data-command-index]").nth(idx).click();
+      await p.waitForTimeout(200);
+      return true;
+    };
+    if (await findAndClick()) return drain(p, part);
+    const categories = await p.evaluate(() =>
+      [...document.querySelectorAll("#command-menu .command-category")]
+        .map((b) => b.dataset.category));
+    for (const category of categories) {
+      if (category === "notebook" &&
+          !part.includes("てちょう") && !part.includes("手帳")) continue;
+      await p.locator(
+        `#command-menu .command-category[data-category="${category}"]`)
+        .click();
+      await p.waitForTimeout(50);
+      if (await findAndClick()) return drain(p, part);
     }
-    await p.locator("#command-menu button").nth(idx).click();
-    await p.waitForTimeout(200);
-    return drain(p, part);
+    const labels = await p.evaluate(() =>
+      window.__gameState().commandLabels);
+    check(`コマンドが選べる（${part}）`, false, JSON.stringify(labels));
+    return false;
   }
 
   const version = (await state()).scenarioVersion;
