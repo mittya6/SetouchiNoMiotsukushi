@@ -224,3 +224,14 @@ Interior of a young nurse's tidy bedroom in a small island minshuku inn in Japan
 
 - 生成時 1344 × 756 px、表示用に 1008 × 567 px へリサイズ・256色減色圧縮（442KB）
 - 目視確認：人物なし、読める文字なし、机と引き出し・本棚・ベッド・往診鞄・窓の向こうの海が見える
+
+## 22. img/scene/mio_room.png — 澪の部屋・往診鞄の差し替え（2026-12-23再生成）
+
+安田指摘「床に置いてる鞄が男っぽくない？」。既存の澪の部屋背景をAntigravity CLI（agy）で編集し、部屋の構図・家具・窓の向こうの朝の海・明るさ・水彩画風を維持したまま、床の黒い革のドクターズバッグ風の鞄だけを、1984年の24歳の看護婦が持ちそうな女性らしい往診鞄へ差し替えた。初回候補に入った三角のロゴ風装飾は再編集で除去した。
+
+```
+Edit the existing image, keeping the exact same room composition, viewpoint, furniture placement, window view, morning light, muted watercolor style, delicate ink outlines, and visible paper texture. Change ONLY the dark bag on the wooden floor beside the desk: replace the masculine black/dark-brown leather doctor bag with a soft, feminine, practical visiting bag suitable for a 24-year-old Japanese nurse in autumn 1984 — a gently rounded light cream canvas tote-style bag with a pale sage-green lower panel, light tan handles, and a small plain cloth front pocket with a very subtle tiny floral pattern. No logo, no emblem, no brand mark, period-appropriate and not overly cute. Keep it in the same position and approximately the same size. No people, no text, no letters, no readable signs, no watermark.
+```
+
+- 生成時 1344 × 756 px、表示用に 1008 × 567 px へリサイズ・256色減色圧縮（447KB）
+- 目視確認：人物なし、読める文字なし、ロゴ風装飾なし。明るいクリーム色の布製トート風往診鞄に差し替わり、机と引き出し・本棚・ベッド・窓の向こうの朝の海は従来の構図を維持

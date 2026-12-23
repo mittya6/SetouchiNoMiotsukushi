@@ -2009,7 +2009,7 @@
           "lines": [
             {
               "bgm": "explore",
-              "image": "img/scene/mio_room.png?v=20261223b",
+              "image": "img/scene/mio_room.png?v=20261223c",
               "place": "民宿「みやけ」・澪の部屋",
               "speaker": null,
               "text": "部屋を出て、居間へ戻った。"
@@ -2018,11 +2018,11 @@
           "se": "door"
         }
       ],
-      "image": "img/scene/mio_room.png?v=20261223b",
+      "image": "img/scene/mio_room.png?v=20261223c",
       "lines": [
         {
           "bgm": "explore",
-          "image": "img/scene/mio_room.png?v=20261223b",
+          "image": "img/scene/mio_room.png?v=20261223c",
           "place": "民宿「みやけ」・澪の部屋",
           "speaker": null,
           "text": "澪の部屋。窓の向こうに朝の海が見え、机と本棚、整えられたベッドが、あの日のまま残されていた。"
