@@ -1050,7 +1050,8 @@ function isFresh(cmd) {
  * に分ける。セーブの既読・新印・みせる／推理途中の label 参照は
  * 変えないので、旧セーブもそのまま読める。
  * アイコンは外部素材を使わず、丸みのある線画SVGで描く
- * （2026-12-24 安田指示で丸っこくし、余白も広く取った。ADR-0048）。 */
+ * （2026-12-24 安田指示で丸っこくし、余白も広く取った。ADR-0048）。
+ * 種類名も円形アイコンの中に収める（同日夜の追加指示。ADR-0049）。 */
 const COMMAND_CATEGORIES = [
   {
     id: "move", prefix: "いどう", label: "移動",
@@ -1116,12 +1117,19 @@ function groupCommands(commands) {
     .filter((group) => group.entries.length > 0);
 }
 
-function commandCategoryIcon(def) {
+function commandCategoryIcon(def, withLabel = false) {
   const span = document.createElement("span");
   span.className = "command-category-icon";
   span.setAttribute("aria-hidden", "true");
   span.innerHTML =
     `<svg viewBox="0 0 24 24" focusable="false">${def.icon}</svg>`;
+  if (withLabel) {
+    const label = document.createElement("span");
+    label.className = "command-category-label" +
+      (def.label.length >= 5 ? " command-category-label-long" : "");
+    label.textContent = def.label;
+    span.appendChild(label);
+  }
   return span;
 }
 
@@ -1701,7 +1709,7 @@ function renderMenu() {
       if (cmd.notebook) {
         btn.classList.add("command-flat-notebook");
         const def = COMMAND_CATEGORIES.find((c) => c.id === "notebook");
-        btn.prepend(commandCategoryIcon(def));
+        btn.prepend(commandCategoryIcon(def, true));
       }
       box.appendChild(btn);
     });
@@ -1754,11 +1762,7 @@ function renderMenu() {
       `${group.def.label}（${group.entries.length}件）` +
       (fresh ? "（新しいコマンドあり）" : "") +
       (unread ? "（新しい記録あり）" : ""));
-    btn.appendChild(commandCategoryIcon(group.def));
-    const label = document.createElement("span");
-    label.className = "command-category-label";
-    label.textContent = group.def.label;
-    btn.appendChild(label);
+    btn.appendChild(commandCategoryIcon(group.def, true));
     if (fresh) {
       const badge = document.createElement("span");
       badge.className = "command-category-badge";

@@ -209,52 +209,70 @@ async function main() {
   check("操作ガイドが明るい", rgb[0] + rgb[1] + rgb[2] > 0x71 + 0x83 + 0x9a,
     hintColor);
 
-  // 3. アイコンUI（ADR-0047）: 種類アイコンが1行に均等幅で並び、
-  // 展開中の対象は2列で均等幅
+  // 3. アイコンUI（ADR-0047／0049）: 種類の丸アイコンが1行に
+  // 同じ大きさで並び、展開中の対象は2列で均等幅
   const boxes = await page.evaluate(() => {
     const rects = (selector) =>
       [...document.querySelectorAll(selector)].map((b) => {
         const r = b.getBoundingClientRect();
         return { x: Math.round(r.x), y: Math.round(r.y),
-          w: Math.round(r.width), text: b.textContent.trim() };
+          w: Math.round(r.width), h: Math.round(r.height),
+          text: b.textContent.trim() };
       });
     return {
       categories: rects("#command-menu .command-category"),
       subcommands: rects("#command-menu .command-subcommand"),
     };
   });
-  check("アイコン3つが1行均等幅・対象3つが2列均等幅",
+  check("丸アイコン3つが1行同寸・対象3つが2列均等幅",
     boxes.categories.length === 3 &&
-    boxes.categories.every((b) => b.y === boxes.categories[0].y) &&
     boxes.categories.every(
-      (b) => Math.abs(b.w - boxes.categories[0].w) <= 1) &&
+      (b) => Math.abs(b.y - boxes.categories[0].y) <= 2) &&
+    boxes.categories.every(
+      (b) => Math.abs(b.w - boxes.categories[0].w) <= 1 &&
+        Math.abs(b.w - b.h) <= 1) &&
     boxes.subcommands.length === 3 &&
     boxes.subcommands[0].y === boxes.subcommands[1].y &&
     boxes.subcommands[2].y !== boxes.subcommands[0].y &&
     Math.abs(boxes.subcommands[0].w - boxes.subcommands[1].w) <= 1,
     JSON.stringify(boxes));
 
-  // 3b. 手帳は必ず一番最後（ADR-0048）。アイコンは円形の地で丸っこく、
-  // 余白（種類同士の間隔）も広く取る
+  // 3b. 手帳は必ず一番最後（ADR-0048）。種類名は線画と一緒に
+  // 丸いアイコンの中へ収め、余白（種類同士の間隔）も広く取る
+  // （ADR-0049）
   const notebookLast = await page.evaluate(() => {
     const cats = [...document.querySelectorAll(
       "#command-menu .command-category")];
     const icon = cats[0] &&
       cats[0].querySelector(".command-category-icon");
+    const label = icon &&
+      icon.querySelector(".command-category-label");
     const row = document.querySelector(".command-categories");
+    const iconRect = icon && icon.getBoundingClientRect();
+    const labelRect = label && label.getBoundingClientRect();
     return {
       order: cats.map((b) => b.dataset.category),
       iconRadius: icon ? getComputedStyle(icon).borderRadius : "",
-      iconSize: icon ? Math.round(icon.getBoundingClientRect().width) : 0,
+      iconSize: iconRect ? Math.round(iconRect.width) : 0,
+      iconHeight: iconRect ? Math.round(iconRect.height) : 0,
+      labelText: label ? label.textContent : "",
+      labelInside: !!iconRect && !!labelRect &&
+        labelRect.left >= iconRect.left &&
+        labelRect.right <= iconRect.right &&
+        labelRect.top >= iconRect.top &&
+        labelRect.bottom <= iconRect.bottom,
       gap: row ? parseFloat(getComputedStyle(row).gap) : 0,
       labels: window.__gameState().commandLabels,
     };
   });
-  check("手帳アイコンが一番最後・円形アイコン・余白広め",
+  check("手帳が一番最後・種類名が丸アイコンの中・余白広め",
     notebookLast.order[notebookLast.order.length - 1] === "notebook" &&
     notebookLast.labels[notebookLast.labels.length - 1] === "てちょう" &&
     notebookLast.iconRadius.includes("50%") &&
-    notebookLast.iconSize >= 40 && notebookLast.gap >= 12,
+    notebookLast.iconSize >= 70 &&
+    Math.abs(notebookLast.iconSize - notebookLast.iconHeight) <= 1 &&
+    notebookLast.labelText === "移動" && notebookLast.labelInside &&
+    notebookLast.gap >= 12,
     JSON.stringify(notebookLast));
 
   // 4. フッター常時表示はタイトル・章タイトル・ギアボタンのみ（ADR-0032）
@@ -661,7 +679,9 @@ async function main() {
       scrollW: document.documentElement.scrollWidth,
       innerW: window.innerWidth,
       twoCol: cats.length === 3 &&
-        cats.every((r) => Math.round(r.y) === Math.round(cats[0].y)) &&
+        cats.every((r) =>
+          Math.abs(Math.round(r.y) - Math.round(cats[0].y)) <= 2 &&
+          Math.abs(r.width - r.height) <= 1) &&
         subs.length === 3 &&
         Math.round(subs[0].y) === Math.round(subs[1].y) &&
         Math.round(subs[2].y) !== Math.round(subs[0].y),

@@ -351,12 +351,13 @@ body {
   50% { transform: translateY(3px); }
 }
 
-/* コマンド（ADR-0047／0048）：
- * 上段に種類のアイコン（移動・話す・調べる・見せる・推理・
+/* コマンド（ADR-0047／0048／0049）：
+ * 上段に種類のサークルメニュー（移動・話す・調べる・見せる・推理・
  * 突きつける・食べる・その他・手帳）を並べ、フォーカス／ホバー／
  * タップした種類の対象だけを下段に展開する。手帳は必ず表示し、
- * 一番最後に置く。アイコンは円形の地に丸っこい線画を置き、
- * 余白は恐れず広く取る（2026-12-24 安田指示）。
+ * 一番最後に置く。線画と種類名はどちらも丸いアイコンの中に収め、
+ * 余白は恐れず広く取る（2026-12-24 安田指示）。サブコマンドは
+ * 文章が長いので丸くせず、角丸ピル形のままにする。
  * 推理の選択肢と証拠品選択は対象そのものが選択肢なので一覧のまま
  * （手帳だけはその一覧の最後にも付ける）。 */
 #command-menu {
@@ -370,46 +371,55 @@ body {
   border: 1px solid #3a4356;
   cursor: pointer;
   transition: background-color 0.16s ease, border-color 0.16s ease,
-    color 0.16s ease, opacity 0.16s ease;
+    color 0.16s ease, opacity 0.16s ease, transform 0.16s ease;
 }
 
 .command-categories {
   display: flex;
-  gap: 12px;
-  padding: 2px 2px 0;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 14px;
+  padding: 3px 8px 1px;
 }
 
 #command-menu .command-category {
   position: relative;
-  flex: 1 1 0;
+  flex: 0 1 78px;
+  width: 78px;
   min-width: 0;
-  min-height: 76px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 11px 4px 10px;
-  border-radius: 18px;
+  aspect-ratio: 1;
+  display: block;
+  padding: 0;
+  border-radius: 50%;
   color: #c7d3e2;
+  background: transparent;
+  border-color: transparent;
 }
 
 .command-category-icon {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 42px;
-  line-height: 0;
+  gap: 3px;
+  width: 100%;
+  height: 100%;
+  padding: 9px 5px 8px;
+  box-sizing: border-box;
+  line-height: 1;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #354a66, #223248 72%);
   border: 1px solid #4a5f7e;
-  transition: background-color 0.16s ease, border-color 0.16s ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 5px 14px rgba(0, 0, 0, 0.18);
+  transition: background-color 0.16s ease, border-color 0.16s ease,
+    transform 0.16s ease;
 }
 
 .command-category-icon svg {
   width: 25px;
   height: 25px;
+  flex: 0 0 auto;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
@@ -423,15 +433,19 @@ body {
   white-space: nowrap;
   text-overflow: ellipsis;
   font-size: calc(12px * var(--text-scale, 1));
-  line-height: 1.25;
-  letter-spacing: 0.08em;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+}
+
+.command-category-label-long {
+  font-size: calc(10.5px * var(--text-scale, 1));
+  letter-spacing: 0;
 }
 
 /* 展開中の種類は、金の枠と少し明るい地で分かるようにする */
 #command-menu .command-category.active {
-  background: #2b3a50;
-  border-color: #c9a86a;
   color: #fff;
+  transform: translateY(-2px);
 }
 
 #command-menu .command-category.active .command-category-icon {
@@ -442,8 +456,8 @@ body {
 
 .command-category-badge {
   position: absolute;
-  top: 6px;
-  right: 6px;
+  top: 2px;
+  right: 1px;
   font-size: 10px;
   line-height: 1;
   color: #10151c;
@@ -454,8 +468,8 @@ body {
 
 .command-category-dot {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 5px;
+  right: 7px;
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -478,6 +492,20 @@ body {
   align-content: start;
 }
 
+#command-menu .command-subcommand {
+  animation: command-subcommand-pop 0.22s ease both;
+}
+
+#command-menu .command-subcommand:nth-child(2) { animation-delay: 0.025s; }
+#command-menu .command-subcommand:nth-child(3) { animation-delay: 0.05s; }
+#command-menu .command-subcommand:nth-child(4) { animation-delay: 0.075s; }
+#command-menu .command-subcommand:nth-child(n+5) { animation-delay: 0.1s; }
+
+@keyframes command-subcommand-pop {
+  from { opacity: 0; transform: translateY(-5px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 #command-menu .command-subcommand,
 #command-menu .command-flat-button {
   min-height: 43px;
@@ -496,14 +524,20 @@ body {
 }
 
 #command-menu .command-flat-notebook .command-category-icon {
-  width: 30px;
-  height: 30px;
+  width: 44px;
+  height: 44px;
   flex: 0 0 auto;
+  gap: 1px;
+  padding: 5px 3px 4px;
 }
 
 #command-menu .command-flat-notebook .command-category-icon svg {
-  width: 18px;
-  height: 18px;
+  width: 17px;
+  height: 17px;
+}
+
+#command-menu .command-flat-notebook .command-category-label {
+  font-size: calc(9px * var(--text-scale, 1));
 }
 
 #command-menu button .visited-mark {
@@ -560,6 +594,18 @@ body {
     border-color: #c9a86a;
     color: #fff;
   }
+
+  #command-menu:not(.keyboard-nav) .command-category:hover {
+    background: transparent;
+    border-color: transparent;
+    transform: translateY(-2px);
+  }
+
+  #command-menu:not(.keyboard-nav) .command-category:hover
+    .command-category-icon {
+    border-color: #c9a86a;
+    color: #fff;
+  }
 }
 
 #command-menu.keyboard-nav button.selected {
@@ -591,8 +637,8 @@ body {
 }
 
 #command-menu .command-category.active:disabled {
-  background: #1a2331;
-  border-color: #6b5a38;
+  background: transparent;
+  border-color: transparent;
   color: #8b9bb2;
 }
 
@@ -611,10 +657,12 @@ body {
   color: #5f7089;
 }
 
+#command-menu .command-category:disabled:hover,
 #command-menu .command-category.active:disabled:hover {
-  background: #1a2331;
-  border-color: #6b5a38;
+  background: transparent;
+  border-color: transparent;
   color: #8b9bb2;
+  transform: none;
 }
 
 #command-menu.keyboard-nav button.selected:disabled,
@@ -626,6 +674,11 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   #command-menu button { transition: none; }
+  #command-menu .command-subcommand { animation: none; }
+  #command-menu .command-category.active,
+  #command-menu:not(.keyboard-nav) .command-category:hover {
+    transform: none;
+  }
 }
 
 /* 操作ガイドはギアパネル内（狭い画面でも折り返して表示） */
@@ -1044,19 +1097,23 @@ input[type="range"].volume-range::-moz-range-thumb {
     padding: 11px 28px 11px 14px;
   }
   #start-button, #continue-button { padding: 9px 26px; font-size: 16px; }
-  .command-categories { gap: 8px; padding: 2px 1px 0; }
+  .command-categories { gap: 7px; padding: 3px 2px 1px; }
   #command-menu .command-category {
-    min-height: 70px;
-    gap: 5px;
-    padding: 9px 2px 8px;
-    border-radius: 16px;
+    flex-basis: 62px;
+    width: 62px;
   }
-  .command-category-icon { width: 36px; height: 36px; }
-  .command-category-icon svg { width: 22px; height: 22px; }
+  .command-category-icon {
+    gap: 2px;
+    padding: 7px 3px 6px;
+  }
+  .command-category-icon svg { width: 21px; height: 21px; }
   .command-category-label {
-    /* 6種類並ぶ場面でも「突きつける」が切れない大きさ */
     font-size: calc(10px * var(--text-scale, 1));
     letter-spacing: 0;
+  }
+  .command-category-label-long {
+    /* 6種類並ぶ場面でも「突きつける」が円の中に収まる大きさ */
+    font-size: calc(8.5px * var(--text-scale, 1));
   }
   .command-subcommands,
   .command-flat { gap: 9px; margin-top: 11px; padding: 0 1px 2px; }
@@ -1396,7 +1453,10 @@ input[type="range"].volume-range::-moz-range-thumb {
   #command-menu .command-flat-button {
     font-size: calc(16px * var(--text-scale, 1));
   }
-  .command-category-label { font-size: calc(13px * var(--text-scale, 1)); }
+  .command-category-label { font-size: calc(12.5px * var(--text-scale, 1)); }
+  .command-category-label-long {
+    font-size: calc(11px * var(--text-scale, 1));
+  }
 }
 
 /* ---- 推理の問いとおまけ（ADR-0044） ---- */

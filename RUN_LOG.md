@@ -624,3 +624,10 @@
 - 検証スクリプト: verify-uiに「手帳が一番最後・円形アイコン・余白広め」を追加（60 PASS）、verify-brushupに手帳タブ順序チェックを追加（PASS。ただし同スクリプトの旧仕様前提の失敗は従来どおり残る）、verify-chapter2〜5のcheckOnlyCommandを「次章＋手帳」に更新。
 - 検証: verify-playthrough 3 PASS、verify-expression 14 PASS、verify-image-order 11 PASS、verify-save-migration 28 PASS、verify-ui 60 PASS、verify-text-paging 32 PASS。実プレイでフェリー／民宿／スマホ390pxのアイコン列と手帳の地図タブをスクリーンショット確認（verify/80-round-icons-desktop.png、81-notebook-map-desktop.png、82-round-icons-minshuku.png、83-round-icons-mobile.png、84-notebook-map-mobile.png）。
 - キャッシュバスター v=20261224b（index.html）。
+
+## 2026-12-24 種類名を丸いアイコンの中へ（ADR-0049）
+- 安田指示: 移動・調べるなどの単語を丸いアイコンの中に収め、サークルメニューのようにアイコンへフォーカスを当てたらサブコマンドが出る形にしたい。サブコマンドは文章が長いので丸くなくてよい。
+- src/engine.js／src/style.css: 種類ボタン自体を円形にし、丸みのある線画SVGと種類名（移動／話す／調べる／見せる／推理／突きつける／食べる／その他／手帳）をどちらも円の中に収めた。種類は余白を広く取って横一列、展開中は金の枠・明るい地でわずかに浮き上がる。フォーカス／ホバー／タップで下段の対象を展開する挙動、←→で種類・↑↓で対象・Enterで実行、既読✓・「新」バッジ・手帳未読の点、手帳常時・一番最後は維持。サブコマンドは角丸ピル形2列のままで、展開時に軽くポップする（prefers-reduced-motionでは無効）。推理・みせるの一覧でも手帳は最後に丸アイコン付き。label・シナリオ・セーブ形式は不変で旧セーブ互換を維持。
+- 検証スクリプト: verify-uiの配置チェックを「丸アイコン同寸・種類名が円の内側・手帳が一番最後」に更新し、スマホ確認も展開中の浮き上がり分を許容して円形を確認する形にした。
+- 検証: verify-playthrough 3 PASS、verify-expression 14 PASS、verify-image-order 11 PASS、verify-save-migration 28 PASS、verify-ui 60 PASS、verify-text-paging 32 PASS。実プレイでデスクトップのホバー展開、スマホ390pxのタップ展開と横スクロールなし、←→／↓キーを確認。スマホで6種類（突きつける含む）を並べた想定でも各56pxの円内に単語が収まることを確認。スクリーンショット verify/85-circle-menu-desktop.png、86-circle-menu-mobile.png、87-circle-menu-mobile-six.png。
+- キャッシュバスター v=20261224c（index.html）。
