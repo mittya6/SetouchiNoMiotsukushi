@@ -100,11 +100,13 @@ async function main() {
   };
   const commandLabels = async () => page.evaluate(() =>
     window.__gameState().commandLabels);
-  // 章終了後は自由移動なし・次章（最終章は最初から）一択（もちものも出ない）
+  // 章終了後は自由移動なし・次章（最終章は最初から）一択。
+  // 手帳だけは必ず最後に表示される（ADR-0048）
   const checkOnlyCommand = async (name, label) => {
     await finishMessage();
     const labels = await commandLabels();
-    check(name, labels.length === 1 && labels[0] === label, labels.join(" | "));
+    check(name, labels.length === 2 && labels[0] === label &&
+      labels[1] === "てちょう", labels.join(" | "));
   };
   const waitText = async () => {
     for (let i = 0; i < 10; i += 1) {

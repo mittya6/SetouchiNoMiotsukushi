@@ -616,3 +616,11 @@
 - 検証スクリプト: clickCmdを「展開中の対象になければ種類アイコンを開いてdata-labelで探す」形に全verifyへ反映。verify-uiの配置チェックをアイコン1行＋対象2列に、verify-text-pagingの手帳判定をアイコン側に更新。ついでに澪の部屋分割後も残っていたverify-uiの旧ルート（半券を見せる→居間へ戻る／みせる：和子／半券／推理）と半券1枚画の戻し先キャッシュ版数を現行に直した。
 - 検証: verify-playthrough 3 PASS、verify-expression 14 PASS、verify-image-order 11 PASS、verify-save-migration 28 PASS、verify-ui 59 PASS、verify-text-paging 32 PASS。実プレイ確認14項目PASS（フェリー初期展開、移動／話すホバー展開、←→↑↓、既読✓、引き出しの奥の「新」バッジ、手帳直接オープン、スマホ390pxタップ展開・横スクロールなし）。スクリーンショット verify/77-icon-ui-desktop.png、78-icon-ui-mobile.png、79-icon-ui-mio-room.png。
 - キャッシュバスター v=20261224a（index.html）。
+
+## 2026-12-24 丸っこいアイコン・手帳は常時最後・手帳に地図タブ（ADR-0048）
+- 安田指示: アイコンは丸っこく、余白は恐れず付ける。手帳は必ず表示で一番最後のコマンドに。手帳の「証拠品」「人物メモ」「推理」の次に「地図」を追加。
+- src/engine.js: 種類の並びを移動／話す／調べる／見せる／推理／突きつける／食べる／その他／手帳にし、手帳を章終了シーンでも、推理・みせるの一覧でも最後に必ず付ける（hideItemsCommandは未使用化、シナリオは不変でセーブ互換維持）。アイコンSVGを丸みのある形に描き直し（移動はピン、話すは丸い吹き出し、手帳は開いた本など）。手帳タブに「地図」を追加し、従来の地図パネル（島々の位置・現在地・訪問済み、島の案内、地図からの移動）を手帳内へ移設。ギアの「地図」ボタンも手帳の地図タブを開く。島は島ごとに形の違う丸っこい輪郭、航路は弓なりの破線でラベルは所要時間のみ、現在地／訪れた島／まだ訪れていない島の凡例を追加。
+- src/style.css: アイコンは円形バッジの上に置き、種類・対象ボタンと手帳タブを角丸／ピル形に。種類の間隔12px・対象との間隔13pxなど余白を広くした（スマホは間隔8px・バッジ36pxで横スクロールなし、手帳4タブは1段）。地図SVGは表示範囲を島々に合わせて切り取り、中央に大きく出す。
+- 検証スクリプト: verify-uiに「手帳が一番最後・円形アイコン・余白広め」を追加（60 PASS）、verify-brushupに手帳タブ順序チェックを追加（PASS。ただし同スクリプトの旧仕様前提の失敗は従来どおり残る）、verify-chapter2〜5のcheckOnlyCommandを「次章＋手帳」に更新。
+- 検証: verify-playthrough 3 PASS、verify-expression 14 PASS、verify-image-order 11 PASS、verify-save-migration 28 PASS、verify-ui 60 PASS、verify-text-paging 32 PASS。実プレイでフェリー／民宿／スマホ390pxのアイコン列と手帳の地図タブをスクリーンショット確認（verify/80-round-icons-desktop.png、81-notebook-map-desktop.png、82-round-icons-minshuku.png、83-round-icons-mobile.png、84-notebook-map-mobile.png）。
+- キャッシュバスター v=20261224b（index.html）。

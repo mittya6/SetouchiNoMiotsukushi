@@ -17,7 +17,7 @@
  *       "bgm": "explore",              // 場面の曲ID（musicのキー。省略時は前の曲を継続）
  *       "speaker": "okabe",            // シーン入場時に風景の前に立つ人物
  *       "expression": "serious",       // 表情（charactersのexpressionsのキー。省略時は既定表情）
- *       "hideItemsCommand": true,      // 自動追加の「もちもの」を出さない（章終了の一択表示など）
+ *       // 手帳コマンドはエンジンが必ず最後に自動追加する（ADR-0048）
  *       "lines": ["シーン入場時のテキスト", ...],
  *         // 行は文字列、または演出指定付きオブジェクトでもよい:
  *         // { "text": "篠原は窓の外を見た。", "image": "img/scene/sunset.png",
@@ -1049,43 +1049,45 @@ function isFresh(cmd) {
  * 識別子として残し、表示だけを「種類のアイコン＋対象のサブコマンド」
  * に分ける。セーブの既読・新印・みせる／推理途中の label 参照は
  * 変えないので、旧セーブもそのまま読める。
- * アイコンは外部素材を使わず、画風に合わせた細い線画SVGで描く。 */
+ * アイコンは外部素材を使わず、丸みのある線画SVGで描く
+ * （2026-12-24 安田指示で丸っこくし、余白も広く取った。ADR-0048）。 */
 const COMMAND_CATEGORIES = [
   {
     id: "move", prefix: "いどう", label: "移動",
-    icon: '<path d="M5 19c4-1 3-5 7-6 3.2-.8 4.5-2.4 5.2-5"/><path d="M14.5 4.2h3.7v3.7"/><circle cx="5" cy="19" r="1.6"/>',
+    icon: '<path d="M12 20.6c-3.9-3.4-6.2-6.6-6.2-9.8a6.2 6.2 0 1 1 12.4 0c0 3.2-2.3 6.4-6.2 9.8z"/><circle cx="12" cy="10.8" r="2.5"/>',
   },
   {
     id: "talk", prefix: "はなす", label: "話す",
-    icon: '<path d="M5 5.5h14v9H10l-4.2 3.4v-3.4H5z"/><path d="M8.5 9h7M8.5 11.8h4.5"/>',
+    icon: '<rect x="3.8" y="4.8" width="16.4" height="11.4" rx="5.7"/><path d="M9.2 16.2 8 20l4.6-3.8"/><circle cx="8.6" cy="10.5" r="0.9" fill="currentColor" stroke="none"/><circle cx="12" cy="10.5" r="0.9" fill="currentColor" stroke="none"/><circle cx="15.4" cy="10.5" r="0.9" fill="currentColor" stroke="none"/>',
   },
   {
     id: "search", prefix: "しらべる", label: "調べる",
-    icon: '<circle cx="10.5" cy="10.5" r="5.8"/><path d="M15 15l5 5"/>',
-  },
-  {
-    id: "notebook", prefix: null, label: "手帳",
-    icon: '<path d="M6.5 4.5h11v15h-11z"/><path d="M9.5 4.5v15"/><path d="M13 8h2.8M13 11h2.8"/>',
+    icon: '<circle cx="10.6" cy="10.6" r="6.1"/><path d="M8.2 8.4a3.4 3.4 0 0 1 2-1.6"/><path d="M15.2 15.2 20 20"/>',
   },
   {
     id: "show", prefix: "みせる", label: "見せる",
-    icon: '<path d="M3.5 12c2.4-3.6 5.2-5.4 8.5-5.4s6.1 1.8 8.5 5.4c-2.4 3.6-5.2 5.4-8.5 5.4S5.9 15.6 3.5 12z"/><circle cx="12" cy="12" r="2.7"/>',
+    icon: '<path d="M3.4 12c2.5-3.9 5.4-5.9 8.6-5.9s6.1 2 8.6 5.9c-2.5 3.9-5.4 5.9-8.6 5.9s-6.1-2-8.6-5.9z"/><circle cx="12" cy="12" r="2.8"/>',
   },
   {
     id: "deduce", prefix: "すいり", label: "推理",
-    icon: '<path d="M9.5 18h5M10.5 21h3"/><path d="M12 3.5a6 6 0 0 1 3.5 10.8c-.7.6-1 1.2-1.1 2.2h-4.8c-.1-1-.4-1.6-1.1-2.2A6 6 0 0 1 12 3.5z"/>',
+    icon: '<path d="M9.6 18.2h4.8M10.6 20.8h2.8"/><path d="M12 3.6a6 6 0 0 1 3.4 10.9c-.7.6-1 1.2-1.1 2.1h-4.6c-.1-.9-.4-1.5-1.1-2.1A6 6 0 0 1 12 3.6z"/><path d="M4.6 6.2 6 7.4M19.4 6.2 18 7.4"/>',
   },
   {
     id: "confront", prefix: "つきつける", label: "突きつける",
-    icon: '<path d="M6 3.8h8L18 7.8v12.4H6z"/><path d="M13.8 3.8v4.2H18"/><path d="M12 10v4.2"/><circle cx="12" cy="17" r="0.4" fill="currentColor"/>',
+    icon: '<path d="M7 3.8h6.6L18 8.2v9.6a2.8 2.8 0 0 1-2.8 2.8H7a2.8 2.8 0 0 1-2.8-2.8V6.6A2.8 2.8 0 0 1 7 3.8z"/><path d="M13.4 3.9v3.7a1.4 1.4 0 0 0 1.4 1.4h3.1"/><path d="M12 10.4v3.9"/><circle cx="12" cy="17.2" r="0.9" fill="currentColor" stroke="none"/>',
   },
   {
     id: "eat", prefix: "たべる", label: "食べる",
-    icon: '<path d="M4 12h16a8 8 0 0 1-16 0z"/><path d="M8.5 20h7"/><path d="M9 8.5c0-1.8 2-1.8 2-3.5M14 8.5c0-1.8 2-1.8 2-3.5"/>',
+    icon: '<path d="M3.8 12.2h16.4a8.2 8.2 0 0 1-16.4 0z"/><path d="M8.6 20.4h6.8"/><path d="M9 8.8c0-1.7 1.9-1.7 1.9-3.4M14.2 8.8c0-1.7 1.9-1.7 1.9-3.4"/>',
   },
   {
     id: "other", prefix: null, label: "その他",
-    icon: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+    icon: '<circle cx="5" cy="12" r="1.9" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.9" fill="currentColor" stroke="none"/>',
+  },
+  {
+    // 手帳は必ず表示し、コマンド列の一番最後に置く（2026-12-24 安田指示）
+    id: "notebook", prefix: null, label: "手帳",
+    icon: '<path d="M12 6.2C10.2 4.6 7.8 4 5 4.2v13c2.8-.2 5.2.4 7 2 1.8-1.6 4.2-2.2 7-2v-13c-2.8-.2-5.2.4-7 2z"/><path d="M12 6.2v13"/>',
   },
 ];
 
@@ -1123,7 +1125,7 @@ function commandCategoryIcon(def) {
   return span;
 }
 
-/* ---- 手帳（証拠品・人物メモ・章末の推理） ----
+/* ---- 手帳（証拠品・人物メモ・章末の推理・地図） ----
  * 証拠品は items（chapter/foundIn付き）、人物メモは people
  * （フラグ・証拠で増える）、推理は deductions（章末シーン到達で解禁）。
  * 誤答は篠原の独白で突っ込み、正答はフラグに記録する（結末は変えない）。 */
@@ -1139,7 +1141,8 @@ let notebookPeoplePage = 0;
 function notebookTabs(active) {
   const tabs = document.createElement("div");
   tabs.className = "notebook-tabs";
-  [["evidence", "証拠品"], ["people", "人物メモ"], ["deduction", "推理"]]
+  [["evidence", "証拠品"], ["people", "人物メモ"], ["deduction", "推理"],
+   ["map", "地図"]]
     .forEach(([key, label]) => {
       const btn = document.createElement("button");
       btn.type = "button";
@@ -1198,6 +1201,11 @@ function renderNotebook(active) {
   const body = document.createElement("div");
   body.className = "notebook-body";
   el.panelBody.appendChild(body);
+
+  if (active === "map") {
+    renderNotebookMap(body);
+    return;
+  }
 
   if (active === "evidence") {
     const hint = currentHint();
@@ -1371,42 +1379,71 @@ function currentIsland() {
 /* 地図（ADR-0046）: routes は [島A, 島B, 所要の説明]。withLabels で
  * 航路の中ほどに所要時間を出す（隅に一瞬出す小さな地図では出さない） */
 function routeShort(label) {
-  return String(label || "").replace(/（.*）/, "");
+  const m = String(label || "").match(/(\d+分)/);
+  return m ? m[1] : String(label || "").replace(/（.*）/, "");
 }
 
 function mapSvg(withLabels) {
   const map = state.data.map;
   const byId = Object.fromEntries(map.islands.map((i) => [i.id, i]));
   const here = currentIsland();
+  // 航路は少し弓なりに曲げ、手描きの海図らしくする
   const routes = (map.routes || []).map(([a, b, label]) => {
     const A = byId[a]; const B = byId[b];
     if (!A || !B) return "";
-    const line = `<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" class="map-route"/>`;
-    if (!withLabels || !label) return line;
     const mx = (A.x + B.x) / 2; const my = (A.y + B.y) / 2;
-    return `${line}<text x="${mx}" y="${my - 1.2}" class="map-route-label">${routeShort(label)}</text>`;
+    const dx = B.x - A.x; const dy = B.y - A.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const bow = Math.min(6, len * 0.14);
+    const cx = mx - (dy / len) * bow; const cy = my + (dx / len) * bow;
+    const line = `<path d="M${A.x} ${A.y} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${B.x} ${B.y}" class="map-route"/>`;
+    if (!withLabels || !label) return line;
+    // ラベルは曲線の中ほど（二次ベジェの t=0.5）に置く
+    const lx = 0.25 * A.x + 0.5 * cx + 0.25 * B.x;
+    const ly = 0.25 * A.y + 0.5 * cy + 0.25 * B.y;
+    return `${line}<text x="${lx.toFixed(1)}" y="${(ly - 1.4).toFixed(1)}" class="map-route-label">${routeShort(label)}</text>`;
   }).join("");
+  // 島は楕円ではなく、島ごとに少し形の違う丸っこい輪郭で描く
+  const blob = (isle) => {
+    const seed = [...isle.id].reduce((n, ch) => n + ch.charCodeAt(0), 0);
+    const pts = [];
+    for (let k = 0; k < 8; k += 1) {
+      const ang = (k / 8) * Math.PI * 2;
+      const wobble = 1 + (((seed >> (k % 5)) % 5) - 2) * 0.07;
+      pts.push([isle.x + Math.cos(ang) * 13.5 * wobble,
+                isle.y + Math.sin(ang) * 8.6 * wobble]);
+    }
+    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    let d = `M${mid(pts[7], pts[0]).map((v) => v.toFixed(1)).join(" ")}`;
+    for (let k = 0; k < 8; k += 1) {
+      const m = mid(pts[k], pts[(k + 1) % 8]);
+      d += ` Q${pts[k][0].toFixed(1)} ${pts[k][1].toFixed(1)} ${m[0].toFixed(1)} ${m[1].toFixed(1)}`;
+    }
+    return `${d} Z`;
+  };
   const islands = map.islands.map((isle) => {
     const visited = [...state.visitedScenes].some(
       (sid) => map.sceneIsland[sid] === isle.id);
     const cls = ["map-island",
       isle.id === here ? "current" : "",
-      visited ? "visited" : ""].join(" ");
+      visited ? "visited" : "unvisited"].join(" ");
     return `<g class="${cls}" data-island="${isle.id}">
-      <ellipse cx="${isle.x}" cy="${isle.y}" rx="13" ry="8"/>
+      <path d="${blob(isle)}"/>
       <text x="${isle.x}" y="${isle.y + 1.5}">${isle.name}</text>
-      ${isle.id === here ? `<circle cx="${isle.x}" cy="${isle.y - 9}" r="2.2" class="map-pin"/>` : ""}
+      ${isle.id === here ? `<circle cx="${isle.x}" cy="${isle.y - 10}" r="2.4" class="map-pin"/><circle cx="${isle.x}" cy="${isle.y - 10}" r="4.6" class="map-pin-ring"/>` : ""}
     </g>`;
   }).join("");
-  return `<svg viewBox="0 0 100 100" class="map-svg" role="img"
+  return `<svg viewBox="3 15 94 78" class="map-svg" role="img"
     aria-label="瀬戸内の島々の地図">${routes}${islands}</svg>`;
 }
 
-function openMap() {
-  openPanel("島々の地図");
+/* 手帳の「地図」タブ（2026-12-24 安田指示で手帳内へ移した）。
+ * 島々の位置関係・現在地・訪問済み、島の案内（名物・航路・時刻表・
+ * 味わったもの）、地図からの移動まで、従来の地図パネルと同じ内容。 */
+function renderNotebookMap(body) {
   const wrap = document.createElement("div");
   wrap.innerHTML = mapSvg(true);
-  el.panelBody.appendChild(wrap);
+  body.appendChild(wrap);
   const map = state.data.map;
   const here = (map.islands || []).find((i) => i.id === currentIsland());
   const scene = state.data.scenes[state.sceneId];
@@ -1415,13 +1452,20 @@ function openMap() {
   note.textContent = here
     ? `現在地：${here.name}（${(scene && scene.place) || ""}）。${here.note || ""}`
     : `現在地：${(scene && scene.place) || ""}`;
-  el.panelBody.appendChild(note);
+  body.appendChild(note);
+  const legend = document.createElement("p");
+  legend.className = "map-legend";
+  legend.innerHTML =
+    '<span class="map-legend-item"><span class="map-legend-swatch current"></span>現在地</span>' +
+    '<span class="map-legend-item"><span class="map-legend-swatch visited"></span>訪れた島</span>' +
+    '<span class="map-legend-item"><span class="map-legend-swatch"></span>まだ訪れていない島</span>';
+  body.appendChild(legend);
   // 島の案内（ADR-0046）: 名物・航路と所要時間・時刻表・味わったもの。
   // 地図の島か下のボタンで切り替える。最初は現在地の島
   const detail = document.createElement("div");
   detail.className = "map-detail";
   const tabs = document.createElement("div");
-  tabs.className = "notebook-tabs";
+  tabs.className = "notebook-tabs map-island-tabs";
   const showIsland = (id) => {
     [...tabs.children].forEach((b) => b.classList.toggle("active", b.dataset.island === id));
     renderIslandDetail(detail, id);
@@ -1437,7 +1481,7 @@ function openMap() {
   wrap.querySelectorAll(".map-island").forEach((g) => {
     g.addEventListener("click", () => showIsland(g.dataset.island));
   });
-  el.panelBody.append(tabs, detail);
+  body.append(tabs, detail);
   showIsland(here ? here.id : (map.islands[0] || {}).id);
   // 地図から移動：今選べる「いどう」コマンドをそのまま実行できる
   const moves = state.visibleCommands
@@ -1447,21 +1491,26 @@ function openMap() {
     const head = document.createElement("p");
     head.className = "evidence-head";
     head.textContent = "地図から移動する";
-    el.panelBody.appendChild(head);
+    body.appendChild(head);
     moves.forEach(({ cmd, i }) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "deduction-choice map-move";
       btn.textContent = cmd.label;
       btn.addEventListener("click", () => { closePanel(); executeCommand(i); });
-      el.panelBody.appendChild(btn);
+      body.appendChild(btn);
     });
   } else if (moves.length) {
     const p = document.createElement("p");
     p.className = "map-note";
     p.textContent = "文章を読み終えたら、地図から移動できる。";
-    el.panelBody.appendChild(p);
+    body.appendChild(p);
   }
+}
+
+/* ギアパネルの「地図」ボタンも手帳の地図タブを開く */
+function openMap() {
+  openNotebook("map");
 }
 
 function renderIslandDetail(box, id) {
@@ -1615,6 +1664,7 @@ function renderMenu() {
       label: (state.data.items[id] || {}).name || id, showItem: id, system: true,
     }));
     state.visibleCommands.push({ label: "やめる", cancelShow: true, system: true });
+    state.visibleCommands.push(itemsCommand());
   } else if (ded) {
     // 推理の問いに答えている間は、コマンドの代わりに選択肢を出す（ADR-0044）
     state.visibleCommands = ded.choices.map((choice) => ({
@@ -1623,10 +1673,12 @@ function renderMenu() {
     state.visibleCommands.push({
       label: "もう少し調べる", cancelAsk: true, system: true,
     });
+    state.visibleCommands.push(itemsCommand());
   } else {
     state.visibleCommands = (scene.commands || []).filter(commandVisible);
-    // 章終了シーンなど、次へ進む一択にしたい場面では「もちもの」も出さない
-    if (!scene.hideItemsCommand) state.visibleCommands.push(itemsCommand());
+    // 手帳は必ず表示し、一番最後のコマンドにする（2026-12-24 安田指示。
+    // 章終了シーンでも出す。hideItemsCommand は使わなくなった）
+    state.visibleCommands.push(itemsCommand());
   }
   if (state.selected >= state.visibleCommands.length) state.selected = 0;
   updateFreshCommands(state.sceneId, state.visibleCommands);
@@ -1643,8 +1695,14 @@ function renderMenu() {
     const box = document.createElement("div");
     box.className = "command-flat";
     state.visibleCommands.forEach((cmd, i) => {
-      const btn = createCommandButton(cmd, i, cmd.label);
+      const btn = createCommandButton(cmd, i,
+        cmd.notebook ? commandTargetLabel(cmd) : cmd.label);
       btn.classList.add("command-flat-button");
+      if (cmd.notebook) {
+        btn.classList.add("command-flat-notebook");
+        const def = COMMAND_CATEGORIES.find((c) => c.id === "notebook");
+        btn.prepend(commandCategoryIcon(def));
+      }
       box.appendChild(btn);
     });
     el.menu.appendChild(box);

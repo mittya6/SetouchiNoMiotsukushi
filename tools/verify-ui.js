@@ -234,6 +234,29 @@ async function main() {
     Math.abs(boxes.subcommands[0].w - boxes.subcommands[1].w) <= 1,
     JSON.stringify(boxes));
 
+  // 3b. 手帳は必ず一番最後（ADR-0048）。アイコンは円形の地で丸っこく、
+  // 余白（種類同士の間隔）も広く取る
+  const notebookLast = await page.evaluate(() => {
+    const cats = [...document.querySelectorAll(
+      "#command-menu .command-category")];
+    const icon = cats[0] &&
+      cats[0].querySelector(".command-category-icon");
+    const row = document.querySelector(".command-categories");
+    return {
+      order: cats.map((b) => b.dataset.category),
+      iconRadius: icon ? getComputedStyle(icon).borderRadius : "",
+      iconSize: icon ? Math.round(icon.getBoundingClientRect().width) : 0,
+      gap: row ? parseFloat(getComputedStyle(row).gap) : 0,
+      labels: window.__gameState().commandLabels,
+    };
+  });
+  check("手帳アイコンが一番最後・円形アイコン・余白広め",
+    notebookLast.order[notebookLast.order.length - 1] === "notebook" &&
+    notebookLast.labels[notebookLast.labels.length - 1] === "てちょう" &&
+    notebookLast.iconRadius.includes("50%") &&
+    notebookLast.iconSize >= 40 && notebookLast.gap >= 12,
+    JSON.stringify(notebookLast));
+
   // 4. フッター常時表示はタイトル・章タイトル・ギアボタンのみ（ADR-0032）
   const footerOnly = await page.evaluate(() => {
     const visible = (id) => {
