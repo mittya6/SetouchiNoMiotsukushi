@@ -641,3 +641,10 @@
 - 検証スクリプト: verify-playthrough のルートを直接サブコマンド（「和子にフェリー」等・推理は選択肢直接）に更新、verify-ui に「見せるは人物×証拠品の2階層・手帳が最後」を追加（61 PASS）、verify-save-migration のみせる途中チェックを2階層再開に更新。
 - 検証: verify-playthrough 3 PASS（推理6問すべて解決）、verify-expression 14 PASS、verify-image-order 11 PASS、verify-save-migration 28 PASS、verify-ui 61 PASS、verify-text-paging 32 PASS。実プレイ確認11項目PASS（見せる展開・反応なし後の展開維持と既読✓・推理の問い見出し・誤答リトライ・↑↓とEnter・スマホ横スクロールなし）。証拠品9件の突きつけをスマホ390pxで確認し横スクロールなし。スクリーンショット verify/88-two-level-show-desktop.png、89-two-level-deduce-desktop.png、90-two-level-confront-mobile.png。
 - キャッシュバスター v=20261224d（index.html）。
+
+## 2026-12-24 手帳の表紙フリップ（ADR-0051）
+- 安田指示: 手帳コマンドを押したときのモーダルを、HTML-in-Canvasで手帳のように開くアニメーションにしたい（参照: web-motion-lab 3d_htmlincanvasbookflip）。
+- src/engine.js／src/style.css／index.html: 「篠原の手帳」の革表紙風の面を背表紙（左端）軸に約110度めくって開く（640ms）、閉じるときは逆再生してから隠す（420ms）。HTML-in-Canvas対応環境では表紙DOMを `<canvas content="drawable" layoutsubtree>` に置いて drawElementImage() で描き、折り目の影を重ねる。未対応環境（Safari/Firefox/iPhone Chrome等）と描画例外時は同じ表紙DOMをCSS 3D（perspective＋rotateY）でめくるフォールバック。タブ切替・人物メモのページ送りは罫線入りの紙が進む方向へめくれる（360ms）。フリップ層は操作素通しで開いた直後からタブを押せ、閉じている途中の再閉じは即隠し、地図からの移動は即閉じ、prefers-reduced-motionでは無効。開いている途中で閉じると今の開き具合から逆向きにめくり直す。保険タイマー付き。シナリオ・セーブ形式は不変。
+- 注意点（実測）: drawElementImageはpaintイベントの外で描くと「No cached paint record」で例外になりアニメーションが止まる。描画はpaint内だけにし、記録が無いフレームは飛ばす。closePanelをaddEventListenerに直接渡すとクリックイベントがimmediate引数に入って即閉じになるため、矢印関数で包んだ。
+- 検証: verify-playthrough 3 PASS、verify-expression 14 PASS、verify-image-order 11 PASS、verify-save-migration 28 PASS、verify-ui 62 PASS（手帳フリップのチェック追加）、verify-text-paging 32 PASS。実プレイでcanvas経路（html-in-canvas）／フォールバック経路（css-3d、drawElementImageを消して強制）／タブのページめくり／閉じる逆再生／開き途中の逆転／スマホ390px横スクロールなしを確認、JSエラーなし。スクリーンショット verify/91-notebook-flip-canvas-mid.png、91-notebook-flip-fallback-mid.png、94-notebook-pageflip-canvas.png、95-notebook-flip-canvas-closing.png、96-notebook-flip-mobile.png。
+- キャッシュバスター v=20261224e（index.html）。

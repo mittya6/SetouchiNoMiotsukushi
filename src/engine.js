@@ -141,6 +141,8 @@ const el = {
   volumeSlider: document.getElementById("volume-slider"),
   systemMessage: document.getElementById("system-message"),
   panelOverlay: document.getElementById("panel-overlay"),
+  panel: document.getElementById("panel"),
+  notebookFlip: document.getElementById("notebook-flip"),
   panelTitle: document.getElementById("panel-title"),
   panelBody: document.getElementById("panel-body"),
   panelClose: document.getElementById("panel-close"),
@@ -1264,16 +1266,245 @@ function notebookTabs(active) {
   return tabs;
 }
 
+/* 手帳を開く／閉じるときの表紙フリップ（ADR-0051）。
+ * 表紙（篠原の手帳と書かれた革表紙風の面）を背表紙（左端）を軸に
+ * めくって、下のページ（手帳の中身）を見せる。参照は
+ * web-motion-lab の HTML-in-Canvas ブックフリップ。
+ * HTML-in-Canvas（content="drawable" + drawElementImage）が使える
+ * 環境では、表紙のDOMをcanvasへ描き、折り目の影を重ねながら
+ * 回す。使えない環境（Safari/Firefox/iPhone Chrome等）では
+ * 同じ表紙DOMをCSS 3D transform（rotateY）でめくる。
+ * どちらも操作は素通し（pointer-events: none）で、開いた直後から
+ * タブや閉じるボタンを押せる。prefers-reduced-motion では出さない。 */
+const NOTEBOOK_TAB_ORDER = ["evidence", "people", "deduction", "map"];
+let notebookFlipAnim = null; // { finish } 実行中のフリップ
+let notebookClosing = false; // 表紙を閉じている途中
+let notebookCoverProgress = 0; // 表紙の開き具合（0=閉、1=開）
+let lastNotebookTab = null;
+
+function reducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function htmlInCanvasSupported() {
+  return typeof CanvasRenderingContext2D !== "undefined" &&
+    "drawElementImage" in CanvasRenderingContext2D.prototype;
+}
+
+function cancelNotebookFlip() {
+  if (notebookFlipAnim) notebookFlipAnim.finish();
+}
+
+function buildNotebookCover() {
+  const cover = document.createElement("div");
+  cover.className = "notebook-cover";
+  cover.innerHTML =
+    "<div class=\"notebook-cover-frame\">" +
+    "<p class=\"notebook-cover-kicker\">瀬戸内の島々を巡る記録</p>" +
+    "<p class=\"notebook-cover-title\">篠原の手帳</p>" +
+    "<p class=\"notebook-cover-sub\">証拠品　人物メモ　推理　地図</p>" +
+    "</div>";
+  return cover;
+}
+
+/* 表紙をめくる（opening=true で開く、false で閉じる）。
+ * 終わったら解決するPromiseを返す。途中で cancelNotebookFlip()
+ * されても解決する（呼び出し側が状態を見て後始末する）。 */
+function animateNotebookCover(opening) {
+  // 開いている途中で閉じる（その逆も）ときは、今の開き具合から
+  // 逆向きにめくり直す（表紙が跳ねない）
+  const target = opening ? 1 : 0;
+  const startProgress = notebookFlipAnim
+    ? notebookCoverProgress : (opening ? 0 : 1);
+  cancelNotebookFlip();
+  if (reducedMotion() || el.panelOverlay.hidden) return Promise.resolve();
+  const panelRect = el.panel.getBoundingClientRect();
+  const overlayRect = el.panelOverlay.getBoundingClientRect();
+  const layer = el.notebookFlip;
+  layer.innerHTML = "";
+  layer.hidden = false;
+  layer.dataset.mode = htmlInCanvasSupported() ? "html-in-canvas" : "css-3d";
+  const duration = Math.max(140,
+    (opening ? 640 : 420) * Math.abs(target - startProgress));
+  return new Promise((resolve) => {
+    let raf = 0;
+    let done = false;
+    // 描画が止まっても手帳を塞ぎ続けないための保険
+    const watchdog = setTimeout(() => finish(), duration + 250);
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(watchdog);
+      cancelAnimationFrame(raf);
+      layer.hidden = true;
+      layer.innerHTML = "";
+      delete layer.dataset.mode;
+      if (notebookFlipAnim && notebookFlipAnim.finish === finish) {
+        notebookFlipAnim = null;
+      }
+      resolve();
+    };
+    notebookFlipAnim = { finish };
+    const easeInOut = (t) =>
+      t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+    if (layer.dataset.mode === "html-in-canvas") {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.className = "notebook-flip-canvas";
+        // Chrome 157+ の綴りと、それ以前の綴りの両方を付ける
+        canvas.setAttribute("content", "drawable");
+        canvas.setAttribute("layoutsubtree", "");
+        const cover = buildNotebookCover();
+        cover.setAttribute("drawable", "");
+        cover.style.width = `${panelRect.width}px`;
+        cover.style.height = `${panelRect.height}px`;
+        canvas.appendChild(cover);
+        layer.appendChild(canvas);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(overlayRect.width * dpr);
+        canvas.height = Math.round(overlayRect.height * dpr);
+        const ctx = canvas.getContext("2d");
+        let progress = startProgress;
+        const draw = () => {
+          const theta = easeInOut(progress) * 1.92; // 約110度までめくる
+          const spineX = panelRect.left - overlayRect.left;
+          const top = panelRect.top - overlayRect.top;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, overlayRect.width, overlayRect.height);
+          ctx.save();
+          // 背表紙を越えたあたり（裏返り）で消えていく
+          ctx.globalAlpha = theta > 1.45
+            ? Math.max(0, 1 - (theta - 1.45) / 0.47) : 1;
+          ctx.translate(spineX, top + panelRect.height / 2);
+          // rotateYの近似：横方向はcosで潰し、近づく分だけ縦に伸ばす
+          ctx.transform(Math.cos(theta), 0, 0,
+            1 + 0.045 * Math.sin(theta), 0, 0);
+          ctx.translate(0, -panelRect.height / 2);
+          ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
+          ctx.shadowBlur = 24;
+          ctx.shadowOffsetX = 10 * Math.sin(theta);
+          try {
+            ctx.drawElementImage(cover, 0, 0,
+              panelRect.width, panelRect.height);
+          } catch (err) {
+            // paint記録がまだ無いフレームは飛ばす（次のpaintで描ける）
+            ctx.restore();
+            return;
+          }
+          ctx.shadowColor = "transparent";
+          // 折り目（背表紙側）の影と、めくれ際の明るさ
+          const shade = ctx.createLinearGradient(0, 0, panelRect.width, 0);
+          shade.addColorStop(0, `rgba(0, 0, 0, ${0.38 * Math.sin(theta)})`);
+          shade.addColorStop(0.25, `rgba(0, 0, 0, ${0.10 * Math.sin(theta)})`);
+          shade.addColorStop(1,
+            `rgba(255, 240, 210, ${0.08 * Math.sin(theta)})`);
+          ctx.fillStyle = shade;
+          ctx.fillRect(0, 0, panelRect.width, panelRect.height);
+          ctx.restore();
+        };
+        canvas.onpaint = draw;
+        const start = performance.now();
+        const step = (now) => {
+          const t = Math.min(1, (now - start) / duration);
+          progress = startProgress + (target - startProgress) * t;
+          notebookCoverProgress = progress;
+          // drawElementImageはpaintイベントの中でだけ描ける
+          if (canvas.requestPaint) canvas.requestPaint();
+          else draw();
+          if (t < 1) raf = requestAnimationFrame(step);
+          else finish();
+        };
+        raf = requestAnimationFrame(step);
+        return;
+      } catch (err) {
+        // 描けなかったらCSS 3Dへ落とす（手帳自体は止めない）
+        layer.innerHTML = "";
+        layer.dataset.mode = "css-3d";
+      }
+    }
+
+    // フォールバック：同じ表紙DOMをCSS 3Dでめくる
+    const cover = buildNotebookCover();
+    cover.classList.add("notebook-cover-fallback");
+    cover.style.left = `${panelRect.left - overlayRect.left}px`;
+    cover.style.top = `${panelRect.top - overlayRect.top}px`;
+    cover.style.width = `${panelRect.width}px`;
+    cover.style.height = `${panelRect.height}px`;
+    layer.appendChild(cover);
+    const from = -110 * startProgress;
+    const to = -110 * target;
+    const anim = cover.animate([
+      { transform: `perspective(2600px) rotateY(${from}deg)`,
+        opacity: startProgress > 0.85 ? 0 : 1, filter: "brightness(1)" },
+      { offset: 0.72, opacity: 1, filter: "brightness(0.72)" },
+      { transform: `perspective(2600px) rotateY(${to}deg)`,
+        opacity: opening ? 0 : 1, filter: "brightness(0.9)" },
+    ], { duration, easing: "cubic-bezier(.45,.05,.25,1)", fill: "forwards" });
+    notebookFlipAnim = {
+      finish: () => { try { anim.cancel(); } catch (err) { /* 終了済み */ } finish(); },
+    };
+    anim.onfinish = () => { notebookCoverProgress = target; finish(); };
+  });
+}
+
+/* タブ切替・人物メモのページ送りのページめくり。
+ * 新しい内容の上に罫線入りの紙を1枚置き、進む方向へめくって消す。
+ * dir > 0 は次へ（左へめくる）、dir < 0 は前へ（右へめくる）。 */
+function flipNotebookPage(dir, heightPx) {
+  if (!dir || reducedMotion() || el.panelOverlay.hidden) return;
+  cancelNotebookFlip();
+  const bodyRect = el.panelBody.getBoundingClientRect();
+  const overlayRect = el.panelOverlay.getBoundingClientRect();
+  const layer = el.notebookFlip;
+  layer.innerHTML = "";
+  layer.hidden = false;
+  layer.dataset.mode = "page";
+  const sheet = document.createElement("div");
+  sheet.className = "notebook-page-sheet";
+  sheet.style.left = `${bodyRect.left - overlayRect.left}px`;
+  sheet.style.top = `${bodyRect.top - overlayRect.top}px`;
+  sheet.style.width = `${bodyRect.width}px`;
+  // めくる紙は切替前のページの高さ（高さ遷移で枠が伸び縮みする間も
+  // パネルの外へはみ出さない）
+  sheet.style.height = `${heightPx || bodyRect.height}px`;
+  sheet.style.transformOrigin = dir > 0 ? "left center" : "right center";
+  layer.appendChild(sheet);
+  let done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    layer.hidden = true;
+    layer.innerHTML = "";
+    delete layer.dataset.mode;
+    if (notebookFlipAnim && notebookFlipAnim.finish === finish) {
+      notebookFlipAnim = null;
+    }
+  };
+  const anim = sheet.animate([
+    { transform: "perspective(4200px) rotateY(0deg)",
+      opacity: 0.96, filter: "brightness(1)" },
+    { offset: 0.55, opacity: 0.9, filter: "brightness(0.8)" },
+    { transform: `perspective(4200px) rotateY(${dir > 0 ? -80 : 80}deg)`,
+      opacity: 0, filter: "brightness(0.85)" },
+  ], { duration: 360, easing: "cubic-bezier(.3,.6,.3,1)", fill: "forwards" });
+  notebookFlipAnim = {
+    finish: () => { try { anim.cancel(); } catch (err) { /* 終了済み */ } finish(); },
+  };
+  anim.onfinish = finish;
+}
+
 /* タブ切替・人物メモのページ送りでは、手帳の高さが一瞬で変わらないよう
  * 切替前後の高さを測って滑らかに遷移させる（2026-12-22 安田指示）。
  * 描画は同期的に行われるため、切替前の高さ→描画→切替後の高さ測定→
  * 明示heightで遷移、の順でも途中の状態は画面に出ない。 */
 let notebookAnimTimer = null;
 
-function openNotebook(tab) {
+function openNotebook(tab, dirHint) {
   const active = tab || "evidence";
   const switching = !el.panelOverlay.hidden &&
     !!el.panelBody.querySelector(".notebook-body");
+  const prevTab = lastNotebookTab;
   const prevHeight = switching ? el.panelBody.offsetHeight : null;
   // 前回のアニメーションが残っていたら片付けてから描画する
   // （連打時は途中の高さを prevHeight として引き継ぐ）
@@ -1284,9 +1515,19 @@ function openNotebook(tab) {
   el.panelBody.classList.remove("panel-body-animating");
   el.panelBody.style.height = "";
   renderNotebook(active);
-  if (prevHeight === null) return;
+  lastNotebookTab = active;
+  if (prevHeight === null) {
+    // 新しく開いたときは表紙をめくって見せる（ADR-0051）
+    animateNotebookCover(true);
+    return;
+  }
   const body = el.panelBody.querySelector(".notebook-body");
   if (body) body.classList.add("notebook-body-enter");
+  // タブの並び順（人物メモのページ送りは dirHint）でめくる方向を決める
+  const dir = dirHint ||
+    Math.sign(NOTEBOOK_TAB_ORDER.indexOf(active) -
+      NOTEBOOK_TAB_ORDER.indexOf(prevTab));
+  flipNotebookPage(dir, prevHeight);
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const nextHeight = el.panelBody.offsetHeight;
   if (Math.abs(nextHeight - prevHeight) < 2) return;
@@ -1421,7 +1662,7 @@ function renderNotebook(active) {
       prev.disabled = notebookPeoplePage === 0;
       prev.addEventListener("click", () => {
         notebookPeoplePage -= 1;
-        openNotebook("people");
+        openNotebook("people", -1);
       });
       const label = document.createElement("span");
       label.textContent = `${notebookPeoplePage + 1} / ${pages} ページ`;
@@ -1431,7 +1672,7 @@ function renderNotebook(active) {
       next.disabled = notebookPeoplePage >= pages - 1;
       next.addEventListener("click", () => {
         notebookPeoplePage += 1;
-        openNotebook("people");
+        openNotebook("people", 1);
       });
       pager.append(prev, label, next);
       body.appendChild(pager);
@@ -1607,7 +1848,7 @@ function renderNotebookMap(body) {
       btn.type = "button";
       btn.className = "deduction-choice map-move";
       btn.textContent = cmd.label;
-      btn.addEventListener("click", () => { closePanel(); executeCommand(i); });
+      btn.addEventListener("click", () => { closePanel(true); executeCommand(i); });
       body.appendChild(btn);
     });
   } else if (moves.length) {
@@ -2412,13 +2653,19 @@ function showSystemMessage(text) {
 /* ---- パネル（ログ／設定） ---- */
 function openPanel(title) {
   setGearPanel(false); // 手帳・地図・ログ・設定を開いたらギアパネルは閉じる
+  // 表紙を閉じている途中で開き直されたら、フリップを打ち切る
+  notebookClosing = false;
+  cancelNotebookFlip();
   el.panelTitle.textContent = title;
   el.panelBody.innerHTML = "";
   el.panelOverlay.hidden = false;
   el.panelClose.focus();
 }
 
-function closePanel() {
+function finishClosePanel() {
+  notebookClosing = false;
+  cancelNotebookFlip();
+  lastNotebookTab = null;
   el.panelOverlay.hidden = true;
   // おまけで曲を聴いていたら、場面の曲に戻す（ADR-0044）
   if (extrasPrevBgm !== null) {
@@ -2428,7 +2675,28 @@ function closePanel() {
   }
 }
 
-el.panelClose.addEventListener("click", closePanel);
+/* 手帳のときは表紙を閉じるアニメーションをしてから隠す（ADR-0051）。
+ * 閉じている途中で再度閉じたら（✕連打・Esc・外側クリック）即座に
+ * 隠す。immediate=true は地図からの移動など、その場で次へ進む
+ * 呼び出し用。手帳以外のパネルは従来どおり即座に閉じる。 */
+function closePanel(immediate) {
+  if (notebookClosing) {
+    finishClosePanel();
+    return;
+  }
+  const isNotebook = !el.panelOverlay.hidden &&
+    !!el.panelBody.querySelector(".notebook-body");
+  if (!immediate && isNotebook && !reducedMotion()) {
+    notebookClosing = true;
+    animateNotebookCover(false).then(() => {
+      if (notebookClosing) finishClosePanel();
+    });
+    return;
+  }
+  finishClosePanel();
+}
+
+el.panelClose.addEventListener("click", () => closePanel());
 el.panelOverlay.addEventListener("click", (ev) => {
   if (ev.target === el.panelOverlay) closePanel();
 });
@@ -3090,6 +3358,8 @@ window.__gameState = () => ({
   commandsEnabled: !messageInProgress(),
   selected: state.selected,
   commandCategory: state.commandCategory,
+  notebookFlip: el.notebookFlip.hidden ? null : el.notebookFlip.dataset.mode,
+  notebookTab: lastNotebookTab,
   commandLabels: state.visibleCommands.map((cmd) => cmd.label),
   visitedScenes: [...state.visitedScenes],
   island: currentIsland(),

@@ -1232,6 +1232,92 @@ input[type="range"].volume-range::-moz-range-thumb {
   #panel-body.panel-body-animating { transition: none; }
   .notebook-body-enter { animation: none; }
 }
+
+/* 手帳の表紙フリップ／ページめくり（ADR-0051）。
+ * 表紙はHTML-in-Canvasでcanvasへ描かれるか、フォールバックで
+ * そのままCSS 3Dでめくられる。どちらも同じ見た目にする。
+ * 層は操作を素通しするので、開いた直後からタブを押せる */
+#notebook-flip {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+#notebook-flip[hidden] { display: none; }
+.notebook-flip-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.notebook-cover {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #e8e4d8;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0) 7%),
+    linear-gradient(135deg, #24344a, #16222f 55%, #1d2c3f);
+  border: 1px solid #c9a86a;
+  border-radius: 3px 8px 8px 3px;
+  box-shadow: inset 0 0 0 6px rgba(201, 168, 106, 0.14);
+  overflow: hidden;
+}
+.notebook-cover-fallback {
+  position: absolute;
+  transform-origin: left center;
+  backface-visibility: hidden;
+  box-shadow: 18px 10px 34px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 6px rgba(201, 168, 106, 0.14);
+  will-change: transform, opacity;
+}
+.notebook-cover-frame {
+  text-align: center;
+  border: 1px solid rgba(201, 168, 106, 0.65);
+  outline: 1px solid rgba(201, 168, 106, 0.3);
+  outline-offset: 5px;
+  padding: 34px 44px;
+  margin: 24px;
+}
+.notebook-cover-kicker {
+  margin: 0 0 18px;
+  font-size: 12px;
+  letter-spacing: 0.34em;
+  color: #b9c4d4;
+}
+.notebook-cover-title {
+  margin: 0;
+  font-size: 34px;
+  letter-spacing: 0.38em;
+  text-indent: 0.38em;
+  color: #f0e7d2;
+}
+.notebook-cover-sub {
+  margin: 20px 0 0;
+  font-size: 12.5px;
+  letter-spacing: 0.22em;
+  color: #d8c493;
+}
+@media (max-width: 560px) {
+  .notebook-cover-frame { padding: 24px 18px; margin: 16px; }
+  .notebook-cover-title { font-size: 26px; }
+  .notebook-cover-kicker { letter-spacing: 0.22em; }
+}
+/* タブ切替でめくれる紙（罫線入りの生成り色） */
+.notebook-page-sheet {
+  position: absolute;
+  box-sizing: border-box;
+  background:
+    repeating-linear-gradient(transparent 0 27px,
+      rgba(120, 140, 165, 0.28) 27px 28px),
+    linear-gradient(100deg, #efe8d4, #e2d9bf 60%, #d5c9a8);
+  border: 1px solid rgba(201, 168, 106, 0.55);
+  border-radius: 2px 6px 6px 2px;
+  box-shadow: 14px 8px 28px rgba(0, 0, 0, 0.45);
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
 .evidence-entry { margin: 0 0 16px; display: flex; gap: 14px; align-items: flex-start; }
 .evidence-image {
   width: 128px;

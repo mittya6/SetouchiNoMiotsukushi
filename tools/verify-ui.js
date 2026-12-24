@@ -935,6 +935,43 @@ async function main() {
       gameH: Math.round(slowGameH) }));
   await slow.close();
 
+  // 手帳の表紙フリップ（ADR-0051）: 開く→タブ切替→閉じるで
+  // フリップ層が出て、終われば消えて操作を塞がない
+  const flipProbe = await page.evaluate(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const mode = () => window.__gameState().notebookFlip;
+    const overlay = () => !document.getElementById("panel-overlay").hidden;
+    if (document.getElementById("gear-panel").hidden) {
+      document.getElementById("gear-button").click();
+      await sleep(150);
+    }
+    document.getElementById("notebook-button").click();
+    await sleep(160);
+    const opening = mode();
+    await sleep(700);
+    const opened = mode();
+    [...document.querySelectorAll(".notebook-tabs button")]
+      .find((b) => b.textContent === "地図").click();
+    await sleep(120);
+    const tabFlip = mode();
+    await sleep(550);
+    document.getElementById("panel-close").click();
+    await sleep(150);
+    const closing = mode();
+    const stillOpen = overlay();
+    await sleep(600);
+    return { opening, opened, tabFlip, closing, stillOpen,
+      closed: !overlay(), tab: window.__gameState().notebookTab };
+  });
+  check("手帳フリップ: 表紙が開き、タブでページがめくれ、閉じて消える",
+    (flipProbe.opening === "html-in-canvas" ||
+      flipProbe.opening === "css-3d") &&
+    flipProbe.opened === null && flipProbe.tabFlip === "page" &&
+    (flipProbe.closing === "html-in-canvas" ||
+      flipProbe.closing === "css-3d") &&
+    flipProbe.stillOpen && flipProbe.closed,
+    JSON.stringify(flipProbe));
+
   check("JSエラーなし", errors.length === 0, errors.join(" | "));
   check("HTTPエラーなし", badResponses.length === 0, badResponses.join(" | "));
 
