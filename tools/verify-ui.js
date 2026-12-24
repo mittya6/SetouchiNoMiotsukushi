@@ -142,7 +142,8 @@ async function main() {
         top: r.top, bottom: r.bottom };
     };
     return { ...rect("opening-screen"), scene: rect("opening-scene"),
-      card: rect("opening-card"), footer: rect("opening-footer") };
+      card: rect("opening-card"), text: rect("opening-text"),
+      footer: rect("opening-footer") };
   });
   await page.click("#start-button");
   await page.waitForTimeout(400);
@@ -175,17 +176,28 @@ async function main() {
         left: Math.round(gameRect.left),
         right: Math.round(gameRect.right) } }));
 
-  // オープニングもプレイ中と同じ列（ADR-0042）：情景画像は同じ大きさ・
-  // 位置、タイトルとはじめるボタンの枠はコマンド選択ボタンの場所、
-  // フッターも同じ位置で、開始時に跳ねない
+  // オープニングもプレイ中と同じ列の幅・高さ（ADR-0042）：情景画像は
+  // 同じ大きさ・位置、フッターも同じ位置。間の並びは情景→タイトル・
+  // はじめる枠→説明文枠→フッター（ADR-0054）
   const sameRect = (a, b) =>
     Math.abs(a.h - b.h) <= 1 && Math.abs(a.w - b.w) <= 1 &&
     Math.abs(a.left - b.left) <= 1 && Math.abs(a.top - b.top) <= 1;
   check("オープニング情景＝プレイ中の情景（大きさ・位置）",
     sameRect(openingRect.scene, gameRect.scene),
     JSON.stringify({ opening: openingRect.scene, game: gameRect.scene }));
-  check("タイトル・はじめる枠＝コマンド選択ボタンの場所",
-    sameRect(openingRect.card, gameRect.commands),
+  check("オープニングの並びは情景→タイトル→説明文→フッター",
+    openingRect.scene.bottom <= openingRect.card.top &&
+    openingRect.card.bottom <= openingRect.text.top &&
+    openingRect.text.bottom <= openingRect.footer.top,
+    JSON.stringify({ sceneBottom: Math.round(openingRect.scene.bottom),
+      cardTop: Math.round(openingRect.card.top),
+      cardBottom: Math.round(openingRect.card.bottom),
+      textTop: Math.round(openingRect.text.top),
+      textBottom: Math.round(openingRect.text.bottom),
+      footerTop: Math.round(openingRect.footer.top) }));
+  check("タイトル・はじめる枠の高さ＝コマンド枠の高さ",
+    Math.abs(openingRect.card.h - gameRect.commands.h) <= 1 &&
+    Math.abs(openingRect.card.w - gameRect.commands.w) <= 1,
     JSON.stringify({ card: openingRect.card, commands: gameRect.commands }));
   check("オープニングフッター＝プレイ中のフッター位置",
     Math.abs(openingRect.footer.top - gameRect.footer.top) <= 1 &&
