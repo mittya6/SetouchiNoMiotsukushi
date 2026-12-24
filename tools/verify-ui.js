@@ -1195,18 +1195,38 @@ async function main() {
         sheetWidth: sr.width, bodyWidth: br.width,
       };
     };
+    const notebookContent = () => ({
+      section: document.querySelector(".notebook-left-section")
+        ?.textContent.trim() || null,
+      hasMap: !!document.querySelector(".notebook-body .map-svg"),
+      activeTab: document.querySelector(
+        ".notebook-index-tabs button.active")?.dataset.tab || null,
+    });
     [...document.querySelectorAll(".notebook-tabs button")]
       .find((b) => b.textContent === "地図").click();
     await sleep(200);
     const tabFlip = mode();
     const forwardSheet = sheetState();
     await sleep(700);
+    const beforeBack = notebookContent();
     [...document.querySelectorAll(".notebook-tabs button")]
       .find((b) => b.textContent === "証拠品").click();
+    // 戻る方向は紙が着地するまで古いページを残すこと。着地前に
+    // 新しいページが見えると、紙に覆われて再表示されちらつく
+    // （2026-12-25 安田指摘）。クリック直後・次フレーム・途中・
+    // 着地直前まで地図のままで、着地後に証拠品へ切り替わること。
+    const backImmediate = notebookContent();
+    await new Promise((r) =>
+      requestAnimationFrame(() => requestAnimationFrame(r)));
+    const backNextFrames = notebookContent();
     await sleep(200);
     const tabFlipBack = mode();
     const backSheet = sheetState();
-    await sleep(700);
+    const backEarly = notebookContent();
+    await sleep(250);
+    const backBeforeLand = notebookContent();
+    await sleep(300);
+    const backAfterLand = notebookContent();
     const backDone = mode();
     document.getElementById("panel-close").click();
     await sleep(250);
@@ -1214,7 +1234,9 @@ async function main() {
     const stillOpen = overlay();
     await sleep(900);
     return { opening, opened, tabFlip, tabFlipBack, backDone,
-      forwardSheet, backSheet, closing, stillOpen, book,
+      forwardSheet, backSheet, beforeBack, backImmediate,
+      backNextFrames, backEarly, backBeforeLand, backAfterLand,
+      closing, stillOpen, book,
       gameLeftBefore, gameLeftOpen, gameLeftAfter: gameLeft(),
       closed: !overlay(), tab: window.__gameState().notebookTab };
   });
@@ -1222,13 +1244,24 @@ async function main() {
     Math.abs(s.originX) <= 1 &&
     Math.abs(s.sheetLeft - s.bodyLeft) <= 2 &&
     s.sheetWidth < s.bodyWidth * 0.95;
-  check("手帳フリップ: 表紙が開き、タブでページがめくれ（戻りは逆再生）、閉じて消える",
+  const backContentOk = (c) => !!c && c.section === "地図" &&
+    c.hasMap && c.activeTab === "evidence";
+  check("手帳フリップ: 表紙が開き、タブでページがめくれ（戻りは逆再生・着地まで旧ページ保持）、閉じて消える",
     (flipProbe.opening === "html-in-canvas" ||
       flipProbe.opening === "css-3d") &&
     flipProbe.opened === null && flipProbe.tabFlip === "page" &&
     flipProbe.tabFlipBack === "page" && flipProbe.backDone === null &&
     sheetOk(flipProbe.forwardSheet, "forward") &&
     sheetOk(flipProbe.backSheet, "back") &&
+    flipProbe.beforeBack.section === "地図" &&
+    flipProbe.beforeBack.hasMap &&
+    backContentOk(flipProbe.backImmediate) &&
+    backContentOk(flipProbe.backNextFrames) &&
+    backContentOk(flipProbe.backEarly) &&
+    backContentOk(flipProbe.backBeforeLand) &&
+    flipProbe.backAfterLand.section === "証拠品" &&
+    !flipProbe.backAfterLand.hasMap &&
+    flipProbe.backAfterLand.activeTab === "evidence" &&
     (flipProbe.closing === "html-in-canvas" ||
       flipProbe.closing === "css-3d") &&
     flipProbe.stillOpen && flipProbe.closed &&

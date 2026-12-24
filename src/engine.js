@@ -1489,14 +1489,18 @@ function animateNotebookCover(opening) {
 }
 
 /* タブ切替・人物メモのページ送りのページめくり。
- * 新しい内容の上に罫線入りの紙を1枚置き、進む方向へめくって消す。
- * dir > 0 は次へ（右ページを綴じ目＝左端を軸に左へめくる）。
- * dir < 0 は前へ。ただし左ページ（扉）の上で右へめくるのではなく、
+ * 進む方向（dir > 0）は、新しい内容の上に罫線入りの紙を1枚置き、
+ * 右ページを綴じ目＝左端を軸に左へめくって消す。
+ * 戻る方向（dir < 0）は、左ページ（扉）の上で右へめくるのではなく、
  * 進むときのめくりを逆再生する形にする（2026-12-25 安田指示）:
- * 綴じ目側に畳まれた紙が右ページへ戻ってきて、着地したら消えて
- * 下の新しい内容が見える。軸はどちらも綴じ目（左端）。 */
-function flipNotebookPage(dir, heightPx) {
-  if (!dir || reducedMotion() || el.panelOverlay.hidden) return;
+ * 綴じ目側に畳まれた紙が右ページへ戻ってきて、着地したら消える。
+ * このとき着地前に新しい内容を描くと、紙がまだ畳まれている間
+ * 新しいページが見えてしまい、紙の着地・消去で再表示されて
+ * ちらつく。そのため戻る方向では古い内容を残したままめくり始め、
+ * 紙がほぼ平らになって右ページを覆った時点で onLand を呼んで
+ * 内容を差し替える。軸はどちらも綴じ目（左端）。 */
+function flipNotebookPage(dir, onLand) {
+  if (!dir || reducedMotion() || el.panelOverlay.hidden) return false;
   cancelNotebookFlip();
   // めくる紙は見開きの右ページの上に置く（ADR-0052）
   const pageEl = el.panelBody.querySelector(".notebook-body");
@@ -1518,9 +1522,20 @@ function flipNotebookPage(dir, heightPx) {
   sheet.style.transformOrigin = "left center";
   layer.appendChild(sheet);
   let done = false;
+  let landed = false;
+  let landTimer = null;
+  const land = () => {
+    if (landed) return;
+    landed = true;
+    if (landTimer) clearTimeout(landTimer);
+    landTimer = null;
+    if (onLand) onLand();
+  };
   const finish = () => {
     if (done) return;
     done = true;
+    if (landTimer) clearTimeout(landTimer);
+    landTimer = null;
     layer.hidden = true;
     layer.innerHTML = "";
     delete layer.dataset.mode;
@@ -1556,7 +1571,21 @@ function flipNotebookPage(dir, heightPx) {
   notebookFlipAnim = {
     finish: () => { try { anim.cancel(); } catch (err) { /* 終了済み */ } finish(); },
   };
-  anim.onfinish = finish;
+  if (dir < 0 && onLand) {
+    // keyframe offset 0.85（紙が平らになる点）は、反転イージングの
+    // ため実時間では約92%で訪れる。90%時点でも紙はほぼ平らで
+    // 不透明度も高いので、その下で内容を差し替えれば着地前の
+    // 新しいページは見えず、残りの消去で自然に現れる。
+    landTimer = setTimeout(land, NOTEBOOK_PAGE_FLIP_MS * 0.9);
+  }
+  anim.onfinish = () => {
+    // タイマーが遅れても、自然終了時には必ず内容を差し替える。
+    // 打ち切り（cancelNotebookFlip）では land せず、古い内容のまま
+    // 次の操作・閉じる処理に任せる。
+    land();
+    finish();
+  };
+  return true;
 }
 
 /* タブ切替・人物メモのページ送りでは、手帳の高さが一瞬で変わらないよう
@@ -1571,48 +1600,78 @@ function openNotebook(tab, dirHint) {
     !!el.panelBody.querySelector(".notebook-body");
   const prevTab = lastNotebookTab;
   const prevHeight = switching ? el.panelBody.offsetHeight : null;
-  // 前回のアニメーションが残っていたら片付けてから描画する
-  // （連打時は途中の高さを prevHeight として引き継ぐ）
-  if (notebookAnimTimer) {
-    clearTimeout(notebookAnimTimer);
-    notebookAnimTimer = null;
-  }
-  el.panelBody.classList.remove("panel-body-animating");
-  el.panelBody.style.height = "";
-  renderNotebook(active);
-  lastNotebookTab = active;
-  if (prevHeight === null) {
+  // タブの並び順（人物メモのページ送りは dirHint）でめくる方向を決める
+  const dir = switching ? (dirHint ||
+    Math.sign(NOTEBOOK_TAB_ORDER.indexOf(active) -
+      NOTEBOOK_TAB_ORDER.indexOf(prevTab))) : 0;
+
+  const renderSwitch = () => {
+    // 前回のアニメーションが残っていたら片付けてから描画する
+    // （連打時は途中の高さを prevHeight として引き継ぐ）
+    if (notebookAnimTimer) {
+      clearTimeout(notebookAnimTimer);
+      notebookAnimTimer = null;
+    }
+    el.panelBody.classList.remove("panel-body-animating");
+    el.panelBody.style.height = "";
+    // 戻る方向は紙の着地時にここへ来る。着地した紙の消去を
+    // 続けるため、描画でフリップ層を打ち切らない。
+    renderNotebook(active, dir < 0);
+    lastNotebookTab = active;
+    if (prevHeight === null) return;
+    const body = el.panelBody.querySelector(".notebook-body");
+    // 戻る方向は着地した紙が消えることで新しい内容が現れるので、
+    // 本文自体のフェードインを重ねない（再表示のちらつき防止）。
+    if (body && dir >= 0) body.classList.add("notebook-body-enter");
+    if (reducedMotion()) return;
+    const nextHeight = el.panelBody.offsetHeight;
+    if (Math.abs(nextHeight - prevHeight) < 2) return;
+    el.panelBody.style.height = `${prevHeight}px`;
+    void el.panelBody.offsetHeight; // 遷移の開始高さを確定させる
+    el.panelBody.classList.add("panel-body-animating");
+    el.panelBody.style.height = `${nextHeight}px`;
+    notebookAnimTimer = setTimeout(() => {
+      el.panelBody.classList.remove("panel-body-animating");
+      el.panelBody.style.height = "";
+      notebookAnimTimer = null;
+    }, 560);
+  };
+
+  if (!switching) {
+    renderSwitch();
     // 新しく開いたときは表紙をめくって見せる（ADR-0051）
     animateNotebookCover(true);
     return;
   }
-  const body = el.panelBody.querySelector(".notebook-body");
-  if (body) body.classList.add("notebook-body-enter");
-  // タブの並び順（人物メモのページ送りは dirHint）でめくる方向を決める
-  const dir = dirHint ||
-    Math.sign(NOTEBOOK_TAB_ORDER.indexOf(active) -
-      NOTEBOOK_TAB_ORDER.indexOf(prevTab));
-  flipNotebookPage(dir, prevHeight);
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const nextHeight = el.panelBody.offsetHeight;
-  if (Math.abs(nextHeight - prevHeight) < 2) return;
-  el.panelBody.style.height = `${prevHeight}px`;
-  void el.panelBody.offsetHeight; // 遷移の開始高さを確定させる
-  el.panelBody.classList.add("panel-body-animating");
-  el.panelBody.style.height = `${nextHeight}px`;
-  notebookAnimTimer = setTimeout(() => {
-    el.panelBody.classList.remove("panel-body-animating");
-    el.panelBody.style.height = "";
-    notebookAnimTimer = null;
-  }, 560);
+
+  if (dir < 0 && !reducedMotion()) {
+    // 戻る方向は、紙が着地するまで古いページを残す。先に新しい
+    // 内容を描くと、畳まれた紙の横から新しいページが見えたあと
+    // 紙に覆われ、消去で再表示されてちらつくため。
+    // 付箋の選択表示だけ先に切り替え、押した手応えは即座に返す。
+    // lastNotebookTab も意図したタブにしておき、着地前に別のタブを
+    // 押したときの方向判定と、未着地描画の打ち切りを正しくする。
+    lastNotebookTab = active;
+    el.panelBody.querySelectorAll(".notebook-index-tabs button")
+      .forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === active);
+      });
+    if (flipNotebookPage(dir, renderSwitch)) return;
+    // めくれなかった場合だけ、その場で描画する
+    renderSwitch();
+    return;
+  }
+
+  renderSwitch();
+  flipNotebookPage(dir);
 }
 
-function renderNotebook(active) {
+function renderNotebook(active, preserveNotebookFlip) {
   if (state.notebookUnread) {
     state.notebookUnread = false;
     renderMenu();
   }
-  openPanel("篠原の手帳");
+  openPanel("篠原の手帳", preserveNotebookFlip);
   // モーダルの中に「手帳という本」を置く（ADR-0052）。革表紙と
   // 背表紙・小口の厚みを持つ見開きで、左ページは扉、右ページに
   // 中身、タブは右小口から出る付箋にする
@@ -2813,12 +2872,14 @@ function showSystemMessage(text) {
 }
 
 /* ---- パネル（ログ／設定） ---- */
-function openPanel(title) {
+function openPanel(title, preserveNotebookFlip) {
   setGearPanel(false); // 手帳・地図・ログ・設定を開いたらギアパネルは閉じる
   el.panel.classList.remove("panel-notebook"); // 手帳のときだけ付け直す
-  // 表紙を閉じている途中で開き直されたら、フリップを打ち切る
+  // 表紙を閉じている途中で開き直されたら、フリップを打ち切る。
+  // ただし戻るページめくりの着地時に内容を差し替える描画だけは、
+  // 着地した紙の消去を続けるためフリップを残す。
   notebookClosing = false;
-  cancelNotebookFlip();
+  if (!preserveNotebookFlip) cancelNotebookFlip();
   el.panelTitle.textContent = title;
   el.panelBody.innerHTML = "";
   el.panelOverlay.hidden = false;
