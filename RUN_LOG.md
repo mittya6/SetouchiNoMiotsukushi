@@ -670,3 +670,8 @@
 - 検証: verify-playthroughの第4章ルートに証明前の潮見表見せ寄り道を入れ、証明後に推理アイコンが出ること・潮見表が「新」になることを追加（5 PASS）。推理アイコンから直接答えて章終了へ進めることも実プレイで確認（verify/107-ch4-deduce-icon.png、108-ch4-show-tide-fresh.png）。verify-ui 63 PASS、verify-save-migration 28 PASS、verify-expression 14 PASS、verify-image-order 11 PASS、verify-text-paging 32 PASS。
 - セーブ互換: 形式不変。シナリオ版数が変わるので既存セーブはロード時に移行し、証明済みなら柑橘畑に推理アイコンが出る。
 - キャッシュバスター v=20261224h（index.html）。
+
+## 2026-12-24 第5章の行き止まり修正（ADR-0053追記）
+- 全状態探索で、第5章に実在の行き止まりを発見。藤堂との決着後に民宿から祭りの通りへ戻ると民宿へ帰る移動がなく、最終推理へ進めなかった。
+- data/scenario.json: 祭りの通りに「いどう：民宿「みやけ」へ戻る」（todo_resolved後）を追加。全状態探索で到達可能な全状態から第5章終了へ進めることを確認（行き止まり0）。
+- キャッシュバスター v=20261224i（index.html）。

@@ -2388,6 +2388,20 @@
               "text": "焼きそばの匂いと、綿あめの甘い香り。島を出た者も、残った者も、今夜は同じ通りを歩いている。"
             }
           ]
+        },
+        {
+          "goto": "shiomi_minshuku",
+          "label": "いどう：民宿「みやけ」へ戻る",
+          "lines": [
+            {
+              "bgm": "ending",
+              "image": "img/scene/shiomi_festival.png?v=20261216b",
+              "place": "潮見島・祭りの通り",
+              "speaker": null,
+              "text": "坂道を上って、民宿「みやけ」へ戻った。"
+            }
+          ],
+          "requiresFlag": "todo_resolved"
         }
       ],
       "image": "img/scene/shiomi_festival.png?v=20261216b",
