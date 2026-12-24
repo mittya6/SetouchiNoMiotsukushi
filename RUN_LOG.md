@@ -688,3 +688,9 @@
 - src/style.css: サブコマンド欄の最小高さを対象2行分＋下余白に合わせ（デスクトップ97→99px、スマホ91→93px）、未選択から展開しても画面全体の高さとフッター位置が変わらないようにした。
 - 検証: verify-uiに場面入場時・場面変更直後の未選択、Enterで実行されないこと、未選択から矢印キーで選べることを追加し、スマホ／ノートPCの配置確認は対象を開いてから測る形に更新（68 PASS）。verify-playthrough 5 PASS、verify-save-migration 28 PASS、verify-text-paging 32 PASS。実プレイ確認12項目PASS（デスクトップ／スマホ390pxの初期未選択、Enter無効、↑↓←→、ホバー／タップ展開、場面変更で未選択へ戻る、横スクロールなし、JSエラーなし）。スクリーンショット verify/111-command-initial-unselected.png、112-command-initial-unselected-mobile.png。
 - キャッシュバスター v=20261225b（index.html）。
+
+## 2026-12-25 手帳ページめくりの戻り方向を逆再生に
+- 安田指示: 手帳をめくるアニメーションは、進むときは右ページを左へめくっていて正しい。戻るときは左ページを右へめくる形になっていて、開いたノートの右側だけを描写している画面としてはおかしい。右ページを左へめくるアニメーションを逆再生するような動きにしてほしい（スクリーンショット添付）。
+- src/engine.js: flipNotebookPage の軸を進む・戻るどちらも綴じ目（右ページの左端）に統一。戻る方向（タブを前に戻す、人物メモの前ページ）は、綴じ目側に畳まれた紙（rotateY(-80deg)）が右ページへ戻ってきて平らになり、最後に消えて下の内容が見える逆再生形にした。イージングも進むときの cubic-bezier(.3,.6,.3,1) を反転した cubic-bezier(.7,0,.7,.4)。時間は650msのまま。ページめくりの紙は表紙と違い HTML-in-Canvas／CSS 3D フォールバックどちらの経路でも同じ CSS 3D の紙なので、両経路で同じ動きになる。フリップ層に data-direction（forward／back）を付けた。
+- 検証: verify-ui の手帳フリップ確認に、進む・戻る両方向で軸が綴じ目（transform-origin x=0）・紙の左端が右ページの左端と一致・途中では紙幅が右ページより狭いことを追加（68 PASS）。verify-playthrough 5 PASS。実プレイで HTML-in-Canvas 経路とフォールバック経路（drawElementImage を消して強制）の両方で、進む途中・戻る途中の紙の位置と幅を実測しスクリーンショット確認（verify/114-notebook-pageflip-forward.png、115-notebook-pageflip-back-reverse.png、116-notebook-pageflip-back-fallback.png）、JSエラーなし。
+- キャッシュバスター v=20261225c（index.html）。
