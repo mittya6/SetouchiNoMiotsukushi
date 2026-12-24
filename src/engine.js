@@ -113,6 +113,15 @@ const state = {
   ambience: null,             // 現在の環境音ID
 };
 
+/* コマンド選択が何で始まったか（ADR-0056）。マウス（ペン含む）の
+ * ホバーで展開したときだけ、カーソルがコマンド領域（種類アイコン＋
+ * サブコマンド欄）の外へ出たら未選択に戻す。キーボード・タップ・
+ * 推理の問いや「見せる」の反応から強制的に展開した選択は、
+ * カーソル移動では解除しない */
+let commandSelectionSource = null; // "pointer" | "keyboard" | "touch" | "forced"
+let lastCommandPointerType = null;
+let lastCommandPointerDownAt = 0;
+
 const el = {
   chapter: document.getElementById("chapter-label"),
   sky: document.getElementById("scene-sky"),
@@ -1225,6 +1234,9 @@ function expandSceneCommands(commands) {
 function expandCommandCategoryNext(categoryId) {
   state.commandCategory = categoryId;
   state.commandCategorySceneId = state.sceneId;
+  // 推理の問い・「見せる」の反応など、選択が前提の画面は
+  // カーソルが文章や画像へ移っても解除しない（ADR-0056）
+  commandSelectionSource = "forced";
 }
 
 function groupCommands(commands) {
@@ -1994,6 +2006,69 @@ function showMapToast() {
   }, 2600);
 }
 
+/* ホバーで種類・対象に触れたときの選択の出所を記録する。
+ * 強制展開中の種類そのものに触れても「forced」のままにし、
+ * カーソルが外へ出ただけで推理・見せるの選択を閉じない。
+ * タップ直後の合成マウスイベントでは "touch" として扱う */
+function noteCommandPointerHover(categoryId) {
+  if (commandSelectionSource === "forced" &&
+      categoryId === state.commandCategory) return;
+  const justTapped = lastCommandPointerType === "touch" &&
+    Date.now() - lastCommandPointerDownAt < 500;
+  commandSelectionSource = justTapped ? "touch" : "pointer";
+}
+
+/* フォーカスでの選択。クリック／タップに伴うフォーカスは
+ * pointerdown の直後に来るので、キーボード（Tab）とは分ける */
+function noteCommandFocus() {
+  if (Date.now() - lastCommandPointerDownAt < 500) return;
+  commandSelectionSource = "keyboard";
+}
+
+/* クリックでの選択。Enter／スペースで押した場合は detail が0 */
+function noteCommandClick(ev) {
+  if (ev && ev.detail === 0) {
+    commandSelectionSource = "keyboard";
+  } else if (lastCommandPointerType === "touch" &&
+      Date.now() - lastCommandPointerDownAt < 1000) {
+    commandSelectionSource = "touch";
+  } else {
+    commandSelectionSource = "pointer";
+  }
+}
+
+/* カーソルがコマンド領域（種類アイコン＋サブコマンド欄）の外へ
+ * 出たら未選択に戻し、サブコマンドも隠す（2026-12-25 安田指示、
+ * ADR-0056）。文章コンポーネントや画像コンポーネントの上へ
+ * 移ったときがこれに当たる。キーボード・タップ・強制展開の
+ * 選択と、手帳などのパネル表示中は解除しない */
+function clearCommandSelectionOnPointerLeave(ev) {
+  if (ev.pointerType && ev.pointerType !== "mouse" &&
+      ev.pointerType !== "pen") return;
+  if (commandSelectionSource !== "pointer") return;
+  if (state.asking || !el.panelOverlay.hidden || gearPanelOpen()) return;
+  if (!state.commandCategory && state.selected < 0) return;
+  state.commandCategory = null;
+  state.selected = -1;
+  commandSelectionSource = null;
+  renderMenuSelection();
+  renderSubcommands();
+  const box = el.menu.querySelector(".command-subcommands");
+  if (box) box.removeAttribute("aria-label");
+  // クリックでフォーカスが残っていると、見た目は未選択でも
+  // Enterでそのボタンが押されてしまうので外す
+  if (el.menu.contains(document.activeElement)) {
+    document.activeElement.blur();
+  }
+}
+
+el.menu.addEventListener("pointerdown", (ev) => {
+  lastCommandPointerType = ev.pointerType || null;
+  lastCommandPointerDownAt = Date.now();
+});
+el.menu.addEventListener("pointerleave",
+  clearCommandSelectionOnPointerLeave);
+
 function createCommandButton(cmd, index, displayLabel) {
   const btn = document.createElement("button");
   btn.type = "button";
@@ -2031,15 +2106,20 @@ function createCommandButton(cmd, index, displayLabel) {
     // 明るくなるのはホバー中のコマンドだけ（2026-12-22 安田指摘）
     el.menu.classList.remove("keyboard-nav");
     if (messageInProgress()) return; // メッセージ中は選択も動かさない
+    noteCommandPointerHover(commandCategoryId(cmd));
     state.selected = index;
     renderMenuSelection();
   });
   btn.addEventListener("focus", () => {
     if (messageInProgress()) return;
+    noteCommandFocus();
     state.selected = index;
     renderMenuSelection();
   });
-  btn.addEventListener("click", () => executeCommand(index));
+  btn.addEventListener("click", (ev) => {
+    noteCommandClick(ev);
+    executeCommand(index);
+  });
   return btn;
 }
 
@@ -2117,8 +2197,10 @@ function renderMenu() {
     .find((g) => g.def.id === previousCategory);
   const initialCategory = state.initialCommandCategory;
   if (!active && initialCategory) {
-    // 旧セーブの推理／みせる途中から戻ったときは、その種類を展開する
+    // 旧セーブの推理／みせる途中から戻ったときは、その種類を展開する。
+    // 選択が前提の再開なのでカーソル移動では解除しない（ADR-0056）
     active = groups.find((g) => g.def.id === initialCategory);
+    if (active) commandSelectionSource = "forced";
   }
   state.initialCommandCategory = null;
   if (!active && !enteredScene && (previousCategory || initialCategory)) {
@@ -2172,12 +2254,15 @@ function renderMenu() {
     }
     btn.addEventListener("mouseenter", () => {
       el.menu.classList.remove("keyboard-nav");
+      noteCommandPointerHover(group.def.id);
       activateCommandCategory(group.def.id);
     });
     btn.addEventListener("focus", () => {
+      noteCommandFocus();
       activateCommandCategory(group.def.id);
     });
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", (ev) => {
+      noteCommandClick(ev);
       if (group.def.id === "notebook") {
         executeCommand(group.entries[0].index);
       } else {
@@ -2231,6 +2316,7 @@ function enterScene(sceneId, opts) {
   state.selected = -1; // 場面入場時は未選択（ADR-0055）
   state.commandCategory = null;
   state.commandCategorySceneId = null;
+  commandSelectionSource = null;
   state.commandGroups = [];
   state.visitedScenes.add(sceneId);
   if (scene.mood) applyMood(scene.mood);
@@ -3484,6 +3570,7 @@ document.addEventListener("keydown", (ev) => {
   if (ev.key.startsWith("Arrow")) {
     ev.preventDefault();
     if (messageInProgress()) return; // メッセージ中は選択を動かさない
+    commandSelectionSource = "keyboard"; // カーソル移動では解除しない
     el.menu.classList.add("keyboard-nav"); // 矢印キー操作中だけ選択を光らせる
     const delta = ev.key === "ArrowDown" || ev.key === "ArrowRight" ? 1 : -1;
     const groups = state.commandGroups || [];

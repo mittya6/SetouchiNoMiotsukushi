@@ -278,6 +278,74 @@ async function main() {
       selected: afterInitialDown.selected,
     }));
 
+  // 2c. カーソルがコマンド領域外へ出たら未選択に戻る（ADR-0056）。
+  // サブコマンドの上では維持し、キーボードで選んだ場合は
+  // カーソルを文章・画像へ移しても解除しない
+  const centerOf = async (selector) => {
+    const box = await page.locator(selector).first().boundingBox();
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const moveMouseTo = async (selector) => {
+    const p = await centerOf(selector);
+    await page.mouse.move(p.x, p.y);
+    await page.waitForTimeout(150);
+  };
+  await page.locator(
+    '#command-menu .command-category[data-category="search"]').hover();
+  await page.waitForTimeout(150);
+  await page.keyboard.press("ArrowLeft"); // キーボードで「移動」へ
+  await page.waitForTimeout(150);
+  await moveMouseTo("#text-window");
+  const keyboardKept = await game();
+  await page.locator(
+    '#command-menu .command-category[data-category="move"]').hover();
+  await page.waitForTimeout(150);
+  await moveMouseTo("#command-menu .command-subcommand");
+  const onSubcommand = await game();
+  await moveMouseTo("#text-window");
+  const afterLeaveToText = await page.evaluate(() => {
+    const s = window.__gameState();
+    return {
+      selected: s.selected,
+      category: s.commandCategory,
+      active: document.querySelectorAll(
+        "#command-menu .command-category.active").length,
+      subcommands: document.querySelectorAll(
+        "#command-menu .command-subcommand").length,
+    };
+  });
+  await page.locator(
+    '#command-menu .command-category[data-category="search"]').hover();
+  await page.waitForTimeout(150);
+  const hoverSearch = await game();
+  await moveMouseTo("#scene-view");
+  const afterLeaveToScene = await game();
+  check("カーソルがコマンド領域外へ出たら未選択に戻る" +
+      "（サブコマンド上・キーボード選択は維持）",
+    keyboardKept.commandCategory === "move" &&
+    onSubcommand.commandCategory === "move" &&
+    afterLeaveToText.selected === -1 &&
+    afterLeaveToText.category === null &&
+    afterLeaveToText.active === 0 &&
+    afterLeaveToText.subcommands === 0 &&
+    hoverSearch.commandCategory === "search" &&
+    afterLeaveToScene.selected === -1 &&
+    afterLeaveToScene.commandCategory === null,
+    JSON.stringify({
+      keyboardKept: keyboardKept.commandCategory,
+      onSubcommand: onSubcommand.commandCategory,
+      afterLeaveToText,
+      hoverSearch: hoverSearch.commandCategory,
+      afterLeaveToScene: {
+        selected: afterLeaveToScene.selected,
+        category: afterLeaveToScene.commandCategory,
+      },
+    }));
+  // 後続の配置チェック用に「調べる」を開き直す
+  await page.locator(
+    '#command-menu .command-category[data-category="search"]').hover();
+  await page.waitForTimeout(150);
+
   // 3. アイコンUI（ADR-0047／0049）: 種類の丸アイコンが1行に
   // 同じ大きさで並び、展開中の対象は2列で均等幅
   // （対象のポップアニメーションが終わってから配置を測る）
@@ -583,6 +651,11 @@ async function main() {
     secondFurigana.textFull.includes("娘の澪が帰省中"),
     secondFurigana.textFull.slice(0, 80));
   await page.setViewportSize({ width: 900, height: 980 });
+  // 本文クリックでカーソルがコマンド領域外へ出て未選択に戻る
+  // （ADR-0056）ので、既読マークは「調べる」を開き直して測る
+  await page.locator(
+    '#command-menu .command-category[data-category="search"]').hover();
+  await page.waitForTimeout(150);
   const visitedInfo = await page.evaluate(() =>
     [...document.querySelectorAll("#command-menu button")].map((b) => ({
       text: b.textContent, visited: b.classList.contains("visited"),
