@@ -1,5 +1,13 @@
 * { box-sizing: border-box; }
 
+/* ページ全体のスクロールバーが出入りしても表示幅が変わらず、
+ * 中央寄せのゲーム画面が左右にずれてちらつかないよう溝を常時確保する
+ * （2026-12-24 安田指示）。内側のスクロール領域（#panel-body・
+ * 手帳の右ページ）にも同じ指定が入っている */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   margin: 0;
   background: #10151c;

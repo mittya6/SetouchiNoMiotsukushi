@@ -945,6 +945,10 @@ async function main() {
       document.getElementById("gear-button").click();
       await sleep(150);
     }
+    // 手帳モーダルの開閉で背景（ゲーム画面）が左右にずれないか
+    const gameLeft = () =>
+      document.getElementById("game").getBoundingClientRect().left;
+    const gameLeftBefore = gameLeft();
     document.getElementById("notebook-button").click();
     await sleep(300);
     const opening = mode();
@@ -967,6 +971,7 @@ async function main() {
     };
     await sleep(1100);
     const opened = mode();
+    const gameLeftOpen = gameLeft();
     [...document.querySelectorAll(".notebook-tabs button")]
       .find((b) => b.textContent === "地図").click();
     await sleep(200);
@@ -978,6 +983,7 @@ async function main() {
     const stillOpen = overlay();
     await sleep(900);
     return { opening, opened, tabFlip, closing, stillOpen, book,
+      gameLeftBefore, gameLeftOpen, gameLeftAfter: gameLeft(),
       closed: !overlay(), tab: window.__gameState().notebookTab };
   });
   check("手帳フリップ: 表紙が開き、タブでページがめくれ、閉じて消える",
@@ -991,6 +997,39 @@ async function main() {
     flipProbe.book.tabProtrudes &&
     flipProbe.book.tabOrder.join(",") === "証拠品,人物メモ,推理,地図",
     JSON.stringify(flipProbe));
+
+  // scrollbar-gutter: stable（2026-12-24 安田指示）: html に付いていて、
+  // ページのスクロールバーが出入りしても中央寄せのゲーム画面が
+  // 左右にずれないこと。手帳モーダルの開閉でも背景がずれないこと
+  const gutterProbe = await page.evaluate(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const gameLeft = () =>
+      document.getElementById("game").getBoundingClientRect().left;
+    const gutter = getComputedStyle(document.documentElement)
+      .scrollbarGutter;
+    const leftShort = gameLeft();
+    const spacer = document.createElement("div");
+    spacer.style.height = "300vh";
+    document.body.appendChild(spacer);
+    await sleep(100);
+    const leftTall = gameLeft();
+    const scrollable =
+      document.documentElement.scrollHeight > window.innerHeight;
+    spacer.remove();
+    await sleep(100);
+    return { gutter, leftShort, leftTall, leftRestored: gameLeft(),
+      scrollable };
+  });
+  check("scrollbar-gutter: stable でスクロールバー出入り・手帳開閉でも背景がずれない",
+    gutterProbe.gutter === "stable" && gutterProbe.scrollable &&
+    Math.abs(gutterProbe.leftTall - gutterProbe.leftShort) <= 0.5 &&
+    Math.abs(gutterProbe.leftRestored - gutterProbe.leftShort) <= 0.5 &&
+    Math.abs(flipProbe.gameLeftOpen - flipProbe.gameLeftBefore) <= 0.5 &&
+    Math.abs(flipProbe.gameLeftAfter - flipProbe.gameLeftBefore) <= 0.5,
+    JSON.stringify({ gutterProbe,
+      gameLeftBefore: flipProbe.gameLeftBefore,
+      gameLeftOpen: flipProbe.gameLeftOpen,
+      gameLeftAfter: flipProbe.gameLeftAfter }));
 
   check("JSエラーなし", errors.length === 0, errors.join(" | "));
   check("HTTPエラーなし", badResponses.length === 0, badResponses.join(" | "));
