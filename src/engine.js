@@ -1252,12 +1252,14 @@ let notebookPeoplePage = 0;
 
 function notebookTabs(active) {
   const tabs = document.createElement("div");
-  tabs.className = "notebook-tabs";
+  // 本の右小口から出る付箋（インデックスタブ）として表示する（ADR-0052）
+  tabs.className = "notebook-tabs notebook-index-tabs";
   [["evidence", "証拠品"], ["people", "人物メモ"], ["deduction", "推理"],
    ["map", "地図"]]
     .forEach(([key, label]) => {
       const btn = document.createElement("button");
       btn.type = "button";
+      btn.dataset.tab = key;
       btn.textContent = label;
       if (key === active) btn.classList.add("active");
       btn.addEventListener("click", () => openNotebook(key));
@@ -1266,7 +1268,8 @@ function notebookTabs(active) {
   return tabs;
 }
 
-/* 手帳を開く／閉じるときの表紙フリップ（ADR-0051）。
+/* 手帳を開く／閉じるときの表紙フリップ（ADR-0051、ADR-0052で
+ * ゆっくりにし、モーダルの中の本の表紙をめくる形にした）。
  * 表紙（篠原の手帳と書かれた革表紙風の面）を背表紙（左端）を軸に
  * めくって、下のページ（手帳の中身）を見せる。参照は
  * web-motion-lab の HTML-in-Canvas ブックフリップ。
@@ -1277,6 +1280,11 @@ function notebookTabs(active) {
  * どちらも操作は素通し（pointer-events: none）で、開いた直後から
  * タブや閉じるボタンを押せる。prefers-reduced-motion では出さない。 */
 const NOTEBOOK_TAB_ORDER = ["evidence", "people", "deduction", "map"];
+// アニメーション時間（2026-12-24 安田「ちょっとアニメーションが早い」。
+// 開く640→1150ms、閉じる420→800ms、ページめくり360→650ms）
+const NOTEBOOK_COVER_OPEN_MS = 1150;
+const NOTEBOOK_COVER_CLOSE_MS = 800;
+const NOTEBOOK_PAGE_FLIP_MS = 650;
 let notebookFlipAnim = null; // { finish } 実行中のフリップ
 let notebookClosing = false; // 表紙を閉じている途中
 let notebookCoverProgress = 0; // 表紙の開き具合（0=閉、1=開）
@@ -1318,19 +1326,22 @@ function animateNotebookCover(opening) {
     ? notebookCoverProgress : (opening ? 0 : 1);
   cancelNotebookFlip();
   if (reducedMotion() || el.panelOverlay.hidden) return Promise.resolve();
-  const panelRect = el.panel.getBoundingClientRect();
+  // めくるのはモーダル全体ではなく、中に置いた本の表紙（ADR-0052）
+  const bookEl = el.panelBody.querySelector(".notebook-book");
+  const panelRect = (bookEl || el.panel).getBoundingClientRect();
   const overlayRect = el.panelOverlay.getBoundingClientRect();
   const layer = el.notebookFlip;
   layer.innerHTML = "";
   layer.hidden = false;
   layer.dataset.mode = htmlInCanvasSupported() ? "html-in-canvas" : "css-3d";
-  const duration = Math.max(140,
-    (opening ? 640 : 420) * Math.abs(target - startProgress));
+  const duration = Math.max(200,
+    (opening ? NOTEBOOK_COVER_OPEN_MS : NOTEBOOK_COVER_CLOSE_MS) *
+    Math.abs(target - startProgress));
   return new Promise((resolve) => {
     let raf = 0;
     let done = false;
     // 描画が止まっても手帳を塞ぎ続けないための保険
-    const watchdog = setTimeout(() => finish(), duration + 250);
+    const watchdog = setTimeout(() => finish(), duration + 400);
     const finish = () => {
       if (done) return;
       done = true;
@@ -1454,7 +1465,9 @@ function animateNotebookCover(opening) {
 function flipNotebookPage(dir, heightPx) {
   if (!dir || reducedMotion() || el.panelOverlay.hidden) return;
   cancelNotebookFlip();
-  const bodyRect = el.panelBody.getBoundingClientRect();
+  // めくる紙は見開きの右ページの上に置く（ADR-0052）
+  const pageEl = el.panelBody.querySelector(".notebook-body");
+  const bodyRect = (pageEl || el.panelBody).getBoundingClientRect();
   const overlayRect = el.panelOverlay.getBoundingClientRect();
   const layer = el.notebookFlip;
   layer.innerHTML = "";
@@ -1465,9 +1478,8 @@ function flipNotebookPage(dir, heightPx) {
   sheet.style.left = `${bodyRect.left - overlayRect.left}px`;
   sheet.style.top = `${bodyRect.top - overlayRect.top}px`;
   sheet.style.width = `${bodyRect.width}px`;
-  // めくる紙は切替前のページの高さ（高さ遷移で枠が伸び縮みする間も
-  // パネルの外へはみ出さない）
-  sheet.style.height = `${heightPx || bodyRect.height}px`;
+  // めくる紙は右ページと同じ大きさ（本の高さは固定なので跳ねない）
+  sheet.style.height = `${bodyRect.height}px`;
   sheet.style.transformOrigin = dir > 0 ? "left center" : "right center";
   layer.appendChild(sheet);
   let done = false;
@@ -1487,7 +1499,8 @@ function flipNotebookPage(dir, heightPx) {
     { offset: 0.55, opacity: 0.9, filter: "brightness(0.8)" },
     { transform: `perspective(4200px) rotateY(${dir > 0 ? -80 : 80}deg)`,
       opacity: 0, filter: "brightness(0.85)" },
-  ], { duration: 360, easing: "cubic-bezier(.3,.6,.3,1)", fill: "forwards" });
+  ], { duration: NOTEBOOK_PAGE_FLIP_MS,
+       easing: "cubic-bezier(.3,.6,.3,1)", fill: "forwards" });
   notebookFlipAnim = {
     finish: () => { try { anim.cancel(); } catch (err) { /* 終了済み */ } finish(); },
   };
@@ -1539,7 +1552,7 @@ function openNotebook(tab, dirHint) {
     el.panelBody.classList.remove("panel-body-animating");
     el.panelBody.style.height = "";
     notebookAnimTimer = null;
-  }, 340);
+  }, 560);
 }
 
 function renderNotebook(active) {
@@ -1548,10 +1561,36 @@ function renderNotebook(active) {
     renderMenu();
   }
   openPanel("篠原の手帳");
-  el.panelBody.appendChild(notebookTabs(active));
+  // モーダルの中に「手帳という本」を置く（ADR-0052）。革表紙と
+  // 背表紙・小口の厚みを持つ見開きで、左ページは扉、右ページに
+  // 中身、タブは右小口から出る付箋にする
+  el.panel.classList.add("panel-notebook");
+  const book = document.createElement("div");
+  book.className = "notebook-book";
+  const spread = document.createElement("div");
+  spread.className = "notebook-spread";
+  const leftPage = document.createElement("div");
+  leftPage.className = "notebook-left-page";
+  leftPage.setAttribute("aria-hidden", "true");
+  const sectionLabel = { evidence: "証拠品", people: "人物メモ",
+    deduction: "推理", map: "地図" }[active] || "";
+  const sectionNote = {
+    evidence: "集めた品と入手場所。",
+    people: "会った人と、聞いたこと。",
+    deduction: "章の終わりに考えたこと。",
+    map: "島々の位置と、航路。",
+  }[active] || "";
+  leftPage.innerHTML =
+    '<p class="notebook-left-kicker">瀬戸内の島々を巡る記録</p>' +
+    '<p class="notebook-left-title">篠原の手帳</p>' +
+    '<div class="notebook-left-wave"></div>' +
+    `<p class="notebook-left-section">${sectionLabel}</p>` +
+    `<p class="notebook-left-note">${sectionNote}</p>`;
   const body = document.createElement("div");
   body.className = "notebook-body";
-  el.panelBody.appendChild(body);
+  spread.append(leftPage, body);
+  book.append(notebookTabs(active), spread);
+  el.panelBody.appendChild(book);
 
   if (active === "map") {
     renderNotebookMap(body);
@@ -2653,6 +2692,7 @@ function showSystemMessage(text) {
 /* ---- パネル（ログ／設定） ---- */
 function openPanel(title) {
   setGearPanel(false); // 手帳・地図・ログ・設定を開いたらギアパネルは閉じる
+  el.panel.classList.remove("panel-notebook"); // 手帳のときだけ付け直す
   // 表紙を閉じている途中で開き直されたら、フリップを打ち切る
   notebookClosing = false;
   cancelNotebookFlip();
@@ -2666,6 +2706,7 @@ function finishClosePanel() {
   notebookClosing = false;
   cancelNotebookFlip();
   lastNotebookTab = null;
+  el.panel.classList.remove("panel-notebook");
   el.panelOverlay.hidden = true;
   // おまけで曲を聴いていたら、場面の曲に戻す（ADR-0044）
   if (extrasPrevBgm !== null) {

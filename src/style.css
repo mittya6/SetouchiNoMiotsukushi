@@ -1215,14 +1215,298 @@ input[type="range"].volume-range::-moz-range-thumb {
   }
   .map-island-tabs button { padding: 6px 12px; }
 }
+/* モーダルの中に置く「手帳という本」（ADR-0052）。
+ * モーダル自体は透明な舞台で、その中に革表紙・背表紙・小口の
+ * 厚みを持つ見開きの本を置く。左ページは扉、右ページに中身、
+ * タブは右小口から出る付箋（インデックスタブ）にする */
+#panel.panel-notebook {
+  width: min(880px, 100%);
+  height: min(84vh, 700px);
+  max-height: min(92vh, 720px);
+  background: transparent;
+  border: none;
+}
+#panel.panel-notebook #panel-header {
+  border-bottom: none;
+  padding: 0 6px 8px;
+}
+#panel.panel-notebook #panel-title {
+  color: #e8e4d8;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+}
+#panel.panel-notebook #panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  overflow: visible;
+  /* 右は付箋タブがはみ出す分、左と下は本の影の分だけ空ける */
+  padding: 4px 40px 18px 12px;
+}
+.notebook-book {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  box-sizing: border-box;
+  /* 表紙の縁がページの周りに見えるよう、背表紙側を厚く取る */
+  padding: 12px 15px 15px 28px;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0) 9%),
+    linear-gradient(135deg, #26374e, #16222f 55%, #1e2e42);
+  border: 1px solid #8a6f3f;
+  border-radius: 7px 16px 16px 7px;
+  box-shadow:
+    0 26px 54px rgba(0, 0, 0, 0.62),
+    inset 0 0 0 5px rgba(201, 168, 106, 0.12);
+}
+/* 背表紙の丸みと、綴じのステッチ */
+.notebook-book::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 28px;
+  border-radius: 7px 0 0 7px;
+  border-right: 1px solid rgba(201, 168, 106, 0.35);
+  background: linear-gradient(90deg,
+    rgba(0, 0, 0, 0.6), rgba(255, 255, 255, 0.07) 55%,
+    rgba(0, 0, 0, 0.4));
+  pointer-events: none;
+}
+.notebook-book::after {
+  content: "";
+  position: absolute;
+  left: 19px;
+  top: 12px;
+  bottom: 12px;
+  border-left: 2px dashed rgba(216, 196, 147, 0.45);
+  pointer-events: none;
+}
+/* 見開きの紙。中央の綴じ目（のど）の影と、右・下の小口の厚み */
+.notebook-spread {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  border-radius: 3px 10px 10px 3px;
+  background:
+    repeating-linear-gradient(transparent 0 27px,
+      rgba(122, 100, 58, 0.10) 27px 28px),
+    linear-gradient(90deg,
+      #e7dcc0 0, #f3ead3 13%, #eee2c6 23%,
+      #e0d0aa 26%,
+      #f7f0dd 29%, #f0e6cd 100%);
+  box-shadow:
+    3px 3px 0 #e2d6b8,
+    6px 6px 0 #d3c3a0,
+    9px 9px 0 #bfae87,
+    inset 0 0 34px rgba(122, 100, 58, 0.18);
+  color: #2e2a22;
+}
+.notebook-left-page {
+  flex: 0 0 26%;
+  max-width: 216px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 30px 20px;
+  box-shadow: inset -16px 0 20px -16px rgba(90, 70, 30, 0.45);
+}
+.notebook-left-kicker {
+  margin: 0 0 16px;
+  font-size: 11.5px;
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+  color: #7a6a4a;
+}
+.notebook-left-title {
+  margin: 0;
+  font-size: 23px;
+  letter-spacing: 0.2em;
+  text-indent: 0.2em;
+  white-space: nowrap;
+  color: #3a3122;
+}
+.notebook-left-wave {
+  width: 72px;
+  height: 14px;
+  margin: 22px 0;
+  background:
+    radial-gradient(circle at 9px -4px, transparent 11px,
+      rgba(122, 90, 30, 0.65) 11.5px, transparent 12.5px);
+  background-size: 18px 14px;
+  background-repeat: repeat-x;
+}
+.notebook-left-section {
+  margin: 0 0 8px;
+  font-size: 17px;
+  letter-spacing: 0.34em;
+  text-indent: 0.34em;
+  color: #6d4c12;
+}
+.notebook-left-note {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: #7a6a4a;
+}
+/* 右ページ（中身）。ここだけスクロールする */
+.notebook-book .notebook-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  box-sizing: border-box;
+  padding: 24px 26px 20px 30px;
+  line-height: 1.8;
+  box-shadow: inset 16px 0 20px -16px rgba(90, 70, 30, 0.42);
+  scrollbar-width: thin;
+  scrollbar-color: #b7a67e transparent;
+}
+/* 付箋タブ：右小口から縦に並んで出る */
+.notebook-index-tabs {
+  position: absolute;
+  right: -35px;
+  top: 74px;
+  z-index: 3;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 10px;
+  margin: 0;
+}
+.notebook-index-tabs button {
+  writing-mode: vertical-rl;
+  font-size: 13px;
+  letter-spacing: 0.34em;
+  padding: 18px 7px 14px;
+  border-radius: 0 10px 10px 0;
+  border: 1px solid #8a6f3f;
+  border-left: none;
+  background: linear-gradient(90deg, #22344a, #2b3a50);
+  color: #d8c493;
+  box-shadow: 4px 4px 10px rgba(0, 0, 0, 0.38);
+  transition: transform 0.25s ease, background 0.25s ease;
+}
+.notebook-index-tabs button:hover { transform: translateX(3px); }
+.notebook-index-tabs button.active {
+  background: linear-gradient(90deg, #b8934f, #c9a86a);
+  border-color: #8a6f3f;
+  color: #241c0e;
+  transform: translateX(5px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .notebook-index-tabs button { transition: none; }
+}
+/* 紙の上の文字色（暗いパネル前提の色を墨色へ） */
+.notebook-book .evidence-head { color: #6d4c12; }
+.notebook-book .backlog-empty,
+.notebook-book .people-role,
+.notebook-book .map-note,
+.notebook-book .map-legend,
+.notebook-book .map-sub,
+.notebook-book .deduction-reply { color: #5c5546; }
+.notebook-book .notebook-hint {
+  color: #6d4c12;
+  border-left: 3px solid #c9a86a;
+  padding-left: 10px;
+  margin: 0 0 16px;
+}
+.notebook-book .evidence-image,
+.notebook-book .people-image,
+.notebook-book .deduction-image {
+  border-color: #b7a67e;
+  background: #e8dfc8;
+  box-shadow: 2px 3px 8px rgba(90, 70, 30, 0.25);
+}
+.notebook-book .people-image {
+  background: linear-gradient(#efe6cf, #ddd0ac);
+}
+.notebook-book .notebook-pager { color: #5c5546; }
+.notebook-book .notebook-pager button,
+.notebook-book .deduction-choice {
+  background: rgba(255, 252, 240, 0.55);
+  color: #2e2a22;
+  border-color: #b7a67e;
+}
+.notebook-book .deduction-choice:hover {
+  background: #fff6dd;
+  border-color: #8a6f3f;
+  color: #2e2a22;
+}
+/* 地図の島タブは紙の上の小さな札として */
+.notebook-book .map-island-tabs button {
+  background: rgba(255, 252, 240, 0.55);
+  color: #4a4232;
+  border-color: #b7a67e;
+}
+.notebook-book .map-island-tabs button.active {
+  background: #7a5a1e;
+  border-color: #7a5a1e;
+  color: #fff8e6;
+}
+.notebook-book .map-svg {
+  border-color: #8a6f3f;
+  box-shadow: 2px 3px 10px rgba(90, 70, 30, 0.3);
+}
+@media (max-width: 640px) {
+  #panel.panel-notebook { height: min(86dvh, 680px); }
+  #panel.panel-notebook #panel-body { padding: 2px 32px 14px 4px; }
+  .notebook-book { padding: 9px 11px 12px 20px; }
+  .notebook-book::before { width: 20px; }
+  .notebook-book::after { left: 13px; }
+  /* 左ページは背表紙側の細い扉にして、中身の幅を確保する */
+  .notebook-left-page {
+    flex-basis: 52px;
+    padding: 20px 4px;
+  }
+  .notebook-left-kicker,
+  .notebook-left-note,
+  .notebook-left-wave { display: none; }
+  .notebook-left-title {
+    writing-mode: vertical-rl;
+    font-size: 19px;
+    letter-spacing: 0.32em;
+    text-indent: 0;
+  }
+  .notebook-left-section {
+    writing-mode: vertical-rl;
+    margin: 18px 0 0;
+    font-size: 13px;
+    letter-spacing: 0.3em;
+    text-indent: 0;
+  }
+  .notebook-book .notebook-body { padding: 18px 16px 16px 18px; }
+  .notebook-index-tabs { right: -29px; top: 58px; gap: 8px; }
+  .notebook-index-tabs button {
+    font-size: 12px;
+    padding: 14px 5px 11px;
+  }
+  .notebook-book .evidence-entry { gap: 10px; }
+  /* スマホは左ページが細いので、綴じ目の影も左へ寄せる */
+  .notebook-spread {
+    background:
+      repeating-linear-gradient(transparent 0 27px,
+        rgba(122, 100, 58, 0.10) 27px 28px),
+      linear-gradient(90deg,
+        #e7dcc0 0, #f3ead3 9%, #eee2c6 16%,
+        #e0d0aa 18.5%,
+        #f7f0dd 21%, #f0e6cd 100%);
+  }
+}
+
 /* タブ切替・ページ送りの高さ遷移（engine.js が明示heightを付ける間だけ）。
  * 遷移中はスクロールバーを出さず、内容がはみ出しても枠が跳ねないようにする */
 #panel-body.panel-body-animating {
   overflow: hidden;
-  transition: height 0.28s ease;
+  transition: height 0.5s ease;
 }
 .notebook-body-enter {
-  animation: notebook-fade-in 0.28s ease both;
+  animation: notebook-fade-in 0.5s ease both;
 }
 @keyframes notebook-fade-in {
   from { opacity: 0; transform: translateY(4px); }
@@ -1260,7 +1544,7 @@ input[type="range"].volume-range::-moz-range-thumb {
     linear-gradient(90deg, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0) 7%),
     linear-gradient(135deg, #24344a, #16222f 55%, #1d2c3f);
   border: 1px solid #c9a86a;
-  border-radius: 3px 8px 8px 3px;
+  border-radius: 7px 16px 16px 7px;
   box-shadow: inset 0 0 0 6px rgba(201, 168, 106, 0.14);
   overflow: hidden;
 }
@@ -1313,7 +1597,7 @@ input[type="range"].volume-range::-moz-range-thumb {
       rgba(120, 140, 165, 0.28) 27px 28px),
     linear-gradient(100deg, #efe8d4, #e2d9bf 60%, #d5c9a8);
   border: 1px solid rgba(201, 168, 106, 0.55);
-  border-radius: 2px 6px 6px 2px;
+  border-radius: 3px 10px 10px 3px;
   box-shadow: 14px 8px 28px rgba(0, 0, 0, 0.45);
   backface-visibility: hidden;
   will-change: transform, opacity;

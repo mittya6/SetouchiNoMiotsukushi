@@ -946,21 +946,38 @@ async function main() {
       await sleep(150);
     }
     document.getElementById("notebook-button").click();
-    await sleep(160);
+    await sleep(300);
     const opening = mode();
-    await sleep(700);
+    // モーダルの中に本（見開き＋付箋タブ）が置かれているか（ADR-0052）
+    const bookEl = document.querySelector(".notebook-book");
+    const bookRect = bookEl.getBoundingClientRect();
+    const panelRect = document.getElementById("panel")
+      .getBoundingClientRect();
+    const tabRect = document.querySelector(".notebook-index-tabs button")
+      .getBoundingClientRect();
+    const book = {
+      insideModal: bookRect.left > panelRect.left &&
+        bookRect.top > panelRect.top &&
+        bookRect.right < panelRect.right + 1,
+      spread: !!document.querySelector(".notebook-left-page") &&
+        !!document.querySelector(".notebook-spread .notebook-body"),
+      tabProtrudes: tabRect.right > bookRect.right,
+      tabOrder: [...document.querySelectorAll(
+        ".notebook-index-tabs button")].map((b) => b.textContent.trim()),
+    };
+    await sleep(1100);
     const opened = mode();
     [...document.querySelectorAll(".notebook-tabs button")]
       .find((b) => b.textContent === "地図").click();
-    await sleep(120);
+    await sleep(200);
     const tabFlip = mode();
-    await sleep(550);
+    await sleep(700);
     document.getElementById("panel-close").click();
-    await sleep(150);
+    await sleep(250);
     const closing = mode();
     const stillOpen = overlay();
-    await sleep(600);
-    return { opening, opened, tabFlip, closing, stillOpen,
+    await sleep(900);
+    return { opening, opened, tabFlip, closing, stillOpen, book,
       closed: !overlay(), tab: window.__gameState().notebookTab };
   });
   check("手帳フリップ: 表紙が開き、タブでページがめくれ、閉じて消える",
@@ -969,7 +986,10 @@ async function main() {
     flipProbe.opened === null && flipProbe.tabFlip === "page" &&
     (flipProbe.closing === "html-in-canvas" ||
       flipProbe.closing === "css-3d") &&
-    flipProbe.stillOpen && flipProbe.closed,
+    flipProbe.stillOpen && flipProbe.closed &&
+    flipProbe.book.insideModal && flipProbe.book.spread &&
+    flipProbe.book.tabProtrudes &&
+    flipProbe.book.tabOrder.join(",") === "証拠品,人物メモ,推理,地図",
     JSON.stringify(flipProbe));
 
   check("JSエラーなし", errors.length === 0, errors.join(" | "));

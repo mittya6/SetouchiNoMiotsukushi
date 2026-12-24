@@ -648,3 +648,10 @@
 - 注意点（実測）: drawElementImageはpaintイベントの外で描くと「No cached paint record」で例外になりアニメーションが止まる。描画はpaint内だけにし、記録が無いフレームは飛ばす。closePanelをaddEventListenerに直接渡すとクリックイベントがimmediate引数に入って即閉じになるため、矢印関数で包んだ。
 - 検証: verify-playthrough 3 PASS、verify-expression 14 PASS、verify-image-order 11 PASS、verify-save-migration 28 PASS、verify-ui 62 PASS（手帳フリップのチェック追加）、verify-text-paging 32 PASS。実プレイでcanvas経路（html-in-canvas）／フォールバック経路（css-3d、drawElementImageを消して強制）／タブのページめくり／閉じる逆再生／開き途中の逆転／スマホ390px横スクロールなしを確認、JSエラーなし。スクリーンショット verify/91-notebook-flip-canvas-mid.png、91-notebook-flip-fallback-mid.png、94-notebook-pageflip-canvas.png、95-notebook-flip-canvas-closing.png、96-notebook-flip-mobile.png。
 - キャッシュバスター v=20261224e（index.html）。
+
+## 2026-12-24 手帳をモーダルの中の本にし、アニメーションをゆっくりに（ADR-0052）
+- 安田指示: アニメーションがちょっと早い。モーダルウィンドウの中で手帳という本を表示できないか。
+- src/engine.js／src/style.css: モーダルを透明な舞台にし、中に革表紙・背表紙（丸み＋ステッチ）・小口の厚みを持つ見開きの本を置いた。左ページは扉（篠原の手帳＋章立て名）、右ページに中身を墨色で載せて右ページだけスクロール、タブは右小口から出る付箋（選択中は金色で少し外へ）。本の高さは固定でタブ切替でも大きさ不変。表紙フリップは本の表紙だけを背表紙軸にめくり、ページめくりは右ページの上で綴じ目側へめくる。HTML-in-Canvas／CSS 3Dフォールバック両経路で同じ本・同じ軸。スマホは左ページを細い縦書きの扉にして中身の幅を確保、横スクロールなし。
+- 時間: 開く640→1150ms、閉じる420→800ms、ページめくり360→650ms、高さ遷移・フェード0.28→0.5秒。操作素通し・再閉じ即隠し・reduced-motion無効は維持。
+- 検証: verify-uiの手帳フリップ確認を新時間に合わせ、本がモーダル内・見開き・付箋のはみ出しと順序を追加。実プレイでcanvas経路／フォールバック経路の開く途中、開いた状態、タブのページめくり、地図、人物メモ、閉じる途中、スマホ390pxをスクリーンショット確認（verify/97〜106）、JSエラーなし。
+- キャッシュバスター v=20261224f（index.html）。

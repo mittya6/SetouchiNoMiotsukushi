@@ -171,7 +171,7 @@ async function main() {
     panel.includes("神楽島") && panel.includes("蜜柑島") && panel.includes("現在地：潮見島"));
   // 地図は手帳のタブ（証拠品・人物メモ・推理の次）として開く（ADR-0048）
   const notebookTabOrder = await page.evaluate(() =>
-    [...document.querySelectorAll("#panel-body > .notebook-tabs button")]
+    [...document.querySelectorAll(".notebook-index-tabs button")]
       .map((b) => b.textContent.trim()));
   check("手帳タブは証拠品・人物メモ・推理・地図の順",
     notebookTabOrder.join(",") === "証拠品,人物メモ,推理,地図",
