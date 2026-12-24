@@ -221,8 +221,67 @@ async function main() {
   check("操作ガイドが明るい", rgb[0] + rgb[1] + rgb[2] > 0x71 + 0x83 + 0x9a,
     hintColor);
 
+  // 2b. 場面入場時は種類も対象も未選択（ADR-0055）。Enterでは
+  // 何も実行されず、矢印キーで初めて種類・対象が選ばれる
+  await finishMessage();
+  const initialCommand = await page.evaluate(() => {
+    const s = window.__gameState();
+    return {
+      selected: s.selected,
+      category: s.commandCategory,
+      backlogLength: s.backlogLength,
+      active: [...document.querySelectorAll(
+        "#command-menu .command-category.active")]
+        .map((b) => b.dataset.category),
+      expanded: [...document.querySelectorAll(
+        "#command-menu .command-category")]
+        .map((b) => b.getAttribute("aria-expanded")),
+      subcommands: document.querySelectorAll(
+        "#command-menu .command-subcommand").length,
+    };
+  });
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(120);
+  const afterInitialEnter = await game();
+  check("場面入場時は未選択でEnterでも実行されない",
+    initialCommand.selected === -1 &&
+    initialCommand.category === null &&
+    initialCommand.active.length === 0 &&
+    initialCommand.expanded.every((v) => v === "false") &&
+    initialCommand.subcommands === 0 &&
+    afterInitialEnter.selected === -1 &&
+    afterInitialEnter.commandCategory === null &&
+    afterInitialEnter.backlogLength === initialCommand.backlogLength,
+    JSON.stringify({ initialCommand,
+      selected: afterInitialEnter.selected,
+      category: afterInitialEnter.commandCategory }));
+  await page.keyboard.press("ArrowLeft");
+  await page.waitForTimeout(120);
+  const afterInitialLeft = await game();
+  await page.keyboard.press("ArrowRight");
+  await page.waitForTimeout(120);
+  const afterInitialRight = await game();
+  await page.keyboard.press("ArrowRight");
+  await page.waitForTimeout(120);
+  await page.keyboard.press("ArrowDown");
+  await page.waitForTimeout(120);
+  const afterInitialDown = await game();
+  check("未選択から矢印キーで種類と対象を選べる",
+    afterInitialLeft.commandCategory === "notebook" &&
+    afterInitialRight.commandCategory === "move" &&
+    afterInitialDown.commandCategory === "search" &&
+    afterInitialDown.selected === 1,
+    JSON.stringify({
+      left: afterInitialLeft.commandCategory,
+      right: afterInitialRight.commandCategory,
+      down: afterInitialDown.commandCategory,
+      selected: afterInitialDown.selected,
+    }));
+
   // 3. アイコンUI（ADR-0047／0049）: 種類の丸アイコンが1行に
   // 同じ大きさで並び、展開中の対象は2列で均等幅
+  // （対象のポップアニメーションが終わってから配置を測る）
+  await page.waitForTimeout(550);
   const boxes = await page.evaluate(() => {
     const rects = (selector) =>
       [...document.querySelectorAll(selector)].map((b) => {
@@ -286,6 +345,24 @@ async function main() {
     notebookLast.labelText === "移動" && notebookLast.labelInside &&
     notebookLast.gap >= 12,
     JSON.stringify(notebookLast));
+
+  // 3c. サブコマンド展開のポップはゆっくりめ（2026-12-25 安田指示で
+  // 0.22s→0.44s、段階の遅延も2倍）。表示途中から押せる
+  const subcommandPop = await page.evaluate(() =>
+    [...document.querySelectorAll("#command-menu .command-subcommand")]
+      .map((el) => {
+        const cs = getComputedStyle(el);
+        return { duration: cs.animationDuration, delay: cs.animationDelay,
+          name: cs.animationName, pointerEvents: cs.pointerEvents };
+      }));
+  check("サブコマンド表示アニメーションは0.44s・遅延も2倍・途中から押せる",
+    subcommandPop.length === 3 &&
+    subcommandPop.every((s) => s.name === "command-subcommand-pop" &&
+      s.duration === "0.44s" && s.pointerEvents === "auto") &&
+    subcommandPop[0].delay === "0s" &&
+    subcommandPop[1].delay === "0.05s" &&
+    subcommandPop[2].delay === "0.1s",
+    JSON.stringify(subcommandPop));
 
   // 4. フッター常時表示はタイトル・章タイトル・ギアボタンのみ（ADR-0032）
   const footerOnly = await page.evaluate(() => {
@@ -533,6 +610,26 @@ async function main() {
   // 進行: 港→船長→民宿→和子
   check("到着コマンド", await clickCmd("潮見島に到着する"));
   await waitText();
+  const afterSceneChange = await page.evaluate(() => {
+    const s = window.__gameState();
+    return {
+      sceneId: s.sceneId,
+      selected: s.selected,
+      category: s.commandCategory,
+      subcommands: document.querySelectorAll(
+        "#command-menu .command-subcommand").length,
+    };
+  });
+  await page.keyboard.press("ArrowUp");
+  await page.waitForTimeout(120);
+  const afterSceneChangeUp = await game();
+  check("場面が変わると未選択に戻り、↑で末尾の種類を選べる",
+    afterSceneChange.selected === -1 &&
+    afterSceneChange.category === null &&
+    afterSceneChange.subcommands === 0 &&
+    afterSceneChangeUp.commandCategory === "notebook",
+    JSON.stringify({ afterSceneChange,
+      up: afterSceneChangeUp.commandCategory }));
   check("船長コマンド", await clickCmd("岡部船長"));
   await waitText();
   check("民宿へ移動", await clickCmd("民宿「みやけ」へ"));
@@ -698,6 +795,17 @@ async function main() {
     path: path.join(ROOT, "verify/56-opening-mobile.png") });
   await mobile.click("#start-button");
   await mobile.waitForTimeout(1500);
+  // 初期は未選択なので、本文を読み終えて「調べる」を開いてから測る
+  for (let i = 0; i < 30; i += 1) {
+    const enabled = await mobile.evaluate(() =>
+      window.__gameState().commandsEnabled);
+    if (enabled) break;
+    await mobile.click("#text-window");
+    await mobile.waitForTimeout(120);
+  }
+  await mobile.click(
+    '#command-menu .command-category[data-category="search"]');
+  await mobile.waitForTimeout(650);
   const mobileInfo = await mobile.evaluate(() => {
     const cats = [...document.querySelectorAll(
       "#command-menu .command-category")]
@@ -863,6 +971,18 @@ async function main() {
     await laptop.waitForTimeout(600);
     await laptop.click("#start-button");
     await laptop.waitForTimeout(900);
+    // 初期は未選択なので、本文を読み終えて「調べる」を開いてから
+    // 対象を複製して最悪ケースを測る
+    for (let i = 0; i < 30; i += 1) {
+      const enabled = await laptop.evaluate(() =>
+        window.__gameState().commandsEnabled);
+      if (enabled) break;
+      await laptop.click("#text-window");
+      await laptop.waitForTimeout(120);
+    }
+    await laptop.click(
+      '#command-menu .command-category[data-category="search"]');
+    await laptop.waitForTimeout(150);
     const fit = await laptop.evaluate(() => {
       const categories = document.querySelector(".command-categories");
       while (categories.children.length < 6) {
@@ -984,24 +1104,58 @@ async function main() {
     await sleep(1100);
     const opened = mode();
     const gameLeftOpen = gameLeft();
+    // ページめくりの途中状態（軸・紙の位置と幅）を測る。
+    // 進む・戻るどちらも軸は綴じ目（右ページの左端）で、
+    // 紙は右ページの左端から右へ広がる（2026-12-25 安田指示:
+    // 戻りは左ページの上でめくらず、進むめくりの逆再生にする）
+    const sheetState = () => {
+      const layer = document.getElementById("notebook-flip");
+      const sheet = layer.querySelector(".notebook-page-sheet");
+      const body = document.querySelector(".notebook-body");
+      if (!sheet || !body) return null;
+      const sr = sheet.getBoundingClientRect();
+      const br = body.getBoundingClientRect();
+      return {
+        direction: layer.dataset.direction || null,
+        originX: parseFloat(getComputedStyle(sheet).transformOrigin),
+        sheetLeft: sr.left, bodyLeft: br.left,
+        sheetWidth: sr.width, bodyWidth: br.width,
+      };
+    };
     [...document.querySelectorAll(".notebook-tabs button")]
       .find((b) => b.textContent === "地図").click();
     await sleep(200);
     const tabFlip = mode();
+    const forwardSheet = sheetState();
     await sleep(700);
+    [...document.querySelectorAll(".notebook-tabs button")]
+      .find((b) => b.textContent === "証拠品").click();
+    await sleep(200);
+    const tabFlipBack = mode();
+    const backSheet = sheetState();
+    await sleep(700);
+    const backDone = mode();
     document.getElementById("panel-close").click();
     await sleep(250);
     const closing = mode();
     const stillOpen = overlay();
     await sleep(900);
-    return { opening, opened, tabFlip, closing, stillOpen, book,
+    return { opening, opened, tabFlip, tabFlipBack, backDone,
+      forwardSheet, backSheet, closing, stillOpen, book,
       gameLeftBefore, gameLeftOpen, gameLeftAfter: gameLeft(),
       closed: !overlay(), tab: window.__gameState().notebookTab };
   });
-  check("手帳フリップ: 表紙が開き、タブでページがめくれ、閉じて消える",
+  const sheetOk = (s, dir) => !!s && s.direction === dir &&
+    Math.abs(s.originX) <= 1 &&
+    Math.abs(s.sheetLeft - s.bodyLeft) <= 2 &&
+    s.sheetWidth < s.bodyWidth * 0.95;
+  check("手帳フリップ: 表紙が開き、タブでページがめくれ（戻りは逆再生）、閉じて消える",
     (flipProbe.opening === "html-in-canvas" ||
       flipProbe.opening === "css-3d") &&
     flipProbe.opened === null && flipProbe.tabFlip === "page" &&
+    flipProbe.tabFlipBack === "page" && flipProbe.backDone === null &&
+    sheetOk(flipProbe.forwardSheet, "forward") &&
+    sheetOk(flipProbe.backSheet, "back") &&
     (flipProbe.closing === "html-in-canvas" ||
       flipProbe.closing === "css-3d") &&
     flipProbe.stillOpen && flipProbe.closed &&

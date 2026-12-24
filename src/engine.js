@@ -86,7 +86,7 @@ const state = {
   sceneId: null,
   flags: new Set(),
   items: [],
-  selected: 0,
+  selected: -1, // 未選択は -1（場面入場時は種類も対象も選ばない、ADR-0055）
   visibleCommands: [],
   commandCategory: null, // アイコンUIで展開中のカテゴリID（ADR-0047）
   commandCategorySceneId: null,
@@ -1479,7 +1479,11 @@ function animateNotebookCover(opening) {
 
 /* タブ切替・人物メモのページ送りのページめくり。
  * 新しい内容の上に罫線入りの紙を1枚置き、進む方向へめくって消す。
- * dir > 0 は次へ（左へめくる）、dir < 0 は前へ（右へめくる）。 */
+ * dir > 0 は次へ（右ページを綴じ目＝左端を軸に左へめくる）。
+ * dir < 0 は前へ。ただし左ページ（扉）の上で右へめくるのではなく、
+ * 進むときのめくりを逆再生する形にする（2026-12-25 安田指示）:
+ * 綴じ目側に畳まれた紙が右ページへ戻ってきて、着地したら消えて
+ * 下の新しい内容が見える。軸はどちらも綴じ目（左端）。 */
 function flipNotebookPage(dir, heightPx) {
   if (!dir || reducedMotion() || el.panelOverlay.hidden) return;
   cancelNotebookFlip();
@@ -1491,6 +1495,7 @@ function flipNotebookPage(dir, heightPx) {
   layer.innerHTML = "";
   layer.hidden = false;
   layer.dataset.mode = "page";
+  layer.dataset.direction = dir > 0 ? "forward" : "back";
   const sheet = document.createElement("div");
   sheet.className = "notebook-page-sheet";
   sheet.style.left = `${bodyRect.left - overlayRect.left}px`;
@@ -1498,7 +1503,8 @@ function flipNotebookPage(dir, heightPx) {
   sheet.style.width = `${bodyRect.width}px`;
   // めくる紙は右ページと同じ大きさ（本の高さは固定なので跳ねない）
   sheet.style.height = `${bodyRect.height}px`;
-  sheet.style.transformOrigin = dir > 0 ? "left center" : "right center";
+  // 軸は進む・戻るどちらも綴じ目（右ページの左端）
+  sheet.style.transformOrigin = "left center";
   layer.appendChild(sheet);
   let done = false;
   const finish = () => {
@@ -1507,18 +1513,35 @@ function flipNotebookPage(dir, heightPx) {
     layer.hidden = true;
     layer.innerHTML = "";
     delete layer.dataset.mode;
+    delete layer.dataset.direction;
     if (notebookFlipAnim && notebookFlipAnim.finish === finish) {
       notebookFlipAnim = null;
     }
   };
-  const anim = sheet.animate([
+  // 進む: 紙が右ページを覆った状態から綴じ目へめくれて消える。
+  // 戻る: その逆再生。綴じ目側に畳まれた紙（rotateY(-80deg)）が
+  // 右ページへ戻ってきて平らになり、最後に消えて内容が見える。
+  // イージングも進むときの cubic-bezier を反転させたものを使う
+  const keyframes = dir > 0 ? [
     { transform: "perspective(4200px) rotateY(0deg)",
       opacity: 0.96, filter: "brightness(1)" },
     { offset: 0.55, opacity: 0.9, filter: "brightness(0.8)" },
-    { transform: `perspective(4200px) rotateY(${dir > 0 ? -80 : 80}deg)`,
+    { transform: "perspective(4200px) rotateY(-80deg)",
       opacity: 0, filter: "brightness(0.85)" },
-  ], { duration: NOTEBOOK_PAGE_FLIP_MS,
-       easing: "cubic-bezier(.3,.6,.3,1)", fill: "forwards" });
+  ] : [
+    { transform: "perspective(4200px) rotateY(-80deg)",
+      opacity: 0, filter: "brightness(0.85)" },
+    { offset: 0.45, opacity: 0.9, filter: "brightness(0.8)" },
+    { offset: 0.85, transform: "perspective(4200px) rotateY(0deg)",
+      opacity: 0.96, filter: "brightness(1)" },
+    { transform: "perspective(4200px) rotateY(0deg)",
+      opacity: 0, filter: "brightness(1)" },
+  ];
+  const anim = sheet.animate(keyframes,
+    { duration: NOTEBOOK_PAGE_FLIP_MS,
+      easing: dir > 0 ? "cubic-bezier(.3,.6,.3,1)"
+        : "cubic-bezier(.7,0,.7,.4)",
+      fill: "forwards" });
   notebookFlipAnim = {
     finish: () => { try { anim.cancel(); } catch (err) { /* 終了済み */ } finish(); },
   };
@@ -2080,7 +2103,7 @@ function renderMenu() {
   // 手帳は必ず表示し、一番最後のコマンドにする（2026-12-24 安田指示。
   // 章終了シーンでも出す。hideItemsCommand は使わなくなった）
   state.visibleCommands.push(itemsCommand());
-  if (state.selected >= state.visibleCommands.length) state.selected = 0;
+  if (state.selected >= state.visibleCommands.length) state.selected = -1;
   updateFreshCommands(state.sceneId, state.visibleCommands);
 
   el.menu.innerHTML = "";
@@ -2091,22 +2114,20 @@ function renderMenu() {
   const groups = groupCommands(state.visibleCommands);
   state.commandGroups = groups;
   const enteredScene = state.commandCategorySceneId !== state.sceneId;
+  const previousCategory = state.commandCategory;
   let active = enteredScene ? null : groups
-    .find((g) => g.def.id === state.commandCategory);
-  if (!active && state.initialCommandCategory) {
+    .find((g) => g.def.id === previousCategory);
+  const initialCategory = state.initialCommandCategory;
+  if (!active && initialCategory) {
     // 旧セーブの推理／みせる途中から戻ったときは、その種類を展開する
-    active = groups.find((g) => g.def.id === state.initialCommandCategory);
+    active = groups.find((g) => g.def.id === initialCategory);
   }
   state.initialCommandCategory = null;
-  if (!active) {
-    if (enteredScene && state.visibleCommands[state.selected]) {
-      // シーンに入った直後は、従来の先頭コマンドの種類を展開しておく。
-      // Enterで実行される対象も従来どおり先頭コマンドのままになる。
-      const selectedCategory =
-        commandCategoryId(state.visibleCommands[state.selected]);
-      active = groups.find((g) => g.def.id === selectedCategory);
-    }
-    if (!active) active = groups[0];
+  if (!active && !enteredScene && (previousCategory || initialCategory)) {
+    // 同じ場面で展開していた種類が消えた場合だけ、先頭の種類へ移す。
+    // 場面に入った直後と、未選択のまま再描画した場合は展開しない
+    // （2026-12-25 安田指示「初期は何も選択されていない状態」、ADR-0055）。
+    active = groups[0];
   }
   state.commandCategory = active ? active.def.id : null;
   state.commandCategorySceneId = state.sceneId;
@@ -2114,6 +2135,7 @@ function renderMenu() {
       !active.entries.some(({ index }) => index === state.selected)) {
     state.selected = active.entries[0].index;
   }
+  if (!active) state.selected = -1;
 
   const categoryRow = document.createElement("div");
   categoryRow.className = "command-categories";
@@ -2209,7 +2231,7 @@ function enterScene(sceneId, opts) {
   // （ロード時は loadGame がセーブの戻し先を後から入れ直す）
   state.sceneImageRestore = null;
   state.sceneId = sceneId;
-  state.selected = 0;
+  state.selected = -1; // 場面入場時は未選択（ADR-0055）
   state.commandCategory = null;
   state.commandCategorySceneId = null;
   state.commandGroups = [];
@@ -3469,24 +3491,39 @@ document.addEventListener("keydown", (ev) => {
     const delta = ev.key === "ArrowDown" || ev.key === "ArrowRight" ? 1 : -1;
     const groups = state.commandGroups || [];
     if (groups.length && (ev.key === "ArrowLeft" || ev.key === "ArrowRight")) {
-      // ←→はコマンドの種類（アイコン）を切り替える
-      const at = Math.max(0, groups
-        .findIndex((g) => g.def.id === state.commandCategory));
-      const next = groups[(at + delta + groups.length) % groups.length];
+      // ←→はコマンドの種類（アイコン）を切り替える。未選択から
+      // →なら先頭、←なら末尾の種類を展開する（ADR-0055）
+      const at = groups
+        .findIndex((g) => g.def.id === state.commandCategory);
+      const next = at < 0
+        ? (delta > 0 ? groups[0] : groups[groups.length - 1])
+        : groups[(at + delta + groups.length) % groups.length];
       state.selected = next.entries[0].index;
       activateCommandCategory(next.def.id);
     } else if (groups.length) {
-      // ↑↓は展開中の種類の中で対象を切り替える
-      const group = groups.find((g) => g.def.id === state.commandCategory) ||
-        groups[0];
-      const at = Math.max(0, group.entries
-        .findIndex(({ index }) => index === state.selected));
-      state.selected = group.entries[
-        (at + delta + group.entries.length) % group.entries.length].index;
-      renderMenuSelection();
+      // ↑↓は展開中の種類の中で対象を切り替える。未選択から
+      // ↓なら先頭の種類の先頭対象、↑なら末尾の種類の末尾対象を
+      // 展開して選ぶ（ADR-0055）
+      const group = groups.find((g) => g.def.id === state.commandCategory);
+      if (!group) {
+        const first = delta > 0;
+        const next = first ? groups[0] : groups[groups.length - 1];
+        state.selected = first
+          ? next.entries[0].index
+          : next.entries[next.entries.length - 1].index;
+        activateCommandCategory(next.def.id);
+      } else {
+        const at = Math.max(0, group.entries
+          .findIndex(({ index }) => index === state.selected));
+        state.selected = group.entries[
+          (at + delta + group.entries.length) % group.entries.length].index;
+        renderMenuSelection();
+      }
     } else {
       const n = Math.max(state.visibleCommands.length, 1);
-      state.selected = (state.selected + delta + n) % n;
+      state.selected = state.selected < 0
+        ? (delta > 0 ? 0 : n - 1)
+        : (state.selected + delta + n) % n;
       renderMenuSelection();
     }
   } else if (ev.key === "Enter" || ev.key === " ") {

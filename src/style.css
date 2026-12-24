@@ -492,21 +492,25 @@ body {
   padding: 0 2px 2px;
 }
 
-/* 対象が1〜2件でも下段の高さをそろえ、種類を切り替えるたびに
- * フッターの位置が跳ねないようにする（3件以上は必要なだけ伸びる） */
+/* 未選択・対象が1〜2件でも下段の高さをそろえ、種類を展開・
+ * 切り替えるたびにフッターの位置が跳ねないようにする
+ * （対象2行分＋下余白。3件以上は必要なだけ伸びる、ADR-0055） */
 .command-subcommands {
-  min-height: 97px;
+  min-height: 99px;
   align-content: start;
 }
 
+/* 展開時のポップはゆっくりめに（2026-12-25 安田指示で
+ * 0.22s→0.44s、段階の遅延も2倍）。アニメーション中も
+ * ポインター操作は素通しで、表示途中から押せる */
 #command-menu .command-subcommand {
-  animation: command-subcommand-pop 0.22s ease both;
+  animation: command-subcommand-pop 0.44s ease both;
 }
 
-#command-menu .command-subcommand:nth-child(2) { animation-delay: 0.025s; }
-#command-menu .command-subcommand:nth-child(3) { animation-delay: 0.05s; }
-#command-menu .command-subcommand:nth-child(4) { animation-delay: 0.075s; }
-#command-menu .command-subcommand:nth-child(n+5) { animation-delay: 0.1s; }
+#command-menu .command-subcommand:nth-child(2) { animation-delay: 0.05s; }
+#command-menu .command-subcommand:nth-child(3) { animation-delay: 0.1s; }
+#command-menu .command-subcommand:nth-child(4) { animation-delay: 0.15s; }
+#command-menu .command-subcommand:nth-child(n+5) { animation-delay: 0.2s; }
 
 @keyframes command-subcommand-pop {
   from { opacity: 0; transform: translateY(-5px) scale(0.985); }
@@ -1109,7 +1113,7 @@ input[type="range"].volume-range::-moz-range-thumb {
     font-size: calc(8.5px * var(--text-scale, 1));
   }
   .command-subcommands { gap: 9px; margin-top: 11px; padding: 0 1px 2px; }
-  .command-subcommands { min-height: 91px; }
+  .command-subcommands { min-height: 93px; }
   #command-menu .command-subcommand {
     min-height: 41px;
     font-size: calc(14px * var(--text-scale, 1));
