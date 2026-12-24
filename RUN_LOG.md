@@ -694,3 +694,9 @@
 - src/engine.js: flipNotebookPage の軸を進む・戻るどちらも綴じ目（右ページの左端）に統一。戻る方向（タブを前に戻す、人物メモの前ページ）は、綴じ目側に畳まれた紙（rotateY(-80deg)）が右ページへ戻ってきて平らになり、最後に消えて下の内容が見える逆再生形にした。イージングも進むときの cubic-bezier(.3,.6,.3,1) を反転した cubic-bezier(.7,0,.7,.4)。時間は650msのまま。ページめくりの紙は表紙と違い HTML-in-Canvas／CSS 3D フォールバックどちらの経路でも同じ CSS 3D の紙なので、両経路で同じ動きになる。フリップ層に data-direction（forward／back）を付けた。
 - 検証: verify-ui の手帳フリップ確認に、進む・戻る両方向で軸が綴じ目（transform-origin x=0）・紙の左端が右ページの左端と一致・途中では紙幅が右ページより狭いことを追加（68 PASS）。verify-playthrough 5 PASS。実プレイで HTML-in-Canvas 経路とフォールバック経路（drawElementImage を消して強制）の両方で、進む途中・戻る途中の紙の位置と幅を実測しスクリーンショット確認（verify/114-notebook-pageflip-forward.png、115-notebook-pageflip-back-reverse.png、116-notebook-pageflip-back-fallback.png）、JSエラーなし。
 - キャッシュバスター v=20261225c（index.html）。
+
+## 2026-12-25 サブコマンド表示アニメーションをゆっくりに
+- 安田指示: 移動・調べるなどコマンドにフォーカスを当てたときのサブコマンド表示アニメーションは、もう少しゆっくりでよい。今の倍ぐらいの長さ。
+- src/style.css: 展開時のポップ（command-subcommand-pop）を0.22s→0.44sにし、段階の遅延も2倍（0.025/0.05/0.075/0.1s→0.05/0.1/0.15/0.2s）にした。アニメーションは不透明度と位置だけの変化でポインター操作は素通しのため、表示途中からサブコマンドを押せる。prefers-reduced-motionでは従来どおり無効。
+- 検証: verify-uiに「サブコマンド表示アニメーションは0.44s・遅延も2倍・途中から押せる」を追加（68 PASS）。verify-playthrough 5 PASS。実プレイでホバー展開直後のcomputed style（duration 0.44s、delay 0/0.05/0.1s、pointer-events auto）と表示途中のクリック成功、JSエラーなしを確認。スクリーンショット verify/113-subcommand-pop-slow-mid.png、114-subcommand-pop-slow-after.png。
+- キャッシュバスター v=20261225c（index.html）。
