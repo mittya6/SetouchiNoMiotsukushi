@@ -1197,6 +1197,23 @@ async function main() {
       gameLeftOpen: flipProbe.gameLeftOpen,
       gameLeftAfter: flipProbe.gameLeftAfter }));
 
+  // 本文枠・種類ボタンのツールチップなし（2026-12-25 安田指示）:
+  // 読んでいる最中に「クリックで次へ」が出てストレスになるため。
+  // 種類名は円の中に見えているので title は重複。ギア・音楽の
+  // アイコンだけのボタンは説明として残す
+  const titleProbe = await page.evaluate(() => ({
+    text: document.getElementById("text-window").getAttribute("title"),
+    categories: [...document.querySelectorAll(".command-category")]
+      .map((b) => b.getAttribute("title")),
+    gear: document.getElementById("gear-button").getAttribute("title"),
+  }));
+  check("本文枠・種類ボタンにツールチップ（title）がない",
+    titleProbe.text === null &&
+    titleProbe.categories.length > 0 &&
+    titleProbe.categories.every((t) => t === null) &&
+    titleProbe.gear === "メニュー",
+    JSON.stringify(titleProbe));
+
   check("JSエラーなし", errors.length === 0, errors.join(" | "));
   check("HTTPエラーなし", badResponses.length === 0, badResponses.join(" | "));
 

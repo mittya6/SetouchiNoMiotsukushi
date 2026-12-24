@@ -641,7 +641,6 @@ function updatePageIndicator() {
   // 続きがあり、現在ページが全文表示済みのときだけ▼を出す
   const show = hasNextPage() && !typewriter.timer && !pendingDisplay;
   el.pageIndicator.hidden = !show;
-  el.text.title = show ? "クリックで次の文章へ" : "クリックで次へ";
   updateCommandAvailability();
 }
 
@@ -1722,7 +1721,6 @@ function renderNotebook(active) {
         const role = document.createElement("p");
         role.className = "people-role";
         role.textContent = def.role || "";
-        role.title = def.role || "";
         text.append(head, role);
         notes.forEach((n) => {
           const p = document.createElement("p");
@@ -2146,7 +2144,6 @@ function renderMenu() {
     btn.type = "button";
     btn.className = "command-category";
     btn.dataset.category = group.def.id;
-    btn.title = group.def.label;
     btn.setAttribute("aria-controls", "command-subcommands");
     btn.setAttribute("aria-expanded",
       group.def.id === state.commandCategory ? "true" : "false");

@@ -700,3 +700,10 @@
 - src/style.css: 展開時のポップ（command-subcommand-pop）を0.22s→0.44sにし、段階の遅延も2倍（0.025/0.05/0.075/0.1s→0.05/0.1/0.15/0.2s）にした。アニメーションは不透明度と位置だけの変化でポインター操作は素通しのため、表示途中からサブコマンドを押せる。prefers-reduced-motionでは従来どおり無効。
 - 検証: verify-uiに「サブコマンド表示アニメーションは0.44s・遅延も2倍・途中から押せる」を追加（68 PASS）。verify-playthrough 5 PASS。実プレイでホバー展開直後のcomputed style（duration 0.44s、delay 0/0.05/0.1s、pointer-events auto）と表示途中のクリック成功、JSエラーなしを確認。スクリーンショット verify/113-subcommand-pop-slow-mid.png、114-subcommand-pop-slow-after.png。
 - キャッシュバスター v=20261225c（index.html）。
+
+## 2026-12-25 本文枠の「クリックで次へ」ツールチップを削除
+- 安田指示: 文章表示コンポーネントにカーソルを当てると「クリックで次へ」と表示されるのは不要。文章を読んでいるときに出てきてストレスになる（スクリーンショット添付）。
+- index.html: #text-window の title="クリックで次へ" を削除。src/engine.js: updatePageIndicator で el.text.title を「クリックで次の文章へ／クリックで次へ」に切り替えていた行を削除。クリックで次へ進む動作と▼表示はそのまま。
+- 同じような重複ツールチップも削除: 種類ボタン（btn.title = 種類名。円の中に単語が見えている）と、人物メモの肩書き（role.title。見えている文の複製）。ギア「メニュー」と音楽「音楽のオン・オフ」はアイコンだけのボタンなので説明として残した。
+- 検証: verify-uiに「本文枠・種類ボタンにツールチップ（title）がない」を追加（69 PASS）。verify-playthrough 5 PASS、verify-text-paging 32 PASS。
+- キャッシュバスター v=20261225d（index.html）。
