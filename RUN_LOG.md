@@ -631,3 +631,13 @@
 - 検証スクリプト: verify-uiの配置チェックを「丸アイコン同寸・種類名が円の内側・手帳が一番最後」に更新し、スマホ確認も展開中の浮き上がり分を許容して円形を確認する形にした。
 - 検証: verify-playthrough 3 PASS、verify-expression 14 PASS、verify-image-order 11 PASS、verify-save-migration 28 PASS、verify-ui 60 PASS、verify-text-paging 32 PASS。実プレイでデスクトップのホバー展開、スマホ390pxのタップ展開と横スクロールなし、←→／↓キーを確認。スマホで6種類（突きつける含む）を並べた想定でも各56pxの円内に単語が収まることを確認。スクリーンショット verify/85-circle-menu-desktop.png、86-circle-menu-mobile.png、87-circle-menu-mobile-six.png。
 - キャッシュバスター v=20261224c（index.html）。
+
+## 2026-12-24 コマンド階層を2階層まで（ADR-0050）
+- 安田指摘: 「見せる：和子」というサブコマンドのあとにさらに証拠品のサブコマンドが出る。3階層にせず2階層までにしてほしい（スクリーンショット添付）。
+- 監査: 3階層は見せる／突きつける（アイコン→人物→証拠品）と推理（アイコン→問い→選択肢）の2系統。どちらも2階層に畳んだ。
+- src/engine.js: シナリオ定義（label・show・ask）は変えず、表示側で展開する。見せる／突きつけるは持っている証拠品ごとに「和子に半券」のように人物×証拠品を入手順で直接並べ、反応がなければ台詞を出してその種類を展開したまま別の証拠品を試せる。推理は問いをサブコマンド欄の見出しにして選択肢を直接並べ、誤答後は推理を展開したまま再挑戦できる。「やめる」「もう少し調べる」は廃止し、別のアイコンへ移れば離れられる。藤堂に潮見表を見せた反応から入る推理は state.asking に残して推理アイコンの下に選択肢を出し、別のコマンドを選んだら問いを閉じる。既読✓は人物×証拠品ごと、「新」印は相手・問いが新しいときは代表1つ、証拠品だけ増えたときはその組み合わせに付ける。手帳は常時・一番最後のまま。
+- セーブ互換: 形式は不変。旧セーブの推理途中／みせる途中は該当アイコンを展開した通常メニューで再開し、旧形式で既読の「みせる：和子」等はその人物の組み合わせ全部の既読として読む。みせる途中は今後保存しない（showing は null）。
+- src/style.css: 推理の問い見出し（.command-question）を追加し、一覧表示（command-flat）のCSSを削除。READMEの操作説明に2階層を明記。
+- 検証スクリプト: verify-playthrough のルートを直接サブコマンド（「和子にフェリー」等・推理は選択肢直接）に更新、verify-ui に「見せるは人物×証拠品の2階層・手帳が最後」を追加（61 PASS）、verify-save-migration のみせる途中チェックを2階層再開に更新。
+- 検証: verify-playthrough 3 PASS（推理6問すべて解決）、verify-expression 14 PASS、verify-image-order 11 PASS、verify-save-migration 28 PASS、verify-ui 61 PASS、verify-text-paging 32 PASS。実プレイ確認11項目PASS（見せる展開・反応なし後の展開維持と既読✓・推理の問い見出し・誤答リトライ・↑↓とEnter・スマホ横スクロールなし）。証拠品9件の突きつけをスマホ390pxで確認し横スクロールなし。スクリーンショット verify/88-two-level-show-desktop.png、89-two-level-deduce-desktop.png、90-two-level-confront-mobile.png。
+- キャッシュバスター v=20261224d（index.html）。

@@ -641,9 +641,29 @@ async function main() {
   await page.selectOption("#settings-text-speed", "0");
   await page.click("#panel-close");
   check("居間へ戻る", await clickCmd("居間へ戻る"));
-  check("半券を見せる",
-    await clickCmd("みせる：和子") && await clickCmd("半券") &&
-    await clickCmd("すいり：澪は本当に") && await clickCmd("出ていない"));
+  // 2階層まで（ADR-0050）: 見せるを展開すると人物×証拠品が直接並び、
+  // 人物だけのサブコマンドや証拠品一覧の3階層目はない
+  const twoLevel = await page.evaluate(() => {
+    document.querySelector(
+      '#command-menu .command-category[data-category="show"]')?.click();
+    const subs = [...document.querySelectorAll(
+      "#command-menu .command-subcommand")]
+      .map((b) => b.textContent.trim());
+    return {
+      subs,
+      flat: !!document.querySelector("#command-menu .command-flat"),
+      cats: [...document.querySelectorAll("#command-menu .command-category")]
+        .map((b) => b.dataset.category),
+    };
+  });
+  check("見せるは人物×証拠品の2階層・手帳が最後",
+    twoLevel.subs.some((t) => t.includes("和子にフェリー")) &&
+    !twoLevel.subs.some((t) => t === "和子" || t.includes("やめる")) &&
+    !twoLevel.flat &&
+    twoLevel.cats[twoLevel.cats.length - 1] === "notebook",
+    JSON.stringify(twoLevel));
+  check("半券を見せる→推理の選択肢を直接選ぶ",
+    await clickCmd("和子にフェリー") && await clickCmd("出ていない"));
   await page.waitForTimeout(400);
   s = await game();
   check("章終了シーン到達", s.sceneId === "chapter1_end", s.sceneId);

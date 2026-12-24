@@ -103,8 +103,11 @@ const state = {
   seenCommands: {},     // sceneId -> Set(一度メニューに出したコマンドlabel)（ADR-0043）
   freshCommands: {},    // sceneId -> Set(後から現れた未選択のコマンドlabel)＝「新」印
   notebookUnread: false, // 手帳に新しい記録があり、まだ開いていない（ADR-0043）
-  asking: null,         // 推理の問いに答えている最中 { id, sceneId, label, outcome }（ADR-0044）
-  showing: null,        // 「みせる」で証拠品を選んでいる最中 { sceneId, label }（ADR-0045）
+  // 反応から入った推理の問い（ADR-0044）。通常の「すいり」コマンドは
+  // 選択肢をサブコマンドに直接並べるので、ここには入らない（ADR-0050）。
+  // 旧セーブの asking もここへ復元し、推理アイコンの下に選択肢を出す
+  asking: null,         // { id, sceneId, label, outcome }
+  initialCommandCategory: null, // ロード直後に展開しておく種類（旧セーブ移行用）
   firstAnswers: {},     // 推理ID -> 最初の答えが正解だったか（ADR-0044）
   mood: null,                 // 現在の時間帯・天気（背景演出）
   ambience: null,             // 現在の環境音ID
@@ -950,12 +953,20 @@ function commandVisible(cmd) {
 
 function isVisited(cmd) {
   const set = state.visited[state.sceneId];
-  return !!(set && set.has(cmd.label));
+  // baseLabel は旧形式（「みせる：和子」等）で既読だったセーブとの互換用。
+  // 新形式では人物×証拠品ごとの label だけを記録する（ADR-0050）
+  return !!(set && (set.has(cmd.label) ||
+    (cmd.baseLabel && set.has(cmd.baseLabel))));
 }
 
 function markVisited(cmd) {
   if (!state.visited[state.sceneId]) state.visited[state.sceneId] = new Set();
   state.visited[state.sceneId].add(cmd.label);
+  const fresh = state.freshCommands[state.sceneId];
+  if (fresh) {
+    fresh.delete(cmd.label);
+    if (cmd.baseLabel) fresh.delete(cmd.baseLabel);
+  }
 }
 
 /* 初回実行時だけの1枚画（ADR-0036）:
@@ -1030,18 +1041,35 @@ function updateFreshCommands(sceneId, commands) {
   const seen = state.seenCommands[sceneId];
   if (!state.freshCommands[sceneId]) state.freshCommands[sceneId] = new Set();
   const fresh = state.freshCommands[sceneId];
-  commands.forEach((cmd) => {
-    if (cmd.system) return;
-    if (seen && !seen.has(cmd.label)) fresh.add(cmd.label);
-  });
+  if (seen) {
+    commands.forEach((cmd) => {
+      if (cmd.baseLabel) {
+        // 展開したサブコマンド（人物×証拠品／推理の選択肢、ADR-0050）。
+        // 相手・問い自体が新しく現れたときは baseLabel に1つだけ印を付け、
+        // 全ての証拠品に「新」が並ばないようにする。相手が既知で
+        // 証拠品だけ増えたときは、その組み合わせに印を付ける
+        if (!seen.has(cmd.baseLabel)) fresh.add(cmd.baseLabel);
+        else if (!cmd.system && !seen.has(cmd.label)) fresh.add(cmd.label);
+      } else if (!cmd.system && !seen.has(cmd.label)) {
+        fresh.add(cmd.label);
+      }
+    });
+  }
   const next = seen || new Set();
-  commands.forEach((cmd) => { if (!cmd.system) next.add(cmd.label); });
+  commands.forEach((cmd) => {
+    if (cmd.baseLabel) next.add(cmd.baseLabel);
+    if (!cmd.system) next.add(cmd.label);
+  });
   state.seenCommands[sceneId] = next;
 }
 
 function isFresh(cmd) {
   const fresh = state.freshCommands[state.sceneId];
-  return !cmd.system && !!fresh && fresh.has(cmd.label) && !isVisited(cmd);
+  // baseLabel の「新」は代表の1つ（freshPrimary）だけに出す
+  return !!fresh && (!cmd.system || !!cmd.baseLabel) &&
+    (fresh.has(cmd.label) ||
+      (cmd.baseLabel && cmd.freshPrimary && fresh.has(cmd.baseLabel))) &&
+    !isVisited(cmd);
 }
 
 /* ---- アイコンベースのコマンドUI（ADR-0047） ----
@@ -1094,6 +1122,7 @@ const COMMAND_CATEGORIES = [
 
 function commandCategoryId(cmd) {
   if (cmd.notebook) return "notebook";
+  if (cmd.category) return cmd.category;
   const prefix = String(cmd.label || "").split("：")[0];
   const def = COMMAND_CATEGORIES.find((c) => c.prefix === prefix);
   return def ? def.id : "other";
@@ -1101,9 +1130,82 @@ function commandCategoryId(cmd) {
 
 function commandTargetLabel(cmd) {
   if (cmd.notebook) return "手帳を開く";
+  if (cmd.displayLabel) return cmd.displayLabel;
   const label = String(cmd.label || "");
   const at = label.indexOf("：");
   return at >= 0 ? label.slice(at + 1) : label;
+}
+
+/* コマンド階層は2階層まで（2026-12-24 安田指示、ADR-0050）。
+ * 「見せる」→人物→証拠品、「推理」→問い→選択肢のような3階層にせず、
+ * アイコンを展開したサブコマンド自体が実行対象になるよう展開する。
+ * - みせる／つきつける: 持っている証拠品ごとに「和子に半券」を並べる
+ * - すいり: 問いを見出しにして、選択肢を直接並べる
+ * シナリオ側のコマンド定義（label・show・ask）は変えない。 */
+function deductionOutcome(cmd) {
+  return {
+    label: cmd.label, setFlag: cmd.setFlag, giveItem: cmd.giveItem,
+    goto: cmd.goto, successLines: cmd.successLines,
+    speaker: cmd.goto ? cmd.speaker : undefined,
+    expression: cmd.goto ? cmd.expression : undefined,
+  };
+}
+
+function deductionChoiceCommands(ded, baseLabel, outcome, pendingAsk) {
+  return ded.choices.map((choice, i) => ({
+    label: choice.label, choice, category: "deduce", system: true,
+    freshPrimary: i === 0,
+    deductionId: ded.id, question: ded.question,
+    baseLabel, outcome, pendingAsk: !!pendingAsk,
+  }));
+}
+
+function expandSceneCommands(commands) {
+  const out = [];
+  commands.forEach((cmd) => {
+    if (cmd.show) {
+      const person = commandTargetLabel(cmd);
+      const prefix = String(cmd.label || "").split("：")[0];
+      state.items.forEach((itemId, i) => {
+        const name = (state.data.items[itemId] || {}).name || itemId;
+        out.push({
+          ...cmd,
+          label: `${prefix}：${person}に${name}`,
+          baseLabel: cmd.label,
+          showItemId: itemId,
+          freshPrimary: i === 0,
+          displayLabel: `${person}に${name}`,
+          lines: undefined, // 選択画面用の促し文は直接実行では出さない
+        });
+      });
+      return;
+    }
+    if (cmd.ask) {
+      const ded = findDeduction(cmd.ask);
+      if (ded) {
+        out.push(...deductionChoiceCommands(
+          ded, cmd.label, deductionOutcome(cmd), false));
+        return;
+      }
+    }
+    out.push(cmd);
+  });
+  // 反応から入った推理（藤堂に潮見表を見せた後など）と、旧セーブの
+  // 推理途中は、シーンのコマンドに無い問いでも選択肢を推理の下に出す
+  if (state.asking && state.asking.sceneId === state.sceneId &&
+      !out.some((cmd) => cmd.deductionId === state.asking.id)) {
+    const ded = findDeduction(state.asking.id);
+    if (ded) {
+      out.push(...deductionChoiceCommands(
+        ded, state.asking.label, state.asking.outcome, true));
+    }
+  }
+  return out;
+}
+
+function expandCommandCategoryNext(categoryId) {
+  state.commandCategory = categoryId;
+  state.commandCategorySceneId = state.sceneId;
 }
 
 function groupCommands(commands) {
@@ -1630,6 +1732,15 @@ function renderSubcommands() {
   box.innerHTML = "";
   if (!group) return;
   box.setAttribute("aria-label", `${group.def.label}の対象`);
+  // 推理は問いを見出しにして選択肢を直接並べる（ADR-0050）
+  const question = (group.entries.find(({ cmd }) => cmd.question) || {})
+    .cmd?.question;
+  if (question) {
+    const head = document.createElement("div");
+    head.className = "command-question";
+    head.textContent = `【推理】${question}`;
+    box.appendChild(head);
+  }
   group.entries.forEach(({ cmd, index }) => {
     const btn = createCommandButton(cmd, index, commandTargetLabel(cmd));
     btn.classList.add("command-subcommand");
@@ -1663,66 +1774,32 @@ function activateCommandCategory(categoryId) {
 
 function renderMenu() {
   const scene = state.data.scenes[state.sceneId];
-  const ded = state.asking && findDeduction(state.asking.id);
-  const showCmd = !ded && state.showing &&
-    (scene.commands || []).find((c) => c.label === state.showing.label);
-  if (showCmd) {
-    // 「みせる」の間は、コマンドの代わりに持っている証拠品を並べる（ADR-0045）
-    state.visibleCommands = state.items.map((id) => ({
-      label: (state.data.items[id] || {}).name || id, showItem: id, system: true,
-    }));
-    state.visibleCommands.push({ label: "やめる", cancelShow: true, system: true });
-    state.visibleCommands.push(itemsCommand());
-  } else if (ded) {
-    // 推理の問いに答えている間は、コマンドの代わりに選択肢を出す（ADR-0044）
-    state.visibleCommands = ded.choices.map((choice) => ({
-      label: choice.label, choice, system: true,
-    }));
-    state.visibleCommands.push({
-      label: "もう少し調べる", cancelAsk: true, system: true,
-    });
-    state.visibleCommands.push(itemsCommand());
-  } else {
-    state.visibleCommands = (scene.commands || []).filter(commandVisible);
-    // 手帳は必ず表示し、一番最後のコマンドにする（2026-12-24 安田指示。
-    // 章終了シーンでも出す。hideItemsCommand は使わなくなった）
-    state.visibleCommands.push(itemsCommand());
-  }
+  // みせる／推理もサブコマンドが直接実行対象になる形へ展開する
+  // （2階層まで、ADR-0050）。「やめる」「もう少し調べる」は不要で、
+  // 別のアイコンへ移ればそのまま離れられる
+  state.visibleCommands = expandSceneCommands(
+    (scene.commands || []).filter(commandVisible));
+  // 手帳は必ず表示し、一番最後のコマンドにする（2026-12-24 安田指示。
+  // 章終了シーンでも出す。hideItemsCommand は使わなくなった）
+  state.visibleCommands.push(itemsCommand());
   if (state.selected >= state.visibleCommands.length) state.selected = 0;
   updateFreshCommands(state.sceneId, state.visibleCommands);
 
   el.menu.innerHTML = "";
-  el.menu.classList.toggle("asking", !!ded);
-  el.menu.classList.toggle("showing", !!showCmd);
-  el.menu.classList.toggle("icon-ui", !ded && !showCmd);
-
-  // 推理の選択肢と証拠品選択は、対象そのものが選択肢なので
-  // カテゴリに分けず従来どおり一覧で出す。
-  if (ded || showCmd) {
-    state.commandGroups = [];
-    const box = document.createElement("div");
-    box.className = "command-flat";
-    state.visibleCommands.forEach((cmd, i) => {
-      const btn = createCommandButton(cmd, i,
-        cmd.notebook ? commandTargetLabel(cmd) : cmd.label);
-      btn.classList.add("command-flat-button");
-      if (cmd.notebook) {
-        btn.classList.add("command-flat-notebook");
-        const def = COMMAND_CATEGORIES.find((c) => c.id === "notebook");
-        btn.prepend(commandCategoryIcon(def, true));
-      }
-      box.appendChild(btn);
-    });
-    el.menu.appendChild(box);
-    updateCommandAvailability();
-    return;
-  }
+  el.menu.classList.toggle("asking", !!state.asking);
+  el.menu.classList.remove("showing");
+  el.menu.classList.add("icon-ui");
 
   const groups = groupCommands(state.visibleCommands);
   state.commandGroups = groups;
   const enteredScene = state.commandCategorySceneId !== state.sceneId;
   let active = enteredScene ? null : groups
     .find((g) => g.def.id === state.commandCategory);
+  if (!active && state.initialCommandCategory) {
+    // 旧セーブの推理／みせる途中から戻ったときは、その種類を展開する
+    active = groups.find((g) => g.def.id === state.initialCommandCategory);
+  }
+  state.initialCommandCategory = null;
   if (!active) {
     if (enteredScene && state.visibleCommands[state.selected]) {
       // シーンに入った直後は、従来の先頭コマンドの種類を展開しておく。
@@ -1914,21 +1991,12 @@ function executeCommand(index) {
     return;
   }
   if (cmd.choice) {
-    answerQuestion(cmd.choice);
+    answerQuestion(cmd);
     return;
   }
-  if (cmd.cancelAsk) {
-    cancelQuestion();
-    return;
-  }
-  if (cmd.showItem) {
-    showItemTo(cmd.showItem);
-    return;
-  }
-  if (cmd.cancelShow) {
-    cancelShow();
-    return;
-  }
+  // 反応から入った推理の途中で別のコマンドを選んだら、問いはいったん
+  // 閉じる（旧「もう少し調べる」と同じ。手帳は上の action で処理済み）
+  if (state.asking) state.asking = null;
   if (cmd.extras) {
     openExtras();
     return;
@@ -1943,7 +2011,7 @@ function executeCommand(index) {
     state.freshCommands = {};
     state.notebookUnread = false;
     state.asking = null;
-    state.showing = null;
+    state.initialCommandCategory = null;
     state.firstAnswers = {};
     state.backlog = [];
     state.selected = 0;
@@ -1966,13 +2034,13 @@ function executeCommand(index) {
   const showFirstTimeImage = firstTime && !!cmd.firstTimeImage;
   if (showFirstTimeImage) recordGalleryImage(cmd.firstTimeImage);
   if (cmd.ask) {
-    // 推理の問い（ADR-0044）。答えが正しければ、このコマンドの
-    // setFlag／giveItem／goto と successLines が実行される
+    // 通常は選択肢へ展開済み（ADR-0050）。定義が引けない場合の保険
     startQuestion(cmd, cmdLines);
     return;
   }
   if (cmd.show) {
-    startShow(cmd, cmdLines);
+    // サブコマンド「和子に半券」から直接反応へ（ADR-0050）
+    showItemDirect(cmd);
     return;
   }
   applyCommandOutcome(cmd, cmdLines, showFirstTimeImage);
@@ -2029,13 +2097,15 @@ function applyCommandOutcome(cmd, linesIn, showFirstTimeImage) {
   autosave();
 }
 
-/* ---- 推理の問い（ADR-0044） ----
- * 「すいり」コマンド（ask: 推理ID）で、本文に問いを出し、コマンドの
- * 代わりに選択肢を並べる。誤答は篠原の独白（choice.reply）で突っ込み、
+/* ---- 推理の問い（ADR-0044、2階層化はADR-0050） ----
+ * 「すいり」アイコンを展開すると、問いを見出しに選択肢が直接並ぶ。
+ * 誤答は篠原の独白（choice.reply）で突っ込み、推理を展開したまま
  * もう一度選べる。正答でそのコマンドの結果（setFlag／giveItem／goto）を
  * 実行し、reply と successLines を本文に流す。最初の答えが正解だったかは
  * firstAnswers に記録し、エンディングの記録に使う。
- * 「もう少し調べる」で問いを閉じて、調べ直してから戻れる（詰まない）。 */
+ * 別のアイコンへ移ればそのまま離れて調べ直せる（詰まない）。
+ * 「みせる」の反応から入る問いだけは state.asking に残し、推理アイコンの
+ * 下に選択肢を出す。 */
 function findDeduction(id) {
   return (state.data.deductions || []).find((d) => d.id === id) || null;
 }
@@ -2051,12 +2121,7 @@ function startQuestion(cmd, cmdLines) {
     id: ded.id, sceneId: state.sceneId, label: cmd.label,
     // 正解したときに実行する結果。「みせる」の反応から問いに入る場合も
     // あるので、コマンドを探し直さずにここへ写しておく
-    outcome: {
-      label: cmd.label, setFlag: cmd.setFlag, giveItem: cmd.giveItem,
-      goto: cmd.goto, successLines: cmd.successLines,
-      speaker: cmd.goto ? cmd.speaker : undefined,
-      expression: cmd.goto ? cmd.expression : undefined,
-    },
+    outcome: deductionOutcome(cmd),
   };
   state.selected = 0;
   const portrait = portraitPlan(cmd.speaker || null, cmd.expression);
@@ -2065,13 +2130,15 @@ function startQuestion(cmd, cmdLines) {
     applyImages: portrait.apply,
   });
   requestBgm(cmd.bgm);
+  expandCommandCategoryNext("deduce");
   renderMenu();
   autosave();
 }
 
-function answerQuestion(choice) {
-  const ded = state.asking && findDeduction(state.asking.id);
-  if (!ded) {
+function answerQuestion(entry) {
+  const ded = findDeduction(entry.deductionId);
+  const choice = entry.choice;
+  if (!ded || !choice) {
     state.asking = null;
     renderMenu();
     return;
@@ -2080,6 +2147,8 @@ function answerQuestion(choice) {
   if (!Object.prototype.hasOwnProperty.call(state.firstAnswers, ded.id)) {
     state.firstAnswers[ded.id] = !!choice.correct;
   }
+  const fresh = state.freshCommands[state.sceneId];
+  if (fresh && entry.baseLabel) fresh.delete(entry.baseLabel);
   if (!choice.correct) {
     const portrait = portraitPlan(null);
     // 問いをもう一度出しておく（選択肢だけ残ると何を問われているか見失う）
@@ -2088,15 +2157,14 @@ function answerQuestion(choice) {
       images: [portrait.src],
       applyImages: portrait.apply,
     });
+    expandCommandCategoryNext("deduce");
     renderMenu();
     autosave();
     return;
   }
   state.flags.add(ded.id);
   playSe("page");
-  const scene = state.data.scenes[state.asking.sceneId];
-  const cmd = state.asking.outcome || (scene &&
-    (scene.commands || []).find((c) => c.label === state.asking.label));
+  const cmd = entry.outcome;
   state.asking = null;
   state.selected = 0;
   const lines = [...(choice.reply ? [choice.reply] : []),
@@ -2110,39 +2178,14 @@ function answerQuestion(choice) {
   applyCommandOutcome(cmd, lines, false);
 }
 
-function cancelQuestion() {
-  state.asking = null;
-  state.selected = 0;
-  const portrait = portraitPlan(null);
-  showLines(["（もう少し、手がかりを確かめてからにしよう）"], {
-    images: [portrait.src],
-    applyImages: portrait.apply,
-  });
-  renderMenu();
-  autosave();
-}
-
-/* ---- みせる（ADR-0045） ----
- * コマンドの show: { reactions: [...], default: [...] } で、持っている
- * 証拠品から1つを選んで相手に見せる。反応は reactions の上から、
- * item が一致し requiresFlag／hideIfFlag を満たす最初のもの。
- * 反応には lines と setFlag／giveItem／goto／speaker／expression／bgm、
- * または ask（そのまま推理の問いへ）を書ける。合う反応がなければ
- * default の台詞（相手の speaker で）。どちらの後もコマンド選択に戻る。 */
-function startShow(cmd, cmdLines) {
-  restoreSceneImage();
-  state.showing = { sceneId: state.sceneId, label: cmd.label };
-  state.selected = 0;
-  // 証拠品を選ぶ前は通常の表情。cmd.expression は見せた後の反応の
-  // 既定値なので、選択画面では使わない（選ぶだけで怒り顔になる事故防止）
-  const portrait = portraitPlan(cmd.speaker || null, undefined);
-  const lines = cmdLines.length ? cmdLines : ["（何を見せようか）"];
-  showLines(lines, { images: [portrait.src], applyImages: portrait.apply });
-  requestBgm(cmd.bgm);
-  renderMenu();
-  autosave();
-}
-
+/* ---- みせる（ADR-0045、2階層化はADR-0050） ----
+ * コマンドの show: { reactions: [...], default: [...] } で、アイコンを
+ * 展開した「和子に半券」のようなサブコマンドから直接見せる。反応は
+ * reactions の上から、item が一致し requiresFlag／hideIfFlag を満たす
+ * 最初のもの。反応には lines と setFlag／giveItem／goto／speaker／
+ * expression／bgm、または ask（そのまま推理の問いへ）を書ける。
+ * 合う反応がなければ default の台詞（相手の speaker で）を出し、
+ * 見せる／突きつけるを展開したまま別の証拠品を試せる。 */
 function reactionMatches(r, itemId) {
   if (r.item !== itemId) return false;
   if (r.requiresFlag && !state.flags.has(r.requiresFlag)) return false;
@@ -2150,37 +2193,31 @@ function reactionMatches(r, itemId) {
   return true;
 }
 
-function showItemTo(itemId) {
-  const scene = state.data.scenes[state.sceneId];
-  const cmd = state.showing &&
-    (scene.commands || []).find((c) => c.label === state.showing.label);
-  state.showing = null;
+function showItemDirect(cmd) {
+  restoreSceneImage();
   state.selected = 0;
-  if (!cmd || !cmd.show) {
-    renderMenu();
-    return;
-  }
-  const name = (state.data.items[itemId] || {}).name || itemId;
-  pushBacklog("", `▶ ${name}を見せた`);
   const reaction = (cmd.show.reactions || [])
-    .find((r) => reactionMatches(r, itemId));
+    .find((r) => reactionMatches(r, cmd.showItemId));
   if (!reaction) {
     const portrait = portraitPlan(cmd.speaker || null, cmd.show.defaultExpression);
     showLines(cmd.show.default || ["（反応はない。別のものを見せよう）"], {
       images: [portrait.src], applyImages: portrait.apply,
     });
+    requestBgm(cmd.bgm);
+    expandCommandCategoryNext(commandCategoryId(cmd));
     renderMenu();
     autosave();
     return;
   }
   if (reaction.se) playSe(reaction.se);
   const outcome = {
-    label: cmd.label,
+    label: cmd.baseLabel || cmd.label,
     speaker: reaction.speaker !== undefined ? reaction.speaker : cmd.speaker,
     expression: reaction.expression !== undefined
       ? reaction.expression : cmd.expression,
     setFlag: reaction.setFlag, giveItem: reaction.giveItem,
-    goto: reaction.goto, bgm: reaction.bgm,
+    goto: reaction.goto,
+    bgm: reaction.bgm !== undefined ? reaction.bgm : cmd.bgm,
     ask: reaction.ask, successLines: reaction.successLines,
   };
   if (reaction.ask) {
@@ -2188,12 +2225,6 @@ function showItemTo(itemId) {
     return;
   }
   applyCommandOutcome(outcome, reaction.lines || [], false);
-}
-
-function cancelShow() {
-  state.showing = null;
-  state.selected = 0;
-  renderMenu();
 }
 
 /* いま気になっていること（ADR-0045）: data の hints を上から見て、
@@ -2854,7 +2885,7 @@ function buildSaveData() {
     displayedScene: state.displayedSceneSrc,
     placeText: el.place.textContent,
     asking: state.asking,
-    showing: state.showing,
+    showing: null, // 旧形式との互換用。みせる途中は保存しない（ADR-0050）
     firstAnswers: state.firstAnswers,
   };
 }
@@ -2948,7 +2979,11 @@ function restoreSave(data, source) {
   }
   if (save.placeText !== undefined) el.place.textContent = save.placeText;
   state.asking = save.asking || null;
-  state.showing = save.showing || null;
+  // 旧セーブの推理／みせる途中は、該当アイコンを展開した通常メニューで
+  // 再開する（選択肢・証拠品がサブコマンドに直接並ぶ。ADR-0050）
+  state.initialCommandCategory = state.asking ? "deduce"
+    : save.showing ? commandCategoryId({ label: save.showing.label })
+    : null;
   enterScene(save.sceneId, {
     lines: save.currentLines || [],
     speaker: save.currentSpeaker || null,
@@ -3032,7 +3067,7 @@ window.__gameState = () => ({
   displayedSceneSrc: state.displayedSceneSrc,
   placeText: el.place.textContent,
   asking: state.asking ? state.asking.id : null,
-  showing: state.showing ? state.showing.label : null,
+  showing: null,
   flags: [...state.flags],
   items: state.items.slice(),
   backlogLength: state.backlog.length,

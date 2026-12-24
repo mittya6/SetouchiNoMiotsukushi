@@ -476,8 +476,7 @@ body {
   background: #c9a86a;
 }
 
-.command-subcommands,
-.command-flat {
+.command-subcommands {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 11px;
@@ -506,38 +505,23 @@ body {
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-#command-menu .command-subcommand,
-#command-menu .command-flat-button {
+/* 推理の問い（選択肢の見出し。ADR-0050） */
+.command-question {
+  grid-column: 1 / -1;
+  padding: 2px 6px 0;
+  color: #e8cf96;
+  font-size: calc(14.5px * var(--text-scale, 1));
+  line-height: 1.55;
+  letter-spacing: 0.04em;
+}
+
+#command-menu .command-subcommand {
   min-height: 43px;
   font-size: calc(15px * var(--text-scale, 1));
   text-align: left;
   padding: 10px 18px;
   letter-spacing: 0.08em;
   border-radius: 14px;
-}
-
-/* 一覧（推理・みせる）の最後に付く手帳は、アイコン付きで示す */
-#command-menu .command-flat-notebook {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-}
-
-#command-menu .command-flat-notebook .command-category-icon {
-  width: 44px;
-  height: 44px;
-  flex: 0 0 auto;
-  gap: 1px;
-  padding: 5px 3px 4px;
-}
-
-#command-menu .command-flat-notebook .command-category-icon svg {
-  width: 17px;
-  height: 17px;
-}
-
-#command-menu .command-flat-notebook .command-category-label {
-  font-size: calc(9px * var(--text-scale, 1));
 }
 
 #command-menu button .visited-mark {
@@ -1115,11 +1099,9 @@ input[type="range"].volume-range::-moz-range-thumb {
     /* 6種類並ぶ場面でも「突きつける」が円の中に収まる大きさ */
     font-size: calc(8.5px * var(--text-scale, 1));
   }
-  .command-subcommands,
-  .command-flat { gap: 9px; margin-top: 11px; padding: 0 1px 2px; }
+  .command-subcommands { gap: 9px; margin-top: 11px; padding: 0 1px 2px; }
   .command-subcommands { min-height: 91px; }
-  #command-menu .command-subcommand,
-  #command-menu .command-flat-button {
+  #command-menu .command-subcommand {
     min-height: 41px;
     font-size: calc(14px * var(--text-scale, 1));
     padding: 9px 13px;
@@ -1449,8 +1431,7 @@ input[type="range"].volume-range::-moz-range-thumb {
   }
   #text-window { font-size: calc(17px * var(--text-scale, 1)); }
   #opening-text { font-size: calc(17px * var(--text-scale, 1)); }
-  #command-menu .command-subcommand,
-  #command-menu .command-flat-button {
+  #command-menu .command-subcommand {
     font-size: calc(16px * var(--text-scale, 1));
   }
   .command-category-label { font-size: calc(12.5px * var(--text-scale, 1)); }

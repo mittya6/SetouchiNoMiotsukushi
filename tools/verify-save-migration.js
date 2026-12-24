@@ -320,16 +320,18 @@ async function main() {
   const showCmds = await page.evaluate(() =>
     [...document.querySelectorAll("#command-menu button")]
       .map((b) => b.textContent));
-  check("みせる途中の選択画面が復元される",
-    s.showing === "みせる：久保田源三" &&
+  // 旧形式の「みせる途中」は、見せるを展開した2階層メニューで再開する
+  // （人物×証拠品が直接並び、「やめる」の一覧にはならない。ADR-0050）
+  check("みせる途中の旧セーブが2階層メニューで復元される",
+    s.showing === null && s.commandCategory === "show" &&
     s.textFull === "（何を見せようか）" &&
-    showCmds.some((l) => l.includes("閉鎖反対署名簿の写し")) &&
-    showCmds.some((l) => l.includes("やめる")),
+    showCmds.some((l) => l.includes("久保田源三に閉鎖反対署名簿の写し")) &&
+    !showCmds.some((l) => l.includes("やめる")),
     showCmds.join("/"));
   check("みせる選択画面は通常の表情", s.expression === "normal",
     s.expression);
   await drain(page, "みせる選択");
-  await clickCmd(page, "閉鎖反対署名簿の写し");
+  await clickCmd(page, "久保田源三に閉鎖反対署名簿の写し");
   s = await state();
   check("みせるの反応が最新定義で出る",
     s.expression === "angry" &&
