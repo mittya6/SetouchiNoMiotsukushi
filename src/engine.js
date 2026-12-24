@@ -1066,6 +1066,10 @@ function updateFreshCommands(sceneId, commands) {
 }
 
 function isFresh(cmd) {
+  // 条件がそろって初めて効く見せる／突きつけるを、効かないうちに
+  // 試して既読✓が付いている場合は、もう一度試せるよう「新」にする
+  // （expandSceneCommands の retryFresh、ADR-0053）
+  if (cmd.retryFresh) return true;
   const fresh = state.freshCommands[state.sceneId];
   // baseLabel の「新」は代表の1つ（freshPrimary）だけに出す
   return !!fresh && (!cmd.system || !!cmd.baseLabel) &&
@@ -1170,7 +1174,7 @@ function expandSceneCommands(commands) {
       const prefix = String(cmd.label || "").split("：")[0];
       state.items.forEach((itemId, i) => {
         const name = (state.data.items[itemId] || {}).name || itemId;
-        out.push({
+        const entry = {
           ...cmd,
           label: `${prefix}：${person}に${name}`,
           baseLabel: cmd.label,
@@ -1178,7 +1182,21 @@ function expandSceneCommands(commands) {
           freshPrimary: i === 0,
           displayLabel: `${person}に${name}`,
           lines: undefined, // 選択画面用の促し文は直接実行では出さない
-        });
+        };
+        // 条件不足のうちに見せて既読✓が付き、条件がそろっても
+        // ✓のままだと再実行に気づけない（第4章で潮見表を先に
+        // 藤堂へ見せた場合など、2026-12-24 安田報告「推理が出て
+        // こない」）。進行する反応（推理へ入る／フラグが立つ）が
+        // まだ効いていない組み合わせだけ、✓でなく「新」にする。
+        // 未実行の組み合わせには付けない（答えが漏れるため）
+        const reaction = (cmd.show.reactions || [])
+          .find((r) => reactionMatches(r, itemId));
+        const progressPending = reaction &&
+          !(state.asking && reaction.ask === state.asking.id) &&
+          ((reaction.ask && !state.flags.has(reaction.ask)) ||
+            (reaction.setFlag && !state.flags.has(reaction.setFlag)));
+        entry.retryFresh = !!(progressPending && isVisited(entry));
+        out.push(entry);
       });
       return;
     }
@@ -1961,7 +1979,7 @@ function createCommandButton(cmd, index, displayLabel) {
   btn.dataset.label = cmd.label;
   btn.dataset.commandIndex = String(index);
   if (cmd.choice) btn.classList.add("choice");
-  const visited = !cmd.system && isVisited(cmd);
+  const visited = !cmd.system && isVisited(cmd) && !cmd.retryFresh;
   if (visited) {
     btn.classList.add("visited");
     const mark = document.createElement("span");

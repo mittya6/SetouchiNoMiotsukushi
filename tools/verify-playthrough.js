@@ -45,9 +45,11 @@ const ROUTE = [
   "澪からの手紙", "白石葵に澪から白石への手紙",
   "はなす：白石葵", "神楽殿の裏",
   "見張られていて",
-  // 第4章
+  // 第4章（潮見表を証明前に藤堂へ見せる寄り道込み。既読✓が付いても
+  // 証明後は「新」に戻り、柑橘畑に推理アイコンも出ること。ADR-0053）
   "蜜柑島へ", "はなす：白石葵", "境界杭", "はなす：藤堂", "海岸へ",
-  "しらべる：潮見表", "23時12分", "はなす：梶原",
+  "しらべる：潮見表", "柑橘畑へ戻る", "藤堂誠一に潮見表", "海岸へ",
+  "23時12分", "はなす：梶原",
   "柑橘畑へ戻る", "藤堂誠一に潮見表", "崩れる",
   // 第5章
   "潮見島へ", "はなす：白石葵", "祭りの人混み", "はなす：三宅澪",
@@ -137,8 +139,34 @@ async function main() {
   }
 
   let ok = await drain("開始");
+  let showTideCount = 0;
   for (const part of ROUTE) {
     if (!ok) break;
+    if (part === "藤堂誠一に潮見表") {
+      showTideCount += 1;
+      if (showTideCount === 2) {
+        // 証明後・柑橘畑：推理アイコンが出ていて、先に見せて既読に
+        // なった潮見表が✓でなく「新」で再実行を促すこと（ADR-0053）
+        const cats = await page.evaluate(() =>
+          [...document.querySelectorAll("#command-menu .command-category")]
+            .map((b) => b.dataset.category));
+        check("第4章・証明後に柑橘畑で推理アイコンが出る",
+          cats.includes("deduce"), cats.join(","));
+        await page.locator(
+          '#command-menu .command-category[data-category="show"]').click();
+        await page.waitForTimeout(100);
+        const tide = await page.evaluate(() => {
+          const btn = [...document.querySelectorAll(
+            "#command-menu [data-command-index]")]
+            .find((b) => (b.dataset.label || "").includes("藤堂誠一に潮見表"));
+          return btn ? { cls: btn.className, text: btn.textContent } : null;
+        });
+        check("先に見せた潮見表が証明後は「新」になる",
+          !!tide && tide.cls.includes("fresh") &&
+            !tide.cls.includes("visited") && tide.text.includes("新"),
+          JSON.stringify(tide));
+      }
+    }
     ok = await clickCmd(part);
   }
   const s = await state();

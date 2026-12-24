@@ -351,7 +351,7 @@
       "when": "deduce_tide"
     },
     {
-      "text": "柑橘畑に戻って、藤堂に潮見表を見せよう。",
+      "text": "柑橘畑に戻って、藤堂のアリバイを推理しよう。",
       "when": "sandbar_proof"
     },
     {
@@ -1633,12 +1633,12 @@
                     "place": "蜜柑島・柑橘畑",
                     "speaker": "todo",
                     "text": "「まだ何か？　アリバイの話は終わったはずですが」"
-                  },
-                  "篠原は、潮見表を藤堂の前に差し出した。"
+                  }
                 ],
                 "requiresFlag": "sandbar_proof",
                 "setFlag": "confronted_todo",
                 "successLines": [
+                  "篠原は、潮見表を藤堂の前に差し出した。",
                   "「最終フェリーは20時40分。だが、あの夜の干潮は23時12分でした」",
                   "「潮が引けば、蜜柑島と鉄浜島の間に砂州が現れる。歩いて渡れるんですよ、藤堂さん」",
                   {
@@ -1668,6 +1668,29 @@
             ]
           },
           "speaker": "todo"
+        },
+        {
+          "ask": "deduce_ch4",
+          "expression": "normal",
+          "goto": "chapter4_end",
+          "hideIfFlag": "deduce_ch4",
+          "label": "すいり：藤堂のアリバイは本物か",
+          "requiresFlag": "sandbar_proof",
+          "setFlag": "confronted_todo",
+          "speaker": "todo",
+          "successLines": [
+            "篠原は、潮見表を藤堂の前に差し出した。",
+            "「最終フェリーは20時40分。だが、あの夜の干潮は23時12分でした」",
+            "「潮が引けば、蜜柑島と鉄浜島の間に砂州が現れる。歩いて渡れるんですよ、藤堂さん」",
+            {
+              "expression": "angry",
+              "speaker": "todo",
+              "text": "「……何を根拠に、そんなことを」"
+            },
+            "「潮見表と、梶原船長の証言です。あなたはあの夜、鉄浜島へ行けた」",
+            "藤堂はしばらく黙り、それから背を向けた。「証拠を持ってきなさい、刑事さん」",
+            "（アリバイは崩れた。あとは、澪の持つ帳簿の写しだ）"
+          ]
         }
       ],
       "image": "img/scene/mikan_orchard.png?v=20261216b",
