@@ -3880,7 +3880,11 @@ function syncOpeningHeight() {
     el.gameScreen.hidden = true;
     el.gameScreen.style.visibility = "";
   }
-  if (height > 0) el.opening.style.height = `${height}px`;
+  // ページはスクロールしない（ADR-0068）ので、低い画面では
+  // 上余白8px＋固定フッター49pxを引いた高さを上限にする。
+  // その分だけオープニングはゲーム画面より短くなり、タイトル枠が縮む
+  const capped = Math.min(height, window.innerHeight - 57);
+  if (capped > 0) el.opening.style.height = `${capped}px`;
 }
 
 window.addEventListener("resize", syncOpeningHeight);

@@ -728,6 +728,34 @@ async function main() {
     JSON.stringify(expandedLow));
   await page.screenshot({
     path: path.join(ROOT, "verify/137-command-pushed-expanded-low.png") });
+
+  // 4b4. ページ全体はスクロールしない（ADR-0068）。タッチパッドの
+  // ホイール操作で画面がずれないよう、低い画面（中身が溢れる高さ）
+  // でもホイールを送っても scrollY と情景の位置が変わらないこと。
+  // 手帳・ログ等の内側スクロールは対象外（overflow-y: auto のまま）
+  const beforeWheel = await page.evaluate(() => ({
+    scrollY: window.scrollY,
+    sceneTop: Math.round(
+      document.getElementById("scene-view").getBoundingClientRect().top),
+    htmlOverflow: getComputedStyle(document.documentElement).overflow,
+    bodyOverflow: getComputedStyle(document.body).overflow,
+  }));
+  await page.mouse.move(600, 100);
+  await page.mouse.wheel(0, 800);
+  await page.waitForTimeout(400);
+  const afterWheel = await page.evaluate(() => ({
+    scrollY: window.scrollY,
+    sceneTop: Math.round(
+      document.getElementById("scene-view").getBoundingClientRect().top),
+  }));
+  check("ページ全体はスクロールしない（ホイールでもずれない）",
+    beforeWheel.htmlOverflow === "hidden" &&
+    beforeWheel.bodyOverflow === "hidden" &&
+    afterWheel.scrollY === 0 &&
+    afterWheel.sceneTop === beforeWheel.sceneTop,
+    JSON.stringify({ beforeWheel, afterWheel }));
+  await page.screenshot({
+    path: path.join(ROOT, "verify/149-page-no-scroll-low.png") });
   await page.mouse.move(600, 60);
   await page.setViewportSize({ width: 900, height: 980 });
   await page.waitForTimeout(600);
@@ -1647,8 +1675,10 @@ async function main() {
     JSON.stringify({ intro: flipProbe.intro, outro: flipProbe.outro }));
 
   // scrollbar-gutter: stable（2026-12-24 安田指示）: html に付いていて、
-  // ページのスクロールバーが出入りしても中央寄せのゲーム画面が
-  // 左右にずれないこと。手帳モーダルの開閉でも背景がずれないこと
+  // 中央寄せのゲーム画面が左右にずれないこと。手帳モーダルの
+  // 開閉でも背景がずれないこと。ページ自体はスクロールしない
+  // （ADR-0068）ので、背の高い要素を足してもスクロール可能には
+  // ならず、位置も変わらない
   const gutterProbe = await page.evaluate(async () => {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const gameLeft = () =>
@@ -1668,8 +1698,8 @@ async function main() {
     return { gutter, leftShort, leftTall, leftRestored: gameLeft(),
       scrollable };
   });
-  check("scrollbar-gutter: stable でスクロールバー出入り・手帳開閉でも背景がずれない",
-    gutterProbe.gutter === "stable" && gutterProbe.scrollable &&
+  check("scrollbar-gutter: stable で背景がずれず、ページはスクロールしない",
+    gutterProbe.gutter === "stable" && !gutterProbe.scrollable &&
     Math.abs(gutterProbe.leftTall - gutterProbe.leftShort) <= 0.5 &&
     Math.abs(gutterProbe.leftRestored - gutterProbe.leftShort) <= 0.5 &&
     Math.abs(flipProbe.gameLeftOpen - flipProbe.gameLeftBefore) <= 0.5 &&

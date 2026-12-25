@@ -1,9 +1,20 @@
 * { box-sizing: border-box; }
 
-/* ページ全体のスクロールバーが出入りしても表示幅が変わらず、
- * 中央寄せのゲーム画面が左右にずれてちらつかないよう溝を常時確保する
- * （2026-12-24 安田指示）。内側のスクロール領域（#panel-body・
- * 手帳の右ページ）にも同じ指定が入っている */
+/* ページ全体はスクロールさせない（2026-12-26 安田指示、ADR-0068。
+ * タッチパッドを触っているとページがずれてしまうため）。
+ * フッターは画面下部固定で、コマンド部は押し上げで収める設計
+ * （ADR-0060／0062）なので、ページを送る必要はない。
+ * 手帳の右ページ・ログ等の内側のスクロール領域はそのまま残す。
+ * scrollbar-gutter は、スクロールバー分の溝を常時確保して
+ * 中央寄せのゲーム画面の左右位置が従来と変わらないようにする
+ * （2026-12-24 安田指示の溝確保も兼ねる） */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 html {
   scrollbar-gutter: stable;
 }
@@ -16,7 +27,8 @@ body {
   display: flex;
   justify-content: center;
   /* 下余白は画面下部固定フッター（高さ49px＋間隔8px）の分を空ける。
-   * スクロールし切ったときにコマンド部がフッターの下に隠れない */
+   * ページはスクロールしない（ADR-0068）ので、コマンド部の
+   * 空き領域がフッターの裏に隠れるだけになる */
   padding: 8px 16px 57px;
 }
 
@@ -1117,6 +1129,13 @@ input[type="range"].volume-range::-moz-range-thumb {
 #opening-screen {
   width: 100%;
   height: calc(var(--scene-h) + 350.2px);
+  /* ページはスクロールしない（ADR-0068）ので、低い画面では
+   * 上余白8px＋固定フッター49pxを引いた高さまでに収め、
+   * 説明文枠がフッターの裏や画面外に見切れないようにする。
+   * タイトル枠（flex）が縮んで吸収する。実測同期側
+   * （syncOpeningHeight）でも同じ上限を掛ける */
+  max-height: calc(100vh - 57px);
+  max-height: calc(100dvh - 57px);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1320,6 +1339,8 @@ input[type="range"].volume-range::-moz-range-thumb {
 
 #panel-body {
   overflow-y: auto;
+  /* 端まで送ってもページ側へスクロールを伝播させない（ADR-0068） */
+  overscroll-behavior: contain;
   /* スクロールバーの有無で本文幅が変わって跳ねないよう溝を常時確保 */
   scrollbar-gutter: stable;
   padding: 14px 18px;
@@ -1745,6 +1766,8 @@ input[type="range"].volume-range::-moz-range-thumb {
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
+  /* 端まで送ってもページ側へスクロールを伝播させない（ADR-0068） */
+  overscroll-behavior: contain;
   scrollbar-gutter: stable;
   box-sizing: border-box;
   padding: 24px 26px 20px 30px;

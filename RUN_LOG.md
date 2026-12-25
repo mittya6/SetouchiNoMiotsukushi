@@ -814,3 +814,10 @@
 - src/style.css: 表紙の色・枠・角丸は .notebook-cover、付箋タブは .notebook-index-tabs と同じ部品を小さく再現。縦書きタブ列は表紙の高さに収まるよう列ごと scale(0.6)。他のコマンドとの余白は margin-left 26px→52px（スマホ14px→28px）に拡大。浮き沈み・影・ホバー／フォーカス／矢印キー選択での持ち上がり、常に最後・サブコマンドなし・未読ドット・無効化時の色落ち・prefers-reduced-motion はそのまま。label・シナリオ・セーブ形式は不変。
 - 検証: verify-uiの手帳チェックを「実際の手帳の縮小・文字なし・右側に余白・サブコマンドなし」に更新しPASS（題字「篠原の手帳」、付箋タブ4枚、下の文字なし、間隔は手帳まで174px対他同士122px）。スマホ390pxで横スクロールなしもPASS。verify-playthrough 5 PASS、verify-save-migration 28 PASS、verify-text-paging 32 PASS。verify-ui全体は80 PASS / 1 FAILで、手帳フリップの途中状態（めくり紙の幅）の拾い方が時刻境界で外れる既存のタイミング問題（2回とも同じ1件、今回の変更とは無関係）。スクリーンショット verify/148-notebook-command-miniature.png（全体）、148-notebook-command-miniature-desktop.png／-mobile.png（コマンド部）。
 - キャッシュバスター v=20261225t（index.html）。
+
+## 2026-12-26 ページ全体のスクロールを無効化（ADR-0068）
+- 安田指示: タッチパッドさわってるとスクロールできてしまうときがあるから、スクロールはできないようにしてほしい（Chromebookでプレイ中のスクリーンショット添付、第2章鉄浜島）。
+- src/style.css: html・body に height: 100%・overflow: hidden・overscroll-behavior: none を付け、ページ全体のスクロールを無効化。scrollbar-gutter: stable は残してゲーム画面の左右位置を従来どおりに維持。手帳の右ページ（.notebook-body）とログ等のパネル（#panel-body）の内側スクロールは overflow-y: auto のまま維持し、overscroll-behavior: contain でページ側へ伝播させない。低い画面でオープニングの説明文枠がフッターの裏や画面外に見切れないよう、#opening-screen に max-height: calc(100dvh - 57px)（上余白8px＋固定フッター49px）を追加。
+- src/engine.js: syncOpeningHeight() でも同じ上限（window.innerHeight - 57）を掛ける。低い画面ではオープニングがゲーム画面より短くなり、タイトル枠（flex）が縮んで吸収する。label・シナリオ・セーブ形式は不変。
+- 検証: verify-uiに「ページ全体はスクロールしない（ホイールでもずれない）」を追加し、scrollbar-gutterチェックを「背の高い要素を足してもスクロール可能にならず位置も変わらない」に更新。verify-ui 82 PASS / 0 FAIL、verify-playthrough 5 PASS、verify-save-migration 28 PASS、verify-text-paging 32 PASS。実測（1920x1030／900x560／390x700／390x560）でホイール後もscrollY=0、オープニング下端は低い画面でもフッター上端に一致して見切れなし、コマンド展開時のサブコマンド下端もフッターより上、ギアパネルも画面内。手帳・ログの内側スクロールは内容を伸ばして scrollTop が動くこと、ログ内ホイールでパネルだけ送れてページは動かないことを確認。JSエラーなし。スクリーンショット verify/149-page-no-scroll-low.png、150-no-scroll-low-opening.png／-game.png／-gear.png／-notebook.png、151-no-scroll-mobile-opening.png／-game.png／-gear.png／-notebook.png。
+- キャッシュバスター v=20261226a（index.html）。
