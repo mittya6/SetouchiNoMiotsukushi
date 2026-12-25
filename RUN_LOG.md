@@ -720,3 +720,9 @@
 - src/engine.js: 戻る方向（タブを前に戻す・人物メモの前ページ）だけ、古いページを残したままめくりを開始し、紙がほぼ平らになって右ページを覆う着地時点（650msの90%）で内容を差し替える形にした。付箋の選択表示だけ先に切り替えて押した手応えを即座に返し、本文フェードインは重ねない。着地時の描画ではフリップ層を打ち切らず、着地した紙の消去で新しい内容が現れる。着地前に別のタブを押す・閉じる場合は未着地の描画を打ち切り、自然終了時には必ず描画する。進む方向と reduced-motion は従来どおり即時描画。
 - 検証: verify-ui の手帳フリップ確認に、地図→証拠品の戻る操作でクリック直後・次フレーム・途中・着地直前まで地図ページが残り、着地後に証拠品へ切り替わるフレーム確認を追加（70 PASS）。verify-playthrough 5 PASS。実プレイで HTML-in-Canvas 経路と CSS 3D フォールバック経路（drawElementImage を消して強制）の両方で、戻る途中は旧ページ保持・着地後に新ページ、着地前の別タブ連打、着地前に閉じても再表示しないことを確認、JSエラーなし。スクリーンショット verify/119-notebook-backflip-before-land.png、120-notebook-backflip-after-land.png。
 - キャッシュバスター v=20261225f（index.html）。
+
+## 2026-12-25 コマンド種類名のホバーアニメーション（ADR-0057）
+- 安田指示: コマンドの移動・話すなどの文字をhoverしたときのアニメーションをつけてほしい（参照: web-motion-lab link_hovereffect の下から四番目）。
+- src/style.css: 種類名（.command-category-label）の下に金の線（::after、2px、角丸）を用意し、ホバーで左から右へ伸び（scaleX 0→1、0.35s、transform-originを右→左へ切替）、離すと右へ抜けて消えるリンク風の下線スライドにした。キーボードの:focus-visibleでも同じ線を出す。prefers-reduced-motionでは遷移を無効。label・シナリオ・セーブ形式は不変で、初期未選択・領域外で未選択・サブコマンドのポップ0.44sもそのまま。
+- 検証: verify-uiに「種類名ホバーで文字の下線が伸びる（他は縮んだまま）」を追加（71 PASS）。verify-playthrough 5 PASS、verify-save-migration 28 PASS、verify-text-paging 32 PASS。スクリーンショット verify/121-command-label-hover.png（「調べる」の文字の下に金の線）。
+- キャッシュバスター v=20261225g（index.html）。

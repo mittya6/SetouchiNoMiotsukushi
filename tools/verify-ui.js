@@ -346,6 +346,28 @@ async function main() {
     '#command-menu .command-category[data-category="search"]').hover();
   await page.waitForTimeout(150);
 
+  // 2d. 種類名のホバーアニメーション（ADR-0057）: ホバー中の
+  // 「調べる」の文字の下線が伸び切り、ホバーしていない種類は
+  // 縮んだままであること
+  await page.waitForTimeout(450);
+  const labelUnderline = await page.evaluate(() => {
+    const scaleXOf = (category) => {
+      const label = document.querySelector(
+        `#command-menu .command-category[data-category="${category}"]` +
+        " .command-category-label");
+      const transform = getComputedStyle(label, "::after").transform;
+      const match = /matrix\(([^,]+),/.exec(transform || "");
+      return match ? Number(match[1]) : null;
+    };
+    return { search: scaleXOf("search"), move: scaleXOf("move") };
+  });
+  check("種類名ホバーで文字の下線が伸びる（他は縮んだまま）",
+    labelUnderline.search !== null && labelUnderline.search > 0.95 &&
+    labelUnderline.move !== null && labelUnderline.move < 0.05,
+    JSON.stringify(labelUnderline));
+  await page.screenshot({
+    path: path.join(ROOT, "verify/121-command-label-hover.png") });
+
   // 3. アイコンUI（ADR-0047／0049）: 種類の丸アイコンが1行に
   // 同じ大きさで並び、展開中の対象は2列で均等幅
   // （対象のポップアニメーションが終わってから配置を測る）

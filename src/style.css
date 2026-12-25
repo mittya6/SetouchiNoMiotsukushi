@@ -436,13 +436,48 @@ body {
 }
 
 .command-category-label {
+  position: relative;
   max-width: 100%;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+  padding: 0 2px 3px;
   font-size: calc(12px * var(--text-scale, 1));
   line-height: 1.2;
   letter-spacing: 0.04em;
+}
+
+/* 種類名（移動・話すなど）のホバーアニメーション（ADR-0057）。
+ * リンクのホバー見本（web-motion-lab link_hovereffect、下から
+ * 四番目）に倣い、文字の下に金の線が左から右へ伸びる。
+ * 離すときは右へ抜けて消える。キーボードのフォーカスでも
+ * 同じ線を出す。 */
+.command-category-label::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: #c9a86a;
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform 0.35s ease;
+}
+
+@media (hover: hover) {
+  #command-menu:not(.keyboard-nav) .command-category:hover
+    .command-category-label::after {
+    transform: scaleX(1);
+    transform-origin: left center;
+  }
+}
+
+#command-menu .command-category:focus-visible
+  .command-category-label::after {
+  transform: scaleX(1);
+  transform-origin: left center;
 }
 
 .command-category-label-long {
@@ -671,6 +706,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   #command-menu button { transition: none; }
   #command-menu .command-subcommand { animation: none; }
+  .command-category-label::after { transition: none; }
   #command-menu .command-category.active,
   #command-menu:not(.keyboard-nav) .command-category:hover {
     transform: none;
