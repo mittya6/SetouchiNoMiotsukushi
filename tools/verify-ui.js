@@ -550,7 +550,10 @@ async function main() {
   // 重なりそうなときは、コマンド部がアニメーションで押し上がって
   // 文章部に重なり（コマンドが前面）、フッターとは重ならない（ADR-0060）
   await page.setViewportSize({ width: 900, height: 560 });
-  await page.waitForTimeout(600); // margin-top の遷移（0.35s）完了待ち
+  // 押し上げはサブコマンドが出て溢れるときだけ（ADR-0062）なので、
+  // 「調べる」（対象3つ・2行）を展開してから測る
+  await page.locator("#command-menu .command-category").nth(1).hover();
+  await page.waitForTimeout(700); // margin-top の遷移（0.35s）完了待ち
   const pushed = await page.evaluate(() => {
     const rect = (id) => document.getElementById(id).getBoundingClientRect();
     const menu = document.getElementById("command-menu");
@@ -598,6 +601,64 @@ async function main() {
     restored.marginTop === "" && !restored.shifted &&
     restored.menuBottom <= restored.footerTop,
     JSON.stringify(restored));
+
+  // 4b3. サブコマンドが表示されていないときは、低い画面でも
+  // 押し上がらず文章部と重ならない（ADR-0062）。サブコマンド欄の
+  // 空き領域（2行分の最小高さ）を押し上げ判定に含めない。
+  // 展開して高さが溢れるときだけ押し上がって文章部に重なる
+  await page.setViewportSize({ width: 1200, height: 600 });
+  await page.mouse.move(600, 60); // 情景へ移して未選択に戻す
+  await page.waitForTimeout(600);
+  const unselectedLow = await page.evaluate(() => {
+    const rect = (id) => document.getElementById(id).getBoundingClientRect();
+    const menu = document.getElementById("command-menu");
+    return {
+      subCount: document.querySelectorAll(
+        "#command-menu .command-subcommand").length,
+      shifted: menu.classList.contains("is-shifted"),
+      marginTop: menu.style.marginTop,
+      menuTop: Math.round(rect("command-menu").top),
+      textBottom: Math.round(rect("text-window").bottom),
+      categoryBottom: Math.round(document.querySelector(
+        ".command-categories").getBoundingClientRect().bottom),
+      footerTop: Math.round(rect("footer-bar").top),
+    };
+  });
+  check("初期状態（サブコマンド非表示）は押し上がらず文章部と重ならない",
+    unselectedLow.subCount === 0 && !unselectedLow.shifted &&
+    unselectedLow.marginTop === "" &&
+    unselectedLow.menuTop >= unselectedLow.textBottom + 7 &&
+    unselectedLow.categoryBottom <= unselectedLow.footerTop,
+    JSON.stringify(unselectedLow));
+  await page.screenshot({
+    path: path.join(ROOT, "verify/136-command-no-overlap-initial.png") });
+  await page.locator("#command-menu .command-category").nth(1).hover();
+  await page.waitForTimeout(700); // 押し上げアニメーション完了待ち
+  const expandedLow = await page.evaluate(() => {
+    const rect = (id) => document.getElementById(id).getBoundingClientRect();
+    const menu = document.getElementById("command-menu");
+    return {
+      subCount: document.querySelectorAll(
+        "#command-menu .command-subcommand").length,
+      shifted: menu.classList.contains("is-shifted"),
+      marginTop: menu.style.marginTop,
+      menuTop: Math.round(rect("command-menu").top),
+      menuBottom: Math.round(rect("command-menu").bottom),
+      textBottom: Math.round(rect("text-window").bottom),
+      footerTop: Math.round(rect("footer-bar").top),
+    };
+  });
+  check("サブコマンド展開で溢れるときだけ押し上がって文章部に重なる",
+    expandedLow.subCount >= 3 && expandedLow.shifted &&
+    expandedLow.marginTop.startsWith("-") &&
+    expandedLow.menuTop < expandedLow.textBottom &&
+    expandedLow.menuBottom <= expandedLow.footerTop - 7,
+    JSON.stringify(expandedLow));
+  await page.screenshot({
+    path: path.join(ROOT, "verify/137-command-pushed-expanded-low.png") });
+  await page.mouse.move(600, 60);
+  await page.setViewportSize({ width: 900, height: 980 });
+  await page.waitForTimeout(600);
 
   // 4c. ギアボタンでパネルが開き、各種ボタン・音量・ガイドが見える
   await page.click("#gear-button");
@@ -1400,7 +1461,9 @@ async function main() {
     for (let i = 0; i < 30; i += 1) {
       await sleep(50);
       outro = stageState();
-      if (outro.outro && outro.opacity < 0.97) break;
+      // 薄く小さくなった途中状態を確実に拾う（早すぎると
+      // 不透明度・倍率の判定境界で不安定になる）
+      if (outro.outro && outro.opacity < 0.9 && outro.scale < 0.99) break;
     }
     const outroStillOpen = overlay();
     for (let i = 0; i < 30 && overlay(); i += 1) await sleep(100);

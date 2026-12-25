@@ -764,3 +764,10 @@
 - src/style.css: notebook-stage-intro（0.5s、opacity 0→1、scale 0.92→1）と notebook-stage-outro（0.35s、scale 1→0.94）、暗幕の notebook-overlay-intro/outro、notebook-stage-closed で見開きを隠す規則、reduced-motion で無効化を追加。
 - 検証: verify-uiに「手帳の出し入れ: 閉じたまま薄く小さく出てから開き、閉じてから薄く小さく消える」を追加し、手帳フリップ確認の待ち時間を新順序に合わせてポーリング化（75 PASS）。verify-playthrough 5 PASS、verify-save-migration 28 PASS、verify-text-paging 32 PASS。実プレイで HTML-in-Canvas 経路と CSS 3D フォールバック経路（drawElementImage を消して強制）の両方で、イントロ途中（閉じた表紙が薄く小さい）→表紙めくり→開いた状態→アウトロ途中（閉じた表紙のまま薄く小さい）→閉じる、JSエラーなしを確認。スクリーンショット verify/131-notebook-intro-mid.png、132-notebook-cover-flip-mid.png、133-notebook-opened.png、134-notebook-outro-mid.png、135-notebook-intro-fallback.png。
 - キャッシュバスター v=20261225m（index.html）。
+
+## 2026-12-25 サブコマンド非表示時は文章部と重ならないよう押し上げ判定を修正（ADR-0062）
+- 安田指摘: サブコマンドが表示されていないときから文章部とコマンド部が重なっている。サブコマンドが出て高さが溢れないとき以外は重ならないようにしてほしい（スクリーンショット添付、フェリー甲板・初期未選択で文章4行目が隠れていた）。
+- 原因: 押し上げ判定（adjustCommandPosition）がコマンド部全体の高さで測っていた。サブコマンド欄は未選択でも2行分の最小高さ（99px＋上余白13px、ADR-0055）を確保しているため、表示されているのが種類アイコンだけでも「フッターと重なる」と判定され、低い画面では常時押し上がっていた（1200x600で-39px、900x560で-67pxを実測）。
+- src/engine.js: commandContentHeight() を追加し、判定の高さは実際に表示されている中身だけ（未選択時は種類アイコン列の下端まで、展開時は最後の対象の下端＋下余白まで、1行だけなら1行分）で測る形にした。最小高さ自体は残し、空き領域はフッターの裏に隠れる。押し上げの仕組み（負マージン・0.35sアニメーション・コマンド前面）はADR-0060のまま。label・シナリオ・セーブ形式は不変。
+- 検証: verify-uiに「初期状態（サブコマンド非表示）は押し上がらず文章部と重ならない（1200x600、間隔8px）」「サブコマンド展開で溢れるときだけ押し上がって文章部に重なる（-39px、フッターとは重ならない）」を追加し、従来の押し上げチェック（900x560）は対象を展開してから測る形に更新。手帳アウトロの途中状態の拾い方も境界で不安定だったため条件を厳密化（77 PASS）。verify-playthrough 5 PASS、verify-save-migration 28 PASS、verify-text-paging 32 PASS。実プレイ相当の実測（1200x600／1200x640／1280x680／1920x1080／900x560）で初期状態は全て押し上げなし・間隔8px、展開時のみ必要な分だけ押し上がり、未選択に戻ると復帰することを確認。スクリーンショット verify/136-command-no-overlap-initial.png（4行目まで読める）、137-command-pushed-expanded-low.png（展開時のみ押し上がる）。
+- キャッシュバスター v=20261225n（index.html）。

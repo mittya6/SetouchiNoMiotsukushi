@@ -167,14 +167,35 @@ const el = {
  * 上下の移動は margin-top の transition でアニメーションする。
  * 押し上げ量は「文章部の下端＋間隔8px＋コマンド部の高さ」という
  * レイアウト上の自然な下端から測るので、移動アニメーションの
- * 途中でも目標値がぶれない */
+ * 途中でも目標値がぶれない。
+ * ただし高さは「実際に表示されている中身」だけで測る（ADR-0062）。
+ * サブコマンド欄は未選択でも2行分の最小高さを確保している
+ * （ADR-0055）ため、その空き領域まで含めて測ると、サブコマンドが
+ * 出ていないときから押し上がって文章部に重なってしまう。
+ * サブコマンドが出て高さが溢れるとき以外は重ならないようにする
+ * （2026-12-25 安田指摘） */
 let commandShift = 0;
+function commandContentHeight() {
+  const categoryRow = el.menu.querySelector(".command-categories");
+  const subBox = el.menu.querySelector(".command-subcommands");
+  if (!categoryRow || !subBox) return el.menu.offsetHeight;
+  if (!subBox.children.length) {
+    return categoryRow.offsetTop + categoryRow.offsetHeight;
+  }
+  let bottom = 0;
+  for (const child of subBox.children) {
+    bottom = Math.max(bottom, child.offsetTop + child.offsetHeight);
+  }
+  const paddingBottom =
+    parseFloat(getComputedStyle(subBox).paddingBottom) || 0;
+  return bottom + paddingBottom;
+}
 function adjustCommandPosition() {
   if (el.gameScreen.hidden) return;
   const footerRect = el.footerBar.getBoundingClientRect();
   if (!footerRect.height || !el.menu.offsetHeight) return;
   const naturalBottom = el.text.getBoundingClientRect().bottom + 8 +
-    el.menu.offsetHeight;
+    commandContentHeight();
   const next = Math.max(0, Math.ceil(naturalBottom - (footerRect.top - 8)));
   if (next === commandShift) return;
   commandShift = next;
