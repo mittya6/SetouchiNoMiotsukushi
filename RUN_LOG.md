@@ -745,3 +745,9 @@
 - src/engine.js: adjustCommandPosition() を追加。文章部の下端＋間隔8px＋コマンド部の高さから自然な下端を測り、フッター上端−8pxを超える分だけ負マージンで押し上げる。サブコマンド展開・未選択復帰・リサイズ・文字サイズ変更・オープニング終了時に測り直す。label・シナリオ・セーブ形式は不変。
 - 検証: verify-uiに「低い画面（900x560）でフッター下端＝画面下端、コマンド部が押し上がって文章部に重なり（前面）フッターと重ならず、画面を高くすると元に戻る」を追加し、タイトル枠とノートPCの旧前提チェックを新仕様に更新（73 PASS）。verify-playthrough 5 PASS、verify-save-migration 28 PASS、verify-text-paging 32 PASS。実プレイでデスクトップ1280x800（サブコマンド展開・フッター下端固定）、900x560（展開して押し上げ、コマンド下端502＜フッター上端511）、スマホ390x700（横スクロールなし、フッター左右8〜367・下端＝画面下端）、JSエラーなしを確認。スクリーンショット verify/126-footer-fixed-command-pushed.png、127-opening-footer-fixed.png、128-footer-fixed-desktop.png、129-footer-fixed-pushed-expanded.png、130-footer-fixed-mobile.png。
 - キャッシュバスター v=20261225j（index.html）。
+
+## 2026-12-25 コマンド種類名ホバーインをゆっくりに（ADR-0059調整）
+- 安田指摘: ホバーアウトはOK。ホバーインのとき、大きく広がった文字が中央へ引き締まるアニメーションが見えにくい。もう少しゆっくりにして、大きいときの透明度もすこし下げてほしい。
+- src/style.css: ホバー（:focus-visible含む）側の複製文字（::after）の遷移だけ0.4s→0.65sにし、不透明度のイージングを前倒し（cubic-bezier(0.15, 0.65, 0.2, 1)）にして、広がって大きい間から薄く見えるようにした。遷移はホバー側スタイルに書くため、ホバーアウトは基本遷移0.4sのまま不変。開始時の不透明度は0のままなので、非ホバー時に複製文字は見えない。label・シナリオ・セーブ形式は不変。
+- 検証: verify-uiに「ホバーインは0.65s・途中（約150ms）で広がった文字が薄く見える（不透明度0.25超・拡大1.1倍超）」を追加し74 PASS。verify-playthrough 5 PASS、verify-save-migration 28 PASS、verify-text-paging 32 PASS。スクリーンショット verify/124-command-label-hover-swap-mid.png（ホバー途中、「調べる」が広がったまま薄く見える）、123-command-label-hover-swap.png（完了後）。
+- キャッシュバスター v=20261225k（index.html）。

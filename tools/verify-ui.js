@@ -350,8 +350,32 @@ async function main() {
 
   // 2d. 種類名のホバーアニメーション（ADR-0059）: ホバー中の
   // 「調べる」は元の文字が消え、広がった複製文字が引き締まって
-  // 浮かび上がり切ること。ホバーしていない種類は元のまま
-  await page.waitForTimeout(600);
+  // 浮かび上がり切ること。ホバーしていない種類は元のまま。
+  // ホバーインは0.65sで、途中（約150ms）でも広がった文字が
+  // 薄く見えていること（不透明度の前倒し）
+  const labelSwapMid = await page.evaluate(() => {
+    const label = document.querySelector(
+      '#command-menu .command-category[data-category="search"]' +
+      " .command-category-label");
+    const after = getComputedStyle(label, "::after");
+    const match = /matrix\(([^,]+),/.exec(after.transform || "");
+    return {
+      afterOpacity: Number(after.opacity),
+      afterLetterSpacing: parseFloat(after.letterSpacing),
+      afterScale: match ? Number(match[1]) : null,
+      transitionDuration: after.transitionDuration,
+    };
+  });
+  check("種類名ホバーインはゆっくりで、広がった文字が薄く見える",
+    labelSwapMid.transitionDuration.includes("0.65s") &&
+    labelSwapMid.afterOpacity > 0.25 &&
+    labelSwapMid.afterOpacity < 0.95 &&
+    labelSwapMid.afterScale !== null &&
+    labelSwapMid.afterScale > 1.1,
+    JSON.stringify(labelSwapMid));
+  await page.screenshot({
+    path: path.join(ROOT, "verify/124-command-label-hover-swap-mid.png") });
+  await page.waitForTimeout(650);
   const labelSwap = await page.evaluate(() => {
     const stateOf = (category) => {
       const label = document.querySelector(
