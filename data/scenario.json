@@ -772,7 +772,7 @@
             {
               "bgm": "title",
               "expression": "normal",
-              "image": "img/scene/ferry_tetsuhama.png?v=20261218a",
+              "image": "img/scene/ferry_tetsuhama.png?v=20261225o",
               "mood": {
                 "time": "morning",
                 "weather": "clear"
@@ -820,7 +820,7 @@
           "lines": [
             {
               "bgm": "ending",
-              "image": "img/scene/ferry_kagura.png?v=20261222g",
+              "image": "img/scene/ferry_kagura.png?v=20261225o",
               "mood": {
                 "time": "morning",
                 "weather": "clear"
@@ -886,7 +886,7 @@
           "lines": [
             {
               "bgm": "ending",
-              "image": "img/scene/ferry_mikan.png?v=20261222g",
+              "image": "img/scene/ferry_mikan.png?v=20261225o",
               "mood": {
                 "time": "morning",
                 "weather": "clear"

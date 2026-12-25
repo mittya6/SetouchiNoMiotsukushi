@@ -235,3 +235,36 @@ Edit the existing image, keeping the exact same room composition, viewpoint, fur
 
 - 生成時 1344 × 756 px、表示用に 1008 × 567 px へリサイズ・256色減色圧縮（447KB）
 - 目視確認：人物なし、読める文字なし、ロゴ風装飾なし。明るいクリーム色の布製トート風往診鞄に差し替わり、机と引き出し・本棚・ベッド・窓の向こうの朝の海は従来の構図を維持
+
+## 23. img/scene/ferry_tetsuhama.png — フェリー「しおかぜ」で鉄浜島へ（第2章冒頭、2026-12-25再生成）
+
+安田指摘「鉄浜島、蜜柑島へ向かうときの風景画像は変わったが、船の画像が同じだから、別の船に乗ってることがわかるような画像にしてほしい」。航路ごとの船を一目で見分けられるよう、Antigravity CLI（agy）で3航路分をまとめて再生成した。「しおかぜ」は3隻でいちばん大きい白い鋼鉄製カーフェリーとして描いた。
+
+```
+aboard Shiokaze, the largest of the three: a sturdy white steel island car ferry, autumn 1984, clear morning in the Seto Inland Sea. View diagonally from its broad upper passenger deck, with a substantial enclosed white cabin wall and a row of square windows along the left side, a deep navy-blue stripe, riveted steel deck, a glimpse of the vehicle deck and folded loading ramp below, one orange life ring. Ahead/right is Tetsuhama island: rusty shipyard gantry cranes, dry dock, workers houses, green hill. The ship should feel comparatively large, industrial, and reliable. Wide 16:9 landscape composition, painterly semi-realistic watercolor illustration style like 1980s Japanese adventure game background art, muted colors, delicate ink outlines, visible watercolor paper texture, no people, no text, no letters, no readable signs, no logos, no watermark. Do not reuse the composition of a weathered white steel railing across the lower half with one orange life ring at lower right.
+```
+
+- 生成時 1344 × 756 px、表示用に 1008 × 567 px へリサイズ・256色減色圧縮（409KB）
+- 目視確認：人物なし、読める文字なし。白い客室壁と四角い窓・紺の帯・車両甲板とランプで大型カーフェリーだと分かり、鉄浜島のクレーンとドックが見える
+
+## 24. img/scene/ferry_kagura.png — フェリー「かぐら丸」で神楽島へ（第3章冒頭、2026-12-25再生成）
+
+本文で「潮見島航路の『しおかぜ』とは別の船だ」と明言しているのに、甲板の絵が「しおかぜ」とまったく同じだったため、同じ作業で差し替えた。中型の古い旅客船として描いた。
+
+```
+aboard Kagura-maru, a medium-sized older passenger ferry, clearly different from Shiokaze, autumn 1984, clear morning in the Seto Inland Sea. View from a narrower side deck beneath a cream canvas awning supported by slender posts; warm cream cabin with vermilion-red roof edge and trim, varnished wooden benches, dark wood handrail, a red-and-white life ring, neatly coiled rope. Ahead is Kagura island in morning: harbor fishing boats, tiled-roof houses, stone stairway to a small Shinto shrine, festival nobori banners and paper lanterns. The boat should feel local, warm, and slightly old-fashioned, inherited from the captain's father. Wide 16:9 landscape composition, painterly semi-realistic watercolor illustration style like 1980s Japanese adventure game background art, muted colors, delicate ink outlines, visible watercolor paper texture, no people, no text, no letters, no readable signs, no logos, no watermark.
+```
+
+- 生成時 1344 × 756 px、表示用に 1008 × 567 px へリサイズ・256色減色圧縮（408KB）
+- 目視確認：人物なし、読める文字なし（幟は無地）。帆布の日よけ・朱色の縁取り・木のベンチと木製手すりで「しおかぜ」とは別の船だと分かり、神楽島の港・石段・提灯が見える
+
+## 25. img/scene/ferry_mikan.png — フェリー「ゆうなぎ」で蜜柑島へ（第4章冒頭、2026-12-25再生成）
+
+本文どおり「小さな船」として、元漁師の船長が操る漁船転用の小舟に描き替えた。
+
+```
+aboard Yuunagi, by far the smallest: a tiny open wooden passenger boat converted from a fishing boat, captained by a former fisherman, autumn 1984, clear morning in the Seto Inland Sea. Low viewpoint close to the water from inside the boat; dark green painted wooden gunwale and hull edge in the foreground, simple rope-and-post rail, black tire fenders, worn wooden bench, coiled fishing rope, a few wooden crates filled with mikan oranges. Absolutely no broad white steel ferry deck, no tall white railing, and no orange life ring. Ahead is Mikan island: terraced mikan orchards with orange fruit, stone retaining walls, tiny harbor and fishing boats. The boat should feel intimate, low, rustic, and close to the sea. Wide 16:9 landscape composition, painterly semi-realistic watercolor illustration style like 1980s Japanese adventure game background art, muted colors, delicate ink outlines, visible watercolor paper texture, no people, no text, no letters, no readable signs, no logos, no watermark.
+```
+
+- 生成時 1344 × 756 px、表示用に 1008 × 567 px へリサイズ・256色減色圧縮（371KB）
+- 目視確認：人物なし、読める文字なし。緑の木製舷側・ロープの手すり・タイヤの防舷材・蜜柑の木箱で小舟だと分かり、蜜柑島の段々畑が見える
