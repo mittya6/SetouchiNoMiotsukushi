@@ -160,6 +160,29 @@ const el = {
   mapToast: document.getElementById("map-toast"),
 };
 
+/* フッターは画面下部に固定する（ADR-0060）。サブコマンドが増えて
+ * コマンド部がフッターと重なりそうなときは、コマンド部全体を
+ * 負マージンで押し上げて重ならないようにする。文章部と重なるのは
+ * 構わない（コマンド部が前面、z-index は style.css 側）。
+ * 上下の移動は margin-top の transition でアニメーションする。
+ * 押し上げ量は「文章部の下端＋間隔8px＋コマンド部の高さ」という
+ * レイアウト上の自然な下端から測るので、移動アニメーションの
+ * 途中でも目標値がぶれない */
+let commandShift = 0;
+function adjustCommandPosition() {
+  if (el.gameScreen.hidden) return;
+  const footerRect = el.footerBar.getBoundingClientRect();
+  if (!footerRect.height || !el.menu.offsetHeight) return;
+  const naturalBottom = el.text.getBoundingClientRect().bottom + 8 +
+    el.menu.offsetHeight;
+  const next = Math.max(0, Math.ceil(naturalBottom - (footerRect.top - 8)));
+  if (next === commandShift) return;
+  commandShift = next;
+  el.menu.style.marginTop = next ? `-${next}px` : "";
+  el.menu.classList.toggle("is-shifted", next > 0);
+}
+window.addEventListener("resize", adjustCommandPosition);
+
 /* ---- 保存（IndexedDBのみ、ADR-0030） ----
  * PLiCyのクラウドセーブはIndexedDBをコピーする仕様のため、
  * セーブ・設定・音量はすべてIndexedDBに保存する。
@@ -249,6 +272,8 @@ const settings = { textSpeed: 12, textScale: 1 }; // 保存値は起動時に hy
 function applyTextScale() {
   document.documentElement.style.setProperty(
     "--text-scale", String(settings.textScale));
+  // 文字が大きくなるとコマンド部も伸びるので押し上げ量を測り直す
+  adjustCommandPosition();
 }
 
 function saveSettings() {
@@ -2185,7 +2210,10 @@ function renderSubcommands() {
   const group = state.commandGroups
     .find((g) => g.def.id === state.commandCategory);
   box.innerHTML = "";
-  if (!group) return;
+  if (!group) {
+    adjustCommandPosition();
+    return;
+  }
   box.setAttribute("aria-label", `${group.def.label}の対象`);
   // 推理は問いを見出しにして選択肢を直接並べる（ADR-0050）
   const question = (group.entries.find(({ cmd }) => cmd.question) || {})
@@ -2201,6 +2229,8 @@ function renderSubcommands() {
     btn.classList.add("command-subcommand");
     box.appendChild(btn);
   });
+  // 対象が増えてフッターと重なりそうなら押し上げる（ADR-0060）
+  adjustCommandPosition();
 }
 
 function activateCommandCategory(categoryId) {
@@ -3782,6 +3812,7 @@ function leaveOpening() {
   gameStarted = true;
   el.opening.hidden = true;
   el.gameScreen.hidden = false;
+  adjustCommandPosition();
   el.text.focus(); // Enter／スペースのページ送りをすぐ使えるように
 }
 

@@ -195,8 +195,10 @@ async function main() {
       textTop: Math.round(openingRect.text.top),
       textBottom: Math.round(openingRect.text.bottom),
       footerTop: Math.round(openingRect.footer.top) }));
-  check("タイトル・はじめる枠の高さ＝コマンド枠の高さ",
-    Math.abs(openingRect.card.h - gameRect.commands.h) <= 1 &&
+  // フッターは画面下部固定で流れの外（ADR-0060）なので、その分だけ
+  // タイトル枠がコマンド枠より高くなる
+  check("タイトル・はじめる枠の高さ≧コマンド枠の高さ・幅は同じ",
+    openingRect.card.h >= gameRect.commands.h - 1 &&
     Math.abs(openingRect.card.w - gameRect.commands.w) <= 1,
     JSON.stringify({ card: openingRect.card, commands: gameRect.commands }));
   check("オープニングフッター＝プレイ中のフッター位置",
@@ -519,6 +521,59 @@ async function main() {
     layout.titleInFooter && layout.chapterInFooter && layout.gearInFooter &&
     layout.buttonsInGearPanel,
     JSON.stringify(layout));
+
+  // 4b2. フッターは画面下部固定。画面が低くてコマンド部がフッターと
+  // 重なりそうなときは、コマンド部がアニメーションで押し上がって
+  // 文章部に重なり（コマンドが前面）、フッターとは重ならない（ADR-0060）
+  await page.setViewportSize({ width: 900, height: 560 });
+  await page.waitForTimeout(600); // margin-top の遷移（0.35s）完了待ち
+  const pushed = await page.evaluate(() => {
+    const rect = (id) => document.getElementById(id).getBoundingClientRect();
+    const menu = document.getElementById("command-menu");
+    const cs = getComputedStyle(menu);
+    return {
+      footerBottom: Math.round(rect("footer-bar").bottom),
+      innerH: window.innerHeight,
+      footerPosition: getComputedStyle(
+        document.getElementById("footer-bar")).position,
+      menuTop: Math.round(rect("command-menu").top),
+      menuBottom: Math.round(rect("command-menu").bottom),
+      textBottom: Math.round(rect("text-window").bottom),
+      footerTop: Math.round(rect("footer-bar").top),
+      marginTop: menu.style.marginTop,
+      shifted: menu.classList.contains("is-shifted"),
+      transition: cs.transitionProperty + " " + cs.transitionDuration,
+      menuZ: Number(cs.zIndex),
+      textZ: Number(getComputedStyle(
+        document.getElementById("text-window")).zIndex),
+    };
+  });
+  check("フッター画面下部固定・コマンド押し上げで文章に重なりフッターと重ならない",
+    pushed.footerPosition === "fixed" &&
+    pushed.footerBottom === pushed.innerH &&
+    pushed.shifted && pushed.marginTop.startsWith("-") &&
+    pushed.menuBottom <= pushed.footerTop - 7 &&
+    pushed.menuTop < pushed.textBottom &&
+    pushed.menuZ > pushed.textZ &&
+    pushed.transition.includes("margin-top") &&
+    pushed.transition.includes("0.35s"),
+    JSON.stringify(pushed));
+  await page.screenshot({
+    path: path.join(ROOT, "verify/126-footer-fixed-command-pushed.png") });
+  await page.setViewportSize({ width: 900, height: 980 });
+  await page.waitForTimeout(600);
+  const restored = await page.evaluate(() => {
+    const menu = document.getElementById("command-menu");
+    return { marginTop: menu.style.marginTop,
+      shifted: menu.classList.contains("is-shifted"),
+      menuBottom: Math.round(menu.getBoundingClientRect().bottom),
+      footerTop: Math.round(
+        document.getElementById("footer-bar").getBoundingClientRect().top) };
+  });
+  check("画面が高くなるとコマンド部は元の位置へ戻る",
+    restored.marginTop === "" && !restored.shifted &&
+    restored.menuBottom <= restored.footerTop,
+    JSON.stringify(restored));
 
   // 4c. ギアボタンでパネルが開き、各種ボタン・音量・ガイドが見える
   await page.click("#gear-button");
@@ -987,8 +1042,9 @@ async function main() {
     laptopFit.scrollH <= laptopFit.innerH &&
     laptopFit.footerBottom <= laptopFit.innerH,
     JSON.stringify(laptopFit));
-  check("ノートPC 1366x768 オープニング高さ＝ゲーム画面・スクロールなし",
-    Math.abs(laptopOpening.bottom - laptopFit.footerBottom) <= 1 &&
+  // フッターは画面下部固定（ADR-0060）なので下端は画面下端と一致する
+  check("ノートPC 1366x768 フッター下端＝画面下端・オープニングもスクロールなし",
+    laptopFit.footerBottom === laptopFit.innerH &&
     laptopOpening.scrollH <= laptopOpening.innerH,
     JSON.stringify({ laptopOpening, footerBottom: laptopFit.footerBottom }));
   check("ノートPC 1366x768 オープニング幅・左右位置＝ゲーム画面",
@@ -1102,19 +1158,33 @@ async function main() {
       while (subcommands.children.length < 6) {
         subcommands.appendChild(subcommands.children[0].cloneNode(true));
       }
+      // 複製で伸びた分を押し上げ判定に反映させる（ADR-0060）
+      window.dispatchEvent(new Event("resize"));
       const footer = document.getElementById("footer-bar")
         .getBoundingClientRect();
       return {
         scrollH: document.documentElement.scrollHeight,
         innerH: window.innerHeight,
         footerBottom: Math.round(footer.bottom),
+        footerTop: Math.round(footer.top),
+        menuBottom: Math.round(document.getElementById("command-menu")
+          .getBoundingClientRect().bottom),
         sceneTop: Math.round(document.getElementById("scene-view")
           .getBoundingClientRect().top),
       };
     });
+    await laptop.waitForTimeout(500); // 押し上げアニメーション完了待ち
+    const fitAfter = await laptop.evaluate(() => ({
+      menuBottom: Math.round(document.getElementById("command-menu")
+        .getBoundingClientRect().bottom),
+      footerTop: Math.round(document.getElementById("footer-bar")
+        .getBoundingClientRect().top),
+    }));
     check(`ノートPC ${w}x${h} でアイコン6種・対象6つでもスクロールなし`,
       fit.scrollH <= fit.innerH && fit.footerBottom <= fit.innerH &&
-      fit.sceneTop <= 10, JSON.stringify(fit));
+      fit.sceneTop <= 10 &&
+      fitAfter.menuBottom <= fitAfter.footerTop,
+      JSON.stringify({ ...fit, ...fitAfter }));
     await laptop.screenshot({ path: path.join(ROOT, shot) });
     await laptop.close();
   }

@@ -738,3 +738,10 @@
 - src/style.css: ADR-0057の下線スライドを削除。ホバー時は元の文字を0.18sで透明に消し、複製文字（.command-category-label::after、content: attr(data-label)）を字間+0.34em・拡大1.35倍・透明から0.4sで通常字間・等倍・白文字へ引き締まりながら浮かび上がらせる。離すと逆再生。字間の基準はCSS変数--label-spacing（通常0.04em、5文字以上の長い種類名とスマホ幅は0）で切り替え、複製文字が円からはみ出しても切り取らないようoverflowを外した。:focus-visibleでも同じ、無効化時は出さない、prefers-reduced-motionでは遷移無効。src/engine.js: 種類名spanにdata-labelを追加。label・シナリオ・セーブ形式は不変。
 - 検証: verify-uiのホバー確認を文字入れ替え（元の文字が透明、複製が不透明・通常字間・等倍、他は元のまま）に更新し71 PASS。verify-playthrough 5 PASS、verify-save-migration 28 PASS、verify-text-paging 32 PASS。実プレイでホバー途中（130ms時点、元の文字ほぼ透明・複製が字間1.19px・1.06倍で浮上中）と完了後をスクリーンショット確認（verify/123-command-label-hover-swap.png、124-command-label-hover-swap-mid.png、125-command-label-hover-swap-settled.png）、JSエラーなし。
 - キャッシュバスター v=20261225i（index.html）。
+
+## 2026-12-25 フッター画面下部固定とコマンド押し上げ（ADR-0060）
+- 安田指示: タイトルやギアアイコンのフッター部は画面下部固定。コマンドをhoverしてサブコマンドが出たときにフッターと重なる場合は、コマンド部とサブコマンド部を押し上げて表示する。コマンド部と文章部が重なっても構わず、その場合はコマンド部が上になるように重ねる。上下に動くときはアニメーションで動く。
+- src/style.css: #footer-bar と #opening-footer を position:fixed・画面下端・列幅（760px、スマホは画面幅−16px）にし、地色を敷いた。#command-menu は position:relative・z-index:5（文章部は z-index:1）で、margin-top の transition 0.35s で上下移動をアニメーションする。押し上がっている間（.is-shifted）は地色と影を敷く。body の下余白にフッター分57pxを確保。prefers-reduced-motion では遷移無効。
+- src/engine.js: adjustCommandPosition() を追加。文章部の下端＋間隔8px＋コマンド部の高さから自然な下端を測り、フッター上端−8pxを超える分だけ負マージンで押し上げる。サブコマンド展開・未選択復帰・リサイズ・文字サイズ変更・オープニング終了時に測り直す。label・シナリオ・セーブ形式は不変。
+- 検証: verify-uiに「低い画面（900x560）でフッター下端＝画面下端、コマンド部が押し上がって文章部に重なり（前面）フッターと重ならず、画面を高くすると元に戻る」を追加し、タイトル枠とノートPCの旧前提チェックを新仕様に更新（73 PASS）。verify-playthrough 5 PASS、verify-save-migration 28 PASS、verify-text-paging 32 PASS。実プレイでデスクトップ1280x800（サブコマンド展開・フッター下端固定）、900x560（展開して押し上げ、コマンド下端502＜フッター上端511）、スマホ390x700（横スクロールなし、フッター左右8〜367・下端＝画面下端）、JSエラーなしを確認。スクリーンショット verify/126-footer-fixed-command-pushed.png、127-opening-footer-fixed.png、128-footer-fixed-desktop.png、129-footer-fixed-pushed-expanded.png、130-footer-fixed-mobile.png。
+- キャッシュバスター v=20261225j（index.html）。

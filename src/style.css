@@ -15,7 +15,9 @@ body {
   font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
   display: flex;
   justify-content: center;
-  padding: 8px 16px;
+  /* 下余白は画面下部固定フッター（高さ49px＋間隔8px）の分を空ける。
+   * スクロールし切ったときにコマンド部がフッターの下に隠れない */
+  padding: 8px 16px 57px;
 }
 
 #game {
@@ -24,7 +26,7 @@ body {
   --scene-h: clamp(210px, 37vh, 300px);
 }
 
-/* ゲーム画面：画像→本文→コマンド→フッターの順。
+/* ゲーム画面：画像→本文→コマンドの順（フッターは画面下部固定、ADR-0060）。
  * ノートPCの表示領域（高さ768px前後、ブラウザ枠を引くと約660px）でも
  * スクロールなしに収まるよう、情景の高さは画面高さに追従させる */
 #game-screen {
@@ -57,11 +59,21 @@ body {
 }
 
 /* フッター常時表示はタイトル・章タイトル・ギアボタンのみ（ADR-0032）。
- * ログ・セーブなどの各種UIはギアボタンで開くパネルに収納する */
+ * ログ・セーブなどの各種UIはギアボタンで開くパネルに収納する。
+ * 画面下部に固定し（2026-12-25 安田指示、ADR-0060）、幅と左右位置は
+ * ゲーム画面の列（760px）に揃える。コマンド部が下に伸びてきても
+ * フッターは動かず、コマンド部側が押し上がる（engine.js の
+ * adjustCommandPosition）。下にコンテンツが透けないよう地色を敷く */
 #footer-bar {
-  position: relative;
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 0;
+  width: min(760px, calc(100% - 32px));
+  z-index: 12;
+  background: #10151c;
   border-top: 1px solid #3a4356;
-  padding-top: 6px;
+  padding: 6px 0 8px;
 }
 
 #footer-main {
@@ -320,6 +332,8 @@ body {
  * 右側の余白はページ送りインジケータ（▼）の置き場所。 */
 #text-window {
   position: relative;
+  /* 押し上がったコマンド部（z-index:5）と重なったらコマンドが上 */
+  z-index: 1;
   height: calc(1.8em * 4 + 26px); /* 4行＋上下余白24＋枠線2 */
   overflow: hidden;
   background: #171e29;
@@ -371,6 +385,21 @@ body {
  * （手帳だけはその一覧の最後にも付ける）。 */
 #command-menu {
   display: block;
+  /* フッター固定に伴い、サブコマンドが増えてフッターと重なりそうな
+   * ときは負マージンで押し上げる（ADR-0060）。文章部と重なっても
+   * よく、その場合はコマンド部が前面に来る。上下移動は
+   * margin-top の transition でアニメーションする */
+  position: relative;
+  z-index: 5;
+  transition: margin-top 0.35s ease;
+}
+
+/* 押し上がって文章部に重なっている間は、下の文章が隙間から
+ * 見えて読みにくくならないよう地色と影を敷く */
+#command-menu.is-shifted {
+  background: rgba(16, 21, 28, 0.94);
+  border-radius: 16px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
 }
 
 #command-menu button {
@@ -547,7 +576,7 @@ body {
 }
 
 /* 未選択・対象が1〜2件でも下段の高さをそろえ、種類を展開・
- * 切り替えるたびにフッターの位置が跳ねないようにする
+ * 切り替えるたびにコマンド部が上下に跳ねないようにする
  * （対象2行分＋下余白。3件以上は必要なだけ伸びる、ADR-0055） */
 .command-subcommands {
   min-height: 99px;
@@ -723,6 +752,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  #command-menu { transition: none; }
   #command-menu button { transition: none; }
   #command-menu .command-subcommand { animation: none; }
   .command-category-label,
@@ -863,7 +893,7 @@ input[type="range"].volume-range::-moz-range-thumb {
  * その間はタイトルとはじめるボタンの枠を上、副題と注記の説明文枠を
  * 下にする（ADR-0054）。
  * 全体の高さはUI含めたゲーム画面全体と揃える。ここは起動直後の
- * 概算（情景＋タイトル144＋説明文141.2＋フッター41＋間隔24）で、
+ * 概算で、
  * シナリオ読み込み後は engine.js の syncOpeningHeight() がゲーム
  * 画面の実測値にぴったり合わせる（コマンドの折り返し等で実高さが
  * 変わる環境でも一致させるため）。タイトル枠（#opening-card）は
@@ -999,13 +1029,20 @@ input[type="range"].volume-range::-moz-range-thumb {
   background: #36496a;
 }
 
-/* フッターの場所：#footer-bar と同じ高さ（枠線1＋余白6＋中身34）で、
- * 開始時に本物のフッターへ跳ねずに切り替わる。ギアは開始後に現れる */
+/* フッターの場所：本物のフッターと同じく画面下部固定（ADR-0060）で、
+ * 同じ高さ（枠線1＋余白6＋中身34＋下余白8）・同じ幅に置き、開始時に
+ * 本物のフッターへ跳ねずに切り替わる。ギアは開始後に現れる */
 #opening-footer {
-  flex: 0 0 auto;
-  height: 41px;
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 0;
+  width: min(760px, calc(100% - 32px));
+  z-index: 12;
+  height: 49px;
+  background: #10151c;
   border-top: 1px solid #3a4356;
-  padding-top: 6px;
+  padding: 6px 0 8px;
   display: flex;
   align-items: center;
 }
@@ -1127,10 +1164,11 @@ input[type="range"].volume-range::-moz-range-thumb {
 }
 
 @media (max-width: 560px) {
-  body { padding: 8px; }
+  body { padding: 8px 8px 57px; }
+  #footer-bar, #opening-footer { width: calc(100% - 16px); }
   #game { --scene-h: clamp(190px, 30vh, 232px); }
   #game-title { font-size: 16px; letter-spacing: 0.2em; }
-  /* 概算：情景＋本文132＋コマンド（折り返し込み）182＋フッター41＋間隔24。
+  /* 概算。
    * 実測への一致は syncOpeningHeight() が行う */
   #opening-screen { height: calc(var(--scene-h) + 379px); }
   #opening-title { font-size: 28px; margin-bottom: 12px; }
