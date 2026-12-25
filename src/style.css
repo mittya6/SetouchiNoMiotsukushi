@@ -1345,6 +1345,52 @@ input[type="range"].volume-range::-moz-range-thumb {
   max-height: min(92vh, 720px);
   background: transparent;
   border: none;
+  transform-origin: center;
+}
+/* 手帳の出し入れ（ADR-0061）: 開くときは閉じた手帳を透明から
+ * フェードイン＆スケールアップで出してから表紙をめくり、
+ * 閉じるときは表紙を閉じてからフェードアウト＆スケールダウン
+ * する。パネルと表紙フリップ層に同じクラスを付け、フリップ層の
+ * 拡大中心は engine.js がパネル中央に合わせる。時間は
+ * engine.js の NOTEBOOK_INTRO_MS / NOTEBOOK_OUTRO_MS と同じ */
+.notebook-intro {
+  animation: notebook-stage-intro 0.5s cubic-bezier(.2,.7,.3,1) both;
+}
+.notebook-outro {
+  animation: notebook-stage-outro 0.35s ease-in both;
+}
+/* 出し入れの間は閉じた表紙だけ。半透明の表紙の下から見開きが
+ * 透けないようページを隠す（本の縁と付箋タブは残る） */
+#panel.notebook-stage-closed .notebook-spread {
+  visibility: hidden;
+}
+@keyframes notebook-stage-intro {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes notebook-stage-outro {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(0.94); }
+}
+/* 背景の暗幕も手帳と同じ時間でフェードさせる */
+#panel-overlay.notebook-overlay-intro {
+  animation: notebook-overlay-intro 0.5s ease both;
+}
+#panel-overlay.notebook-overlay-outro {
+  animation: notebook-overlay-outro 0.35s ease-in both;
+}
+@keyframes notebook-overlay-intro {
+  from { background-color: rgba(8, 12, 18, 0); }
+  to { background-color: rgba(8, 12, 18, 0.78); }
+}
+@keyframes notebook-overlay-outro {
+  from { background-color: rgba(8, 12, 18, 0.78); }
+  to { background-color: rgba(8, 12, 18, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .notebook-intro, .notebook-outro,
+  #panel-overlay.notebook-overlay-intro,
+  #panel-overlay.notebook-overlay-outro { animation: none; }
 }
 #panel.panel-notebook #panel-header {
   border-bottom: none;

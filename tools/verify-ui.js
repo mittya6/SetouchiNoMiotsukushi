@@ -1289,9 +1289,33 @@ async function main() {
     const gameLeft = () =>
       document.getElementById("game").getBoundingClientRect().left;
     const gameLeftBefore = gameLeft();
+    // 出し入れの途中状態（ADR-0061）: パネルの不透明度と拡大率
+    const stageState = () => {
+      const panel = document.getElementById("panel");
+      const cs = getComputedStyle(panel);
+      const m = /matrix\(([^)]+)\)/.exec(cs.transform || "");
+      return {
+        opacity: parseFloat(cs.opacity),
+        scale: m ? parseFloat(m[1].split(",")[0]) : 1,
+        intro: panel.classList.contains("notebook-intro"),
+        outro: panel.classList.contains("notebook-outro"),
+        coverLayer: !document.getElementById("notebook-flip").hidden,
+      };
+    };
+    const openStart = performance.now();
     document.querySelector(
       '#command-menu .command-category[data-category="notebook"]').click();
-    await sleep(300);
+    // イントロ（500ms）の途中: 閉じた表紙のまま薄く小さく出ている。
+    // 負荷で時刻がずれるので、途中状態を拾うまで短く刻んで測る
+    let intro = stageState();
+    for (let i = 0; i < 20; i += 1) {
+      await sleep(30);
+      intro = stageState();
+      if (intro.intro && intro.opacity > 0.2) break;
+    }
+    const introMode = mode();
+    // イントロが終わって表紙をめくっている途中（開始から約700ms）
+    await sleep(Math.max(0, 700 - (performance.now() - openStart)));
     const opening = mode();
     // モーダルの中に本（見開き＋付箋タブ）が置かれているか（ADR-0052）
     const bookEl = document.querySelector(".notebook-book");
@@ -1311,6 +1335,7 @@ async function main() {
         ".notebook-index-tabs button")].map((b) => b.textContent.trim()),
     };
     await sleep(1100);
+    for (let i = 0; i < 20 && mode() !== null; i += 1) await sleep(100);
     const opened = mode();
     const gameLeftOpen = gameLeft();
     // ページめくりの途中状態（軸・紙の位置と幅）を測る。
@@ -1368,8 +1393,19 @@ async function main() {
     await sleep(250);
     const closing = mode();
     const stillOpen = overlay();
-    await sleep(900);
-    return { opening, opened, tabFlip, tabFlipBack, backDone,
+    // 表紙が閉じたあとのアウトロ（350ms）の途中:
+    // 閉じた表紙を残したまま薄く小さくなっている。
+    // 表紙を閉じる時間は負荷でずれるので、途中状態を拾うまで待つ
+    let outro = stageState();
+    for (let i = 0; i < 30; i += 1) {
+      await sleep(50);
+      outro = stageState();
+      if (outro.outro && outro.opacity < 0.97) break;
+    }
+    const outroStillOpen = overlay();
+    for (let i = 0; i < 30 && overlay(); i += 1) await sleep(100);
+    return { intro, introMode, outro, outroStillOpen,
+      opening, opened, tabFlip, tabFlipBack, backDone,
       forwardSheet, backSheet, beforeBack, backImmediate,
       backNextFrames, backEarly, backBeforeLand, backAfterLand,
       closing, stillOpen, book,
@@ -1405,6 +1441,20 @@ async function main() {
     flipProbe.book.tabProtrudes &&
     flipProbe.book.tabOrder.join(",") === "証拠品,人物メモ,推理,地図",
     JSON.stringify(flipProbe));
+  // 手帳の出し入れ（ADR-0061）: 開くときは閉じた表紙のまま
+  // フェードイン＆スケールアップしてから表紙をめくり、閉じるときは
+  // 表紙を閉じてからフェードアウト＆スケールダウンすること
+  check("手帳の出し入れ: 閉じたまま薄く小さく出てから開き、閉じてから薄く小さく消える",
+    flipProbe.intro.intro && flipProbe.intro.coverLayer &&
+    flipProbe.intro.opacity > 0.05 && flipProbe.intro.opacity < 0.95 &&
+    flipProbe.intro.scale > 0.9 && flipProbe.intro.scale < 0.995 &&
+    (flipProbe.introMode === "html-in-canvas" ||
+      flipProbe.introMode === "css-3d") &&
+    flipProbe.outro.outro && flipProbe.outro.coverLayer &&
+    flipProbe.outro.opacity > 0.05 && flipProbe.outro.opacity < 0.95 &&
+    flipProbe.outro.scale > 0.92 && flipProbe.outro.scale < 0.995 &&
+    flipProbe.outroStillOpen && flipProbe.closed,
+    JSON.stringify({ intro: flipProbe.intro, outro: flipProbe.outro }));
 
   // scrollbar-gutter: stable（2026-12-24 安田指示）: html に付いていて、
   // ページのスクロールバーが出入りしても中央寄せのゲーム画面が

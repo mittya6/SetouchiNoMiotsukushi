@@ -1341,9 +1341,17 @@ const NOTEBOOK_TAB_ORDER = ["evidence", "people", "deduction", "map"];
 const NOTEBOOK_COVER_OPEN_MS = 1150;
 const NOTEBOOK_COVER_CLOSE_MS = 800;
 const NOTEBOOK_PAGE_FLIP_MS = 650;
+// 開くときは閉じた手帳を透明からフェードイン＆スケールアップで
+// 出してから表紙をめくる。閉じるときは表紙を閉じてから
+// フェードアウト＆スケールダウンする（2026-12-25 安田指示、
+// ADR-0061）。時間は style.css の notebook-stage-intro/outro と
+// 同じ値にすること
+const NOTEBOOK_INTRO_MS = 500;
+const NOTEBOOK_OUTRO_MS = 350;
 let notebookFlipAnim = null; // { finish } 実行中のフリップ
 let notebookClosing = false; // 表紙を閉じている途中
 let notebookCoverProgress = 0; // 表紙の開き具合（0=閉、1=開）
+let notebookStageTimer = null; // イントロ後始末／アウトロ完了のタイマー
 let lastNotebookTab = null;
 
 function reducedMotion() {
@@ -1357,6 +1365,43 @@ function htmlInCanvasSupported() {
 
 function cancelNotebookFlip() {
   if (notebookFlipAnim) notebookFlipAnim.finish();
+}
+
+/* 手帳の出し入れ（フェード＋スケール、ADR-0061）。
+ * パネル（本と見出し）と表紙フリップ層は別要素なので、同じ
+ * アニメーションを両方に付け、フリップ層の拡大中心をパネル
+ * 中央に合わせて一緒に動かす。背景の暗幕も同じ時間で
+ * フェードさせる。 */
+function clearNotebookStageTimer() {
+  if (notebookStageTimer) {
+    clearTimeout(notebookStageTimer);
+    notebookStageTimer = null;
+  }
+}
+
+function clearNotebookStageAnim() {
+  clearNotebookStageTimer();
+  el.panel.classList.remove(
+    "notebook-intro", "notebook-outro", "notebook-stage-closed");
+  el.notebookFlip.classList.remove("notebook-intro", "notebook-outro");
+  el.notebookFlip.style.transformOrigin = "";
+  el.panelOverlay.classList.remove(
+    "notebook-overlay-intro", "notebook-overlay-outro");
+}
+
+function startNotebookStageAnim(kind) {
+  clearNotebookStageAnim();
+  const panelRect = el.panel.getBoundingClientRect();
+  const overlayRect = el.panelOverlay.getBoundingClientRect();
+  el.notebookFlip.style.transformOrigin =
+    `${panelRect.left - overlayRect.left + panelRect.width / 2}px ` +
+    `${panelRect.top - overlayRect.top + panelRect.height / 2}px`;
+  el.panel.classList.add(`notebook-${kind}`);
+  // 出し入れの間は閉じた表紙だけを見せ、半透明の表紙の下から
+  // 見開きが透けないようページを隠す（付箋タブは残す）
+  el.panel.classList.add("notebook-stage-closed");
+  el.notebookFlip.classList.add(`notebook-${kind}`);
+  el.panelOverlay.classList.add(`notebook-overlay-${kind}`);
 }
 
 function buildNotebookCover() {
@@ -1373,8 +1418,15 @@ function buildNotebookCover() {
 
 /* 表紙をめくる（opening=true で開く、false で閉じる）。
  * 終わったら解決するPromiseを返す。途中で cancelNotebookFlip()
- * されても解決する（呼び出し側が状態を見て後始末する）。 */
-function animateNotebookCover(opening) {
+ * されても解決する（呼び出し側が状態を見て後始末する）。
+ * opts.delayMs の間は表紙を今の開き具合のまま保持する
+ * （イントロで閉じた手帳を出してからめくるため、ADR-0061）。
+ * opts.holdAtEnd では、めくり終わっても表紙層を消さずに残す
+ * （閉じた表紙のままアウトロで消すため）。残した層は
+ * cancelNotebookFlip() で消える。 */
+function animateNotebookCover(opening, opts) {
+  const delayMs = (opts && opts.delayMs) || 0;
+  const holdAtEnd = !!(opts && opts.holdAtEnd);
   // 開いている途中で閉じる（その逆も）ときは、今の開き具合から
   // 逆向きにめくり直す（表紙が跳ねない）
   const target = opening ? 1 : 0;
@@ -1397,17 +1449,23 @@ function animateNotebookCover(opening) {
     let raf = 0;
     let done = false;
     // 描画が止まっても手帳を塞ぎ続けないための保険
-    const watchdog = setTimeout(() => finish(), duration + 400);
-    const finish = () => {
+    const watchdog = setTimeout(() => finish(), delayMs + duration + 400);
+    const hideLayer = () => {
+      layer.hidden = true;
+      layer.innerHTML = "";
+      delete layer.dataset.mode;
+      notebookFlipAnim = null;
+    };
+    const finish = (keepLayer) => {
       if (done) return;
       done = true;
       clearTimeout(watchdog);
       cancelAnimationFrame(raf);
-      layer.hidden = true;
-      layer.innerHTML = "";
-      delete layer.dataset.mode;
-      if (notebookFlipAnim && notebookFlipAnim.finish === finish) {
-        notebookFlipAnim = null;
+      if (keepLayer) {
+        // 閉じた表紙を残す。消すのは cancelNotebookFlip() 経由
+        notebookFlipAnim = { finish: hideLayer };
+      } else {
+        hideLayer();
       }
       resolve();
     };
@@ -1473,14 +1531,16 @@ function animateNotebookCover(opening) {
         canvas.onpaint = draw;
         const start = performance.now();
         const step = (now) => {
-          const t = Math.min(1, (now - start) / duration);
+          // delayMs の間は閉じた表紙のまま保持する（イントロ中）
+          const elapsed = now - start - delayMs;
+          const t = Math.min(1, Math.max(0, elapsed / duration));
           progress = startProgress + (target - startProgress) * t;
           notebookCoverProgress = progress;
           // drawElementImageはpaintイベントの中でだけ描ける
           if (canvas.requestPaint) canvas.requestPaint();
           else draw();
-          if (t < 1) raf = requestAnimationFrame(step);
-          else finish();
+          if (elapsed < duration) raf = requestAnimationFrame(step);
+          else finish(holdAtEnd);
         };
         raf = requestAnimationFrame(step);
         return;
@@ -1507,11 +1567,15 @@ function animateNotebookCover(opening) {
       { offset: 0.72, opacity: 1, filter: "brightness(0.72)" },
       { transform: `perspective(2600px) rotateY(${to}deg)`,
         opacity: opening ? 0 : 1, filter: "brightness(0.9)" },
-    ], { duration, easing: "cubic-bezier(.45,.05,.25,1)", fill: "forwards" });
+    ], { duration, delay: delayMs,
+      easing: "cubic-bezier(.45,.05,.25,1)", fill: "both" });
     notebookFlipAnim = {
       finish: () => { try { anim.cancel(); } catch (err) { /* 終了済み */ } finish(); },
     };
-    anim.onfinish = () => { notebookCoverProgress = target; finish(); };
+    anim.onfinish = () => {
+      notebookCoverProgress = target;
+      finish(holdAtEnd);
+    };
   });
 }
 
@@ -1666,8 +1730,21 @@ function openNotebook(tab, dirHint) {
 
   if (!switching) {
     renderSwitch();
-    // 新しく開いたときは表紙をめくって見せる（ADR-0051）
-    animateNotebookCover(true);
+    if (reducedMotion()) {
+      animateNotebookCover(true);
+      return;
+    }
+    // 新しく開いたときは、閉じた手帳を透明からフェードイン＆
+    // スケールアップで出してから表紙をめくる（ADR-0061）。
+    // 表紙層はイントロの間、閉じたまま保持するので見開きは
+    // 先に見えない。表紙の位置測定は拡大前に済ませるため、
+    // animateNotebookCover を先に呼んでからクラスを付ける
+    animateNotebookCover(true, { delayMs: NOTEBOOK_INTRO_MS });
+    startNotebookStageAnim("intro");
+    notebookStageTimer = setTimeout(() => {
+      notebookStageTimer = null;
+      clearNotebookStageAnim();
+    }, NOTEBOOK_INTRO_MS + 60);
     return;
   }
 
@@ -2906,7 +2983,10 @@ function openPanel(title, preserveNotebookFlip) {
   // ただし戻るページめくりの着地時に内容を差し替える描画だけは、
   // 着地した紙の消去を続けるためフリップを残す。
   notebookClosing = false;
-  if (!preserveNotebookFlip) cancelNotebookFlip();
+  if (!preserveNotebookFlip) {
+    cancelNotebookFlip();
+    clearNotebookStageAnim();
+  }
   el.panelTitle.textContent = title;
   el.panelBody.innerHTML = "";
   el.panelOverlay.hidden = false;
@@ -2916,6 +2996,7 @@ function openPanel(title, preserveNotebookFlip) {
 function finishClosePanel() {
   notebookClosing = false;
   cancelNotebookFlip();
+  clearNotebookStageAnim();
   lastNotebookTab = null;
   el.panel.classList.remove("panel-notebook");
   el.panelOverlay.hidden = true;
@@ -2928,6 +3009,8 @@ function finishClosePanel() {
 }
 
 /* 手帳のときは表紙を閉じるアニメーションをしてから隠す（ADR-0051）。
+ * 表紙が閉じたら、閉じた手帳のままフェードアウト＆
+ * スケールダウンして消す（ADR-0061、開くときの逆順）。
  * 閉じている途中で再度閉じたら（✕連打・Esc・外側クリック）即座に
  * 隠す。immediate=true は地図からの移動など、その場で次へ進む
  * 呼び出し用。手帳以外のパネルは従来どおり即座に閉じる。 */
@@ -2940,8 +3023,16 @@ function closePanel(immediate) {
     !!el.panelBody.querySelector(".notebook-body");
   if (!immediate && isNotebook && !reducedMotion()) {
     notebookClosing = true;
-    animateNotebookCover(false).then(() => {
-      if (notebookClosing) finishClosePanel();
+    // イントロの後始末タイマーがアウトロを消さないようにする
+    // （イントロ自体は表紙を閉じる間そのまま続けてよい）
+    clearNotebookStageTimer();
+    animateNotebookCover(false, { holdAtEnd: true }).then(() => {
+      if (!notebookClosing) return;
+      startNotebookStageAnim("outro");
+      notebookStageTimer = setTimeout(() => {
+        notebookStageTimer = null;
+        if (notebookClosing) finishClosePanel();
+      }, NOTEBOOK_OUTRO_MS + 30);
     });
     return;
   }

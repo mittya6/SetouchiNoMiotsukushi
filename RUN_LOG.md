@@ -757,3 +757,10 @@
 - src/style.css: ホバー（:focus-visible含む）側の複製文字（::after）の遷移を0.65s→0.9sに変更。ホバーアウトは基本遷移0.4sのまま不変。label・シナリオ・セーブ形式は不変。
 - 検証: verify-uiのホバーイン確認を0.9sに更新（完了待ちも900msに延長）。
 - キャッシュバスター v=20261225l（index.html）。
+
+## 2026-12-25 手帳の出し入れをフェードとスケールに（ADR-0061）
+- 安田指示: 「手帳で開く」で手帳を表示するとき、いきなり手帳が表示されて開くので、透明からフェードイン＆スケールアップで表示させた後に開くアニメーションにしてほしい。
+- src/engine.js: 新しく開くときは、閉じた表紙を保持したまま（animateNotebookCover の delayMs=500）パネルと表紙フリップ層に notebook-intro を付け、透明・0.92倍からフェードイン＆スケールアップしてから表紙をめくる（1150ms）。閉じるときは表紙を閉じて（800ms）から閉じた表紙を残し（holdAtEnd）、notebook-outro でフェードアウト＆スケールダウン（350ms）して消す。フリップ層の拡大中心はパネル中央に合わせ、背景の暗幕も同じ時間でフェード。出し入れの間は見開きページを隠し（notebook-stage-closed）、半透明の表紙の下から透けないようにした。イントロ途中で閉じる・閉じている途中で開き直す・✕連打・地図移動の即時クローズはクラスとタイマーを後始末して従来どおり。prefers-reduced-motion では出し入れも表紙めくりも出さない。label・シナリオ・セーブ形式は不変。
+- src/style.css: notebook-stage-intro（0.5s、opacity 0→1、scale 0.92→1）と notebook-stage-outro（0.35s、scale 1→0.94）、暗幕の notebook-overlay-intro/outro、notebook-stage-closed で見開きを隠す規則、reduced-motion で無効化を追加。
+- 検証: verify-uiに「手帳の出し入れ: 閉じたまま薄く小さく出てから開き、閉じてから薄く小さく消える」を追加し、手帳フリップ確認の待ち時間を新順序に合わせてポーリング化（75 PASS）。verify-playthrough 5 PASS、verify-save-migration 28 PASS、verify-text-paging 32 PASS。実プレイで HTML-in-Canvas 経路と CSS 3D フォールバック経路（drawElementImage を消して強制）の両方で、イントロ途中（閉じた表紙が薄く小さい）→表紙めくり→開いた状態→アウトロ途中（閉じた表紙のまま薄く小さい）→閉じる、JSエラーなしを確認。スクリーンショット verify/131-notebook-intro-mid.png、132-notebook-cover-flip-mid.png、133-notebook-opened.png、134-notebook-outro-mid.png、135-notebook-intro-fallback.png。
+- キャッシュバスター v=20261225m（index.html）。
