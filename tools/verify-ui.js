@@ -26,7 +26,7 @@ function check(name, ok, extra) {
   if (ok) pass += 1; else fail += 1;
 }
 
-// 手帳・地図などの各種ボタンはギアパネルの中（ADR-0032）なので、
+// ログ・セーブなどの各種ボタンはギアパネルの中（ADR-0032）なので、
 // 押す前にギアボタンを押してパネルを開く
 async function openGear(pg) {
   if (!(await pg.locator("#gear-panel").isVisible())) {
@@ -469,7 +469,7 @@ async function main() {
       panelHidden: document.getElementById("gear-panel").hidden,
       expanded: document.getElementById("gear-button")
         .getAttribute("aria-expanded"),
-      hiddenButtons: ["notebook-button", "map-button", "backlog-button",
+      hiddenButtons: ["backlog-button",
         "save-button", "load-button", "settings-button", "mute-button",
         "volume-slider", "system-message", "hint"]
         .every((id) => !visible(id)),
@@ -495,7 +495,7 @@ async function main() {
       titleInFooter: !!document.querySelector("#footer-bar #game-title"),
       chapterInFooter: !!document.querySelector("#footer-bar #chapter-label"),
       gearInFooter: !!document.querySelector("#footer-bar #gear-button"),
-      buttonsInGearPanel: ["notebook-button", "map-button", "backlog-button",
+      buttonsInGearPanel: ["backlog-button",
         "save-button", "load-button", "settings-button", "mute-button",
         "volume-slider", "system-message", "hint"]
         .every((id) => document.querySelector(`#gear-panel #${id}`)),
@@ -522,18 +522,21 @@ async function main() {
     return {
       expanded: document.getElementById("gear-button")
         .getAttribute("aria-expanded"),
-      buttonsVisible: ["notebook-button", "map-button", "backlog-button",
+      buttonsVisible: ["backlog-button",
         "save-button", "load-button", "settings-button", "mute-button",
         "volume-slider", "hint"].every(visible),
       volVar: s.style.getPropertyValue("--vol"),
       panelAboveFooter: Math.round(panel.bottom) <= Math.round(footer.top),
       panelRightAligned: Math.abs(panel.right - footer.right) <= 1,
+      // 手帳・地図はコマンド側で開けるのでギアパネルには置かない（ADR-0058）
+      noNotebookMap: !document.getElementById("notebook-button") &&
+        !document.getElementById("map-button"),
     };
   });
-  check("ギアでパネル展開・各種UI表示・音量塗り分け・フッターの上に右寄せ",
+  check("ギアでパネル展開・各種UI表示（手帳・地図なし）・音量塗り分け・フッターの上に右寄せ",
     gearOpen.expanded === "true" && gearOpen.buttonsVisible &&
     gearOpen.volVar !== "" && gearOpen.panelAboveFooter &&
-    gearOpen.panelRightAligned,
+    gearOpen.panelRightAligned && gearOpen.noNotebookMap,
     JSON.stringify(gearOpen));
 
   // 4c2. 音量スライダーは左が小さい・右が大きい（金色バーは左側、ADR-0033）
@@ -1163,20 +1166,25 @@ async function main() {
   await slow.close();
 
   // 手帳の表紙フリップ（ADR-0051）: 開く→タブ切替→閉じるで
-  // フリップ層が出て、終われば消えて操作を塞がない
+  // フリップ層が出て、終われば消えて操作を塞がない。
+  // 手帳はコマンド側から開くので（ADR-0058）、文章を読み切って
+  // コマンドが有効な状態にしてから押す
+  await closeGear(page);
+  await finishMessage();
   const flipProbe = await page.evaluate(async () => {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const mode = () => window.__gameState().notebookFlip;
     const overlay = () => !document.getElementById("panel-overlay").hidden;
-    if (document.getElementById("gear-panel").hidden) {
-      document.getElementById("gear-button").click();
+    if (!document.getElementById("gear-panel").hidden) {
+      document.getElementById("gear-close").click();
       await sleep(150);
     }
     // 手帳モーダルの開閉で背景（ゲーム画面）が左右にずれないか
     const gameLeft = () =>
       document.getElementById("game").getBoundingClientRect().left;
     const gameLeftBefore = gameLeft();
-    document.getElementById("notebook-button").click();
+    document.querySelector(
+      '#command-menu .command-category[data-category="notebook"]').click();
     await sleep(300);
     const opening = mode();
     // モーダルの中に本（見開き＋付箋タブ）が置かれているか（ADR-0052）

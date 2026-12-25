@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>瀬戸内の澪標</title>
-<link rel="stylesheet" href="src/style.css?v=20261225g">
+<link rel="stylesheet" href="src/style.css?v=20261225h">
 <!-- オープニング背景は最初に見える画像なので先読みし、後から差し込まれる
      ポップイン（と高さ同期によるリサイズ感）を防ぐ（ADR-0037） -->
 <link rel="preload" as="image" href="img/scene/ferry.png">
@@ -52,7 +52,8 @@
              id="page-indicator" hidden aria-hidden="true">▼</span></section>
     <nav id="command-menu" aria-label="コマンド"></nav>
     <!-- フッター常時表示はタイトル・章タイトル・ギアボタンのみ。
-         手帳・地図などの各種UIはギアボタンで開くパネルに収納する -->
+         ログ・セーブなどの各種UIはギアボタンで開くパネルに収納する。
+         手帳（地図タブ含む）はコマンド側で開く（ADR-0058） -->
     <footer id="footer-bar">
       <div id="footer-main">
         <span id="game-title">瀬戸内の澪標</span>
@@ -70,8 +71,6 @@
           <button id="gear-close" type="button" aria-label="メニューを閉じる">✕</button>
         </div>
         <nav id="system-menu" aria-label="システムメニュー">
-          <button id="notebook-button" type="button">手帳</button>
-          <button id="map-button" type="button">地図</button>
           <button id="backlog-button" type="button">ログ</button>
           <button id="save-button" type="button">セーブ</button>
           <button id="load-button" type="button">ロード</button>
@@ -110,6 +109,6 @@
     <div id="notebook-flip" hidden aria-hidden="true"></div>
   </div>
 </main>
-<script src="src/engine.js?v=20261225g"></script>
+<script src="src/engine.js?v=20261225h"></script>
 </body>
 </html>

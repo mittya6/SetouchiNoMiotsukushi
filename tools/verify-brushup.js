@@ -144,7 +144,7 @@ async function main() {
   /* 証拠品と手帳 */
   check("手紙を読む", await clickCmd("和子からの手紙"));
   await finishMessage();
-  await openGear(page); await page.click("#notebook-button");
+  await page.click('#command-menu .command-category[data-category="notebook"]');
   await page.waitForTimeout(300);
   let panel = await page.textContent("#panel-body");
   check("手帳・証拠品に和子からの手紙（章・入手場所付き）",
@@ -164,7 +164,9 @@ async function main() {
 
   /* 地図（現在地と移動） */
   await finishMessage();
-  await openGear(page); await page.click("#map-button");
+  await page.click('#command-menu .command-category[data-category="notebook"]');
+  await page.waitForTimeout(1300);
+  await page.locator(".notebook-index-tabs button", { hasText: "地図" }).click();
   await page.waitForTimeout(300);
   panel = await page.textContent("#panel-body");
   check("地図に4島と現在地", panel.includes("潮見島") && panel.includes("鉄浜島") &&
@@ -225,7 +227,7 @@ async function main() {
   check("霧クラスが付いている", fx2.includes("fx-weather-fog"), fx2);
   check("第1章の推理が解禁", s.deductionsUnlocked.includes("deduce_ch1"));
 
-  await openGear(page); await page.click("#notebook-button");
+  await page.click('#command-menu .command-category[data-category="notebook"]');
   await page.waitForTimeout(300);
   await page.locator(".notebook-tabs button", { hasText: "推理" }).click();
   await page.waitForTimeout(200);

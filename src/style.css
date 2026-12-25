@@ -57,7 +57,7 @@ body {
 }
 
 /* フッター常時表示はタイトル・章タイトル・ギアボタンのみ（ADR-0032）。
- * 手帳・地図などの各種UIはギアボタンで開くパネルに収納する */
+ * ログ・セーブなどの各種UIはギアボタンで開くパネルに収納する */
 #footer-bar {
   position: relative;
   border-top: 1px solid #3a4356;
@@ -180,7 +180,8 @@ body {
   white-space: nowrap;
 }
 
-/* システムメニュー（手帳／地図／ログ／セーブ／ロード／設定）：ギアパネル内 */
+/* システムメニュー（ログ／セーブ／ロード／設定）：ギアパネル内。
+ * 手帳（地図タブ含む）はコマンド側で開く（ADR-0058） */
 #system-menu {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

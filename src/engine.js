@@ -2008,11 +2008,6 @@ function renderNotebookMap(body) {
   }
 }
 
-/* ギアパネルの「地図」ボタンも手帳の地図タブを開く */
-function openMap() {
-  openNotebook("map");
-}
-
 function renderIslandDetail(box, id) {
   const map = state.data.map;
   const isle = (map.islands || []).find((i) => i.id === id);
@@ -2832,7 +2827,7 @@ function openExtras(view) {
 
 /* ---- ギアパネル（ADR-0032） ----
  * フッター常時表示はタイトル・章タイトル・ギアボタンのみ。
- * 手帳・地図・ログ・セーブ・ロード・設定・ミュート・音量・
+ * ログ・セーブ・ロード・設定・ミュート・音量・
  * システムメッセージ・操作ガイドはギアボタンで開くパネルに収納する。 */
 function setGearPanel(open) {
   el.gearPanel.hidden = !open;
@@ -2873,7 +2868,7 @@ function showSystemMessage(text) {
 
 /* ---- パネル（ログ／設定） ---- */
 function openPanel(title, preserveNotebookFlip) {
-  setGearPanel(false); // 手帳・地図・ログ・設定を開いたらギアパネルは閉じる
+  setGearPanel(false); // ログ・設定・手帳を開いたらギアパネルは閉じる
   el.panel.classList.remove("panel-notebook"); // 手帳のときだけ付け直す
   // 表紙を閉じている途中で開き直されたら、フリップを打ち切る。
   // ただし戻るページめくりの着地時に内容を差し替える描画だけは、
@@ -3545,8 +3540,6 @@ async function hydrateStorage() {
   }
 }
 
-document.getElementById("notebook-button").addEventListener("click", () => openNotebook("evidence"));
-document.getElementById("map-button").addEventListener("click", openMap);
 document.getElementById("backlog-button").addEventListener("click", openBacklog);
 document.getElementById("save-button").addEventListener("click", saveGame);
 document.getElementById("load-button").addEventListener("click", loadGame);
