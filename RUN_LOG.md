@@ -794,3 +794,9 @@
 - src/style.css: 手帳ボタンは margin-left 26px（スマホ14px）で他のコマンドと余白を空けて右側に配置。手帳は2.8sでゆっくり浮き沈みし影が連動、ホバー・フォーカス・矢印キー選択で持ち上がって拡大。無効化時は表紙の色を落とし、prefers-reduced-motion では浮き沈みと持ち上がりを止める。label・シナリオ・セーブ形式は不変。
 - 検証: verify-uiに「手帳は浮いた手帳の絵・右側に余白・ホバーでサブコマンドなし」を追加し、初期未選択の aria-expanded 確認を新仕様に更新。verify-ui 79 PASS / 0 FAIL、verify-playthrough 5 PASS、verify-save-migration 28 PASS、verify-text-paging 32 PASS（手帳フリップとセーブ移行は負荷で一度タイミング失敗し、再実行で全PASS）。スマホ390pxで横スクロールなしも確認。スクリーンショット verify/141-notebook-command-floating.png、142-notebook-command-floating-closeup.png（コマンド部拡大）。
 - キャッシュバスター v=20261225p（index.html）。
+
+## 2026-12-25 拓也の下宿の探索を段階化（ADR-0065）
+- 安田指摘: 拓也の下宿で作業日誌や署名簿を見つけるのがあっけない。澪の部屋と同じようにいろいろ探索できるようにしてほしい。
+- data/scenario.json（takuya_room）: 入室文の「机の引き出しだけが手つかずだった」を「机や押し入れは手つかずのままだった」「何か手がかりはないか。気になるところを調べてみよう。」に変更。味付けの探索「机の上」（専門書・閉鎖反対ビラの下書き）「作業服」（油の染み・縫い直し・手袋と飴）「小さな棚」（ラジオ・文庫本・「大西」と彫った工具）を追加。作業日誌は「机の引き出し」→「引き出しの奥」（新フラグ opened_takuya_drawer）、署名簿の写しは「押し入れ」→「布団の下」（新フラグ opened_takuya_closet、押し入れは従来どおり found_diary 後）の二段構えにし、発見文に「〜を手に入れた。」を追加。背景画に描かれているものへ合わせたため新規画像なし（初回1枚画は従来どおり）。証拠品の入手条件の本筋・セーブ形式は不変で、旧セーブはロード時移行で最新定義になる。
+- 検証: verify-playthrough 5 PASS、verify-ui 79 PASS、verify-save-migration 28 PASS、verify-text-paging 32 PASS。実プレイで入室→机の上→引き出し→引き出しの奥（日誌入手）→押し入れ→布団の下（署名簿入手）、JSエラーなしを確認。検証ルート（verify-playthrough / verify-chapter2〜5 / verify-staged-background）を新しい段階に更新。スクリーンショット verify/144-takuya-room-explore.png、145-takuya-diary-found.png、146-takuya-signature-found.png。
+- キャッシュバスター v=20261225s（index.html）。

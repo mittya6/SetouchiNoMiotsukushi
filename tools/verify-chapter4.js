@@ -149,7 +149,9 @@ async function main() {
   check("goto takuya room", await clickCmd("拓也の下宿へ"));
   await waitText();
   check("desk diary", await clickCmd("机の引き出し"));
+  check("diary in drawer back", await clickCmd("引き出しの奥"));
   check("closet signature", await clickCmd("押し入れ"));
+  check("signature under futon", await clickCmd("布団の下"));
   check("back to dock", await clickCmd("造船所へ戻る"));
   check("show signature to kubota", await clickCmd("署名簿を見せる"));
   await waitText();

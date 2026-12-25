@@ -264,9 +264,11 @@ async function main() {
 
   check("desk diary", await clickCmd("机の引き出し"));
   await waitPage();
+  check("diary in drawer back", await clickCmd("引き出しの奥"));
   check("closet signature", await clickCmd("押し入れ"));
   await waitPage();
 
+  check("signature under futon", await clickCmd("布団の下"));
   // 下宿→ドック: 出発の地の文は下宿、到着でドックへ
   check("back to dock", await clickCmd("造船所へ戻る"));
   await waitPage();

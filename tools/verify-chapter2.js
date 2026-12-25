@@ -190,6 +190,7 @@ async function main() {
   check("room image", (await imgSrc() || "").includes("takuya_room"));
   await shot("22-ch2-takuya-room.png");
   check("desk diary", await clickCmd("机の引き出し"));
+  check("diary in drawer back", await clickCmd("引き出しの奥"));
   // 初回だけ破り取られた作業日誌の1枚画（ADR-0040）
   check("diary first-time image",
     (await imgSrc() || "").includes("takuya_diary") &&
@@ -203,6 +204,7 @@ async function main() {
   check("got diary_page", s.items.includes("diary_page"));
   check("bgm tension on diary", (await bgm()).desired === "tension");
   check("closet signature", await clickCmd("押し入れ"));
+  check("signature under futon", await clickCmd("布団の下"));
   // 初回だけ署名簿の写しの1枚画（ADR-0040）
   check("signature first-time image",
     (await imgSrc() || "").includes("takuya_signature") &&
