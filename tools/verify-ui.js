@@ -1481,6 +1481,10 @@ async function main() {
       section: document.querySelector(".notebook-left-section")
         ?.textContent.trim() || null,
       hasMap: !!document.querySelector(".notebook-body .map-svg"),
+      // 地図タブは表示のみ（2026-12-25 安田指示で移動機能を削除）
+      hasMapMove: !!document.querySelector(".notebook-body .map-move") ||
+        document.querySelector(".notebook-body")
+          ?.textContent.includes("地図から移動する"),
       activeTab: document.querySelector(
         ".notebook-index-tabs button.active")?.dataset.tab || null,
     });
@@ -1550,6 +1554,7 @@ async function main() {
     sheetOk(flipProbe.backSheet, "back") &&
     flipProbe.beforeBack.section === "地図" &&
     flipProbe.beforeBack.hasMap &&
+    !flipProbe.beforeBack.hasMapMove &&
     backContentOk(flipProbe.backImmediate) &&
     backContentOk(flipProbe.backNextFrames) &&
     backContentOk(flipProbe.backEarly) &&
@@ -1564,6 +1569,10 @@ async function main() {
     flipProbe.book.tabProtrudes &&
     flipProbe.book.tabOrder.join(",") === "証拠品,人物メモ,推理,地図",
     JSON.stringify(flipProbe));
+  // 地図タブは表示のみで、移動ボタンはないこと（ADR-0064）
+  check("手帳の地図タブに移動機能がない（表示のみ）",
+    flipProbe.beforeBack.hasMap && !flipProbe.beforeBack.hasMapMove,
+    JSON.stringify(flipProbe.beforeBack));
   // 手帳の出し入れ（ADR-0061）: 開くときは閉じた表紙のまま
   // フェードイン＆スケールアップしてから表紙をめくり、閉じるときは
   // 表紙を閉じてからフェードアウト＆スケールダウンすること

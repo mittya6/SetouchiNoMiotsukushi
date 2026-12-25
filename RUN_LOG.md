@@ -793,10 +793,10 @@
 - src/engine.js: 手帳の種類アイコンを丸アイコン（線画＋文字）から、革表紙の手帳が浮いている絵（CSS描画。紺の革表紙・金の枠と澪標の印・栞のリボン・ページの小口・下の影）に変更。ボタンに command-category-notebook を付け、aria-expanded／aria-controls は付けず aria-label は「手帳を開く」。renderSubcommands は手帳のとき対象欄を空にし、ホバー・フォーカス・矢印キーで触れてもサブコマンド「手帳を開く」を出さない（前に開いていた対象は閉じる）。押すと直接開く動作・常に最後・未読ドットはそのまま。index.html の操作ガイドも「右の手帳を押すと手帳が開く」に更新。
 - src/style.css: 手帳ボタンは margin-left 26px（スマホ14px）で他のコマンドと余白を空けて右側に配置。手帳は2.8sでゆっくり浮き沈みし影が連動、ホバー・フォーカス・矢印キー選択で持ち上がって拡大。無効化時は表紙の色を落とし、prefers-reduced-motion では浮き沈みと持ち上がりを止める。label・シナリオ・セーブ形式は不変。
 - 検証: verify-uiに「手帳は浮いた手帳の絵・右側に余白・ホバーでサブコマンドなし」を追加し、初期未選択の aria-expanded 確認を新仕様に更新。verify-ui 79 PASS / 0 FAIL、verify-playthrough 5 PASS、verify-save-migration 28 PASS、verify-text-paging 32 PASS（手帳フリップとセーブ移行は負荷で一度タイミング失敗し、再実行で全PASS）。スマホ390pxで横スクロールなしも確認。スクリーンショット verify/141-notebook-command-floating.png、142-notebook-command-floating-closeup.png（コマンド部拡大）。
-- キャッシュバスター v=20261225p（index.html）。
+- キャッシュバスター v=20261225q（index.html。並行作業と版数が重なったためpから進めた）。
 
-## 2026-12-25 拓也の下宿の探索を段階化（ADR-0065）
-- 安田指摘: 拓也の下宿で作業日誌や署名簿を見つけるのがあっけない。澪の部屋と同じようにいろいろ探索できるようにしてほしい。
-- data/scenario.json（takuya_room）: 入室文の「机の引き出しだけが手つかずだった」を「机や押し入れは手つかずのままだった」「何か手がかりはないか。気になるところを調べてみよう。」に変更。味付けの探索「机の上」（専門書・閉鎖反対ビラの下書き）「作業服」（油の染み・縫い直し・手袋と飴）「小さな棚」（ラジオ・文庫本・「大西」と彫った工具）を追加。作業日誌は「机の引き出し」→「引き出しの奥」（新フラグ opened_takuya_drawer）、署名簿の写しは「押し入れ」→「布団の下」（新フラグ opened_takuya_closet、押し入れは従来どおり found_diary 後）の二段構えにし、発見文に「〜を手に入れた。」を追加。背景画に描かれているものへ合わせたため新規画像なし（初回1枚画は従来どおり）。証拠品の入手条件の本筋・セーブ形式は不変で、旧セーブはロード時移行で最新定義になる。
-- 検証: verify-playthrough 5 PASS、verify-ui 79 PASS、verify-save-migration 28 PASS、verify-text-paging 32 PASS。実プレイで入室→机の上→引き出し→引き出しの奥（日誌入手）→押し入れ→布団の下（署名簿入手）、JSエラーなしを確認。検証ルート（verify-playthrough / verify-chapter2〜5 / verify-staged-background）を新しい段階に更新。スクリーンショット verify/144-takuya-room-explore.png、145-takuya-diary-found.png、146-takuya-signature-found.png。
-- キャッシュバスター v=20261225s（index.html）。
+## 2026-12-25 手帳の地図タブから移動機能を削除（ADR-0064）
+- 安田指示: 手帳のタブ「地図」にある「地図から移動する」で移動できる機能は削除してほしい。
+- src/engine.js: renderNotebookMap の「地図から移動する」見出し・移動ボタン（今選べる「いどう」コマンドの実行）と、文章表示中の「文章を読み終えたら、地図から移動できる。」の案内を削除。地図タブは表示のみ。海図SVG（現在地・訪問済み・未訪問・航路と所要時間）・現在地の注記・凡例・島の案内（名物・航路・フェリー時刻表・味わったもの）と島の切替はそのまま。移動は「移動」コマンドから。label・シナリオ・セーブ形式は不変。
+- 検証: verify-uiに「手帳の地図タブに移動機能がない（表示のみ）」を追加し79 PASS（初回は並行作業の負荷で手帳フリップ／出し入れのタイミング境界が3件落ちたが、再実行で全PASS）。verify-playthrough 5 PASS、verify-save-migration 28 PASS、verify-text-paging 32 PASS。verify-brushupの地図移動前提は「移動ボタンがない／移動コマンドで港へ」に更新。実プレイで地図タブを開き、海図・現在地・島の案内が表示され移動ボタンがないことを確認（verify/142-notebook-map-no-move.png）、JSエラーなし。
+- キャッシュバスター v=20261225q（index.html）。

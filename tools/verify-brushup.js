@@ -178,13 +178,17 @@ async function main() {
   check("手帳タブは証拠品・人物メモ・推理・地図の順",
     notebookTabOrder.join(",") === "証拠品,人物メモ,推理,地図",
     notebookTabOrder.join(","));
-  const moveBtn = page.locator(".map-move", { hasText: "潮見島に到着する" });
-  check("地図から移動ボタンがある", await moveBtn.count() === 1);
-  await moveBtn.click();
-  await page.waitForTimeout(500);
+  // 地図タブは表示のみで移動ボタンはない（ADR-0064）。移動は
+  // 「移動」コマンドから行う
+  check("地図タブに移動ボタンがない",
+    await page.locator(".map-move").count() === 0 &&
+    !panel.includes("地図から移動する"));
+  await page.click("#panel-close");
+  await page.waitForTimeout(1300);
+  check("移動コマンドで港へ", await clickCmd("潮見島に到着する"));
   await finishMessage();
   s = await game();
-  check("地図から港へ移動できた", s.sceneId === "port", s.sceneId);
+  check("港へ移動できた", s.sceneId === "port", s.sceneId);
   audio = await page.evaluate(() => window.__bgmState());
   check("港の環境音に切り替わる", audio.ambience === "port", audio.ambience);
 

@@ -2081,8 +2081,9 @@ function mapSvg(withLabels) {
 }
 
 /* 手帳の「地図」タブ（2026-12-24 安田指示で手帳内へ移した）。
- * 島々の位置関係・現在地・訪問済み、島の案内（名物・航路・時刻表・
- * 味わったもの）、地図からの移動まで、従来の地図パネルと同じ内容。 */
+ * 島々の位置関係・現在地・訪問済みと、島の案内（名物・航路・
+ * 時刻表・味わったもの）を表示するだけ。地図からの移動は
+ * 2026-12-25 安田指示で削除した（移動は「移動」コマンドから）。 */
 function renderNotebookMap(body) {
   const wrap = document.createElement("div");
   wrap.innerHTML = mapSvg(true);
@@ -2126,29 +2127,6 @@ function renderNotebookMap(body) {
   });
   body.append(tabs, detail);
   showIsland(here ? here.id : (map.islands[0] || {}).id);
-  // 地図から移動：今選べる「いどう」コマンドをそのまま実行できる
-  const moves = state.visibleCommands
-    .map((cmd, i) => ({ cmd, i }))
-    .filter(({ cmd }) => cmd.goto);
-  if (moves.length && !messageInProgress()) {
-    const head = document.createElement("p");
-    head.className = "evidence-head";
-    head.textContent = "地図から移動する";
-    body.appendChild(head);
-    moves.forEach(({ cmd, i }) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "deduction-choice map-move";
-      btn.textContent = cmd.label;
-      btn.addEventListener("click", () => { closePanel(true); executeCommand(i); });
-      body.appendChild(btn);
-    });
-  } else if (moves.length) {
-    const p = document.createElement("p");
-    p.className = "map-note";
-    p.textContent = "文章を読み終えたら、地図から移動できる。";
-    body.appendChild(p);
-  }
 }
 
 function renderIslandDetail(box, id) {
@@ -3073,8 +3051,8 @@ function finishClosePanel() {
  * 表紙が閉じたら、閉じた手帳のままフェードアウト＆
  * スケールダウンして消す（ADR-0061、開くときの逆順）。
  * 閉じている途中で再度閉じたら（✕連打・Esc・外側クリック）即座に
- * 隠す。immediate=true は地図からの移動など、その場で次へ進む
- * 呼び出し用。手帳以外のパネルは従来どおり即座に閉じる。 */
+ * 隠す。immediate=true はその場で次へ進む呼び出し用。
+ * 手帳以外のパネルは従来どおり即座に閉じる。 */
 function closePanel(immediate) {
   if (notebookClosing) {
     finishClosePanel();
