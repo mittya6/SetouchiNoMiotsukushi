@@ -781,3 +781,9 @@
 - data/scenario.json: 3画像の参照を ?v=20261225o に更新（本文・label・セーブ形式は不変。旧セーブはロード時に最新背景へ移行する）。index.html のキャッシュバスターも v=20261225o。
 - 検証: verify-playthrough 5 PASS、verify-ui 77 PASS、verify-save-migration 28 PASS、verify-text-paging 32 PASS。実プレイで鉄浜島・神楽島・蜜柑島への移動場面をスクリーンショット確認（verify/138-ferry-tetsuhama-distinct.png、139-ferry-kagura-distinct.png、140-ferry-mikan-distinct.png）、表示画像パスが3枚とも ?v=20261225o でJSエラーなし。verify-image-order は8 PASS / 3 FAIL（岡部画像の遅延配信を待つ前提が、プリロード完了後にクリックする現在の操作速度では成立しないため。今回の画像差し替えとは無関係）。
 - キャッシュバスター v=20261225o（index.html）。
+
+## 2026-12-25 澪の部屋の出入りのSEを削除
+- 安田指示: 澪の部屋に移動するときと出るときのSE音は不要。
+- data/scenario.json: 民宿「みやけ」の「いどう：澪の部屋へ」と、澪の部屋の「いどう：居間へ戻る」から "se": "door"（ドアのSE）を削除。他の移動・場面のSE（「いどう：港へ戻る」のドア、「いどう：民宿「みやけ」へ」の足音、夜の民宿で和子と話すドア、汽笛・電話・太鼓・ページめくり）はそのまま。本文・label・セーブ形式は不変（旧セーブはロード時に最新シナリオへ移行する）。
+- 検証: scenario.jsonのJSON妥当性と、澪の部屋の出入り2コマンドにseが無く他のSEが残っていることを機械確認。verify-playthrough 5 PASS、verify-save-migration 28 PASS、verify-text-paging 32 PASS（verify-uiは並行作業中の手帳アイコン変更がローカルに入っているため今回は対象外）。
+- キャッシュバスターは変更なし（scenario.jsonは版数なしでfetchされる。index.htmlの v=20261225p は並行作業が予約中）。

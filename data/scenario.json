@@ -1873,8 +1873,7 @@
               "text": "和子に案内されて、廊下の奥にある澪の部屋へ向かった。"
             }
           ],
-          "requiresFlag": "talked_kazuko",
-          "se": "door"
+          "requiresFlag": "talked_kazuko"
         },
         {
           "expression": "smile",
@@ -2037,8 +2036,7 @@
               "speaker": null,
               "text": "部屋を出て、居間へ戻った。"
             }
-          ],
-          "se": "door"
+          ]
         }
       ],
       "image": "img/scene/mio_room.png?v=20261223c",
