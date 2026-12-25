@@ -471,7 +471,7 @@ body {
  * 文字（字間が広く拡大した複製）が中央へギュッと引き締まり
  * ながら浮かび上がる、文字が入れ替わる演出。離すと逆再生で
  * 元の文字に戻る。キーボードのフォーカスでも同じ。
- * ホバーインは引き締まりが見えるよう0.65sとゆっくりにし、
+ * ホバーインは引き締まりが見えるよう0.9sとゆっくりにし、
  * 不透明度は前倒しで上げて、大きい間も薄く見えるようにする。
  * ホバーアウトは下の基本遷移0.4sのまま（安田確認済み）。 */
 .command-category-label {
@@ -517,10 +517,10 @@ body {
     transform: translateX(-50%) scale(1);
     /* ホバーインだけゆっくり。不透明度は前倒しで上げ、
        広がって大きい間から薄く見えるようにする */
-    transition: opacity 0.65s cubic-bezier(0.15, 0.65, 0.2, 1),
-      letter-spacing 0.65s cubic-bezier(0.2, 0.7, 0.2, 1),
-      padding-left 0.65s cubic-bezier(0.2, 0.7, 0.2, 1),
-      transform 0.65s cubic-bezier(0.2, 0.7, 0.2, 1);
+    transition: opacity 0.9s cubic-bezier(0.15, 0.65, 0.2, 1),
+      letter-spacing 0.9s cubic-bezier(0.2, 0.7, 0.2, 1),
+      padding-left 0.9s cubic-bezier(0.2, 0.7, 0.2, 1),
+      transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
   }
 }
 
@@ -535,10 +535,10 @@ body {
   letter-spacing: var(--label-spacing);
   padding-left: var(--label-spacing);
   transform: translateX(-50%) scale(1);
-  transition: opacity 0.65s cubic-bezier(0.15, 0.65, 0.2, 1),
-    letter-spacing 0.65s cubic-bezier(0.2, 0.7, 0.2, 1),
-    padding-left 0.65s cubic-bezier(0.2, 0.7, 0.2, 1),
-    transform 0.65s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: opacity 0.9s cubic-bezier(0.15, 0.65, 0.2, 1),
+    letter-spacing 0.9s cubic-bezier(0.2, 0.7, 0.2, 1),
+    padding-left 0.9s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .command-category-label-long {

@@ -751,3 +751,9 @@
 - src/style.css: ホバー（:focus-visible含む）側の複製文字（::after）の遷移だけ0.4s→0.65sにし、不透明度のイージングを前倒し（cubic-bezier(0.15, 0.65, 0.2, 1)）にして、広がって大きい間から薄く見えるようにした。遷移はホバー側スタイルに書くため、ホバーアウトは基本遷移0.4sのまま不変。開始時の不透明度は0のままなので、非ホバー時に複製文字は見えない。label・シナリオ・セーブ形式は不変。
 - 検証: verify-uiに「ホバーインは0.65s・途中（約150ms）で広がった文字が薄く見える（不透明度0.25超・拡大1.1倍超）」を追加し74 PASS。verify-playthrough 5 PASS、verify-save-migration 28 PASS、verify-text-paging 32 PASS。スクリーンショット verify/124-command-label-hover-swap-mid.png（ホバー途中、「調べる」が広がったまま薄く見える）、123-command-label-hover-swap.png（完了後）。
 - キャッシュバスター v=20261225k（index.html）。
+
+## 2026-12-25 コマンド種類名ホバーインを0.9sに（ADR-0059再調整）
+- 安田指示: アニメーションもう少しゆっくりでいい。0.9秒ぐらいにしてみて。
+- src/style.css: ホバー（:focus-visible含む）側の複製文字（::after）の遷移を0.65s→0.9sに変更。ホバーアウトは基本遷移0.4sのまま不変。label・シナリオ・セーブ形式は不変。
+- 検証: verify-uiのホバーイン確認を0.9sに更新（完了待ちも900msに延長）。
+- キャッシュバスター v=20261225l（index.html）。
