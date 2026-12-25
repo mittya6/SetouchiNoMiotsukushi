@@ -1081,8 +1081,54 @@ async function main() {
     !twoLevel.flat &&
     twoLevel.cats[twoLevel.cats.length - 1] === "notebook",
     JSON.stringify(twoLevel));
+  // 相手・問い自体が新しいときの「新」は種類アイコンだけに出し、
+  // サブコマンドの代表1つ（推理では1つ目の選択肢）には出さない
+  // （2026-12-25 安田指摘、ADR-0066）
+  const showFresh = await page.evaluate(() => {
+    const icon = document.querySelector(
+      '#command-menu .command-category[data-category="show"]');
+    const subs = [...document.querySelectorAll(
+      "#command-menu .command-subcommand")];
+    return {
+      iconBadge: icon?.querySelector(".command-category-badge")
+        ?.textContent.trim() || null,
+      // 半券の組み合わせ自体が増えたので、その組み合わせにだけ付く
+      freshLabels: subs.filter((b) => b.querySelector(".fresh-mark"))
+        .map((b) => b.dataset.label),
+    };
+  });
+  check("見せるアイコンに「新」・増えた組み合わせにだけ「新」",
+    showFresh.iconBadge === "新" &&
+    showFresh.freshLabels.length === 1 &&
+    showFresh.freshLabels[0].includes("半券"),
+    JSON.stringify(showFresh));
+  const shownTicket = await clickCmd("和子にフェリー");
+  await finishMessage();
+  await page.locator(
+    '#command-menu .command-category[data-category="deduce"]').click();
+  await page.waitForTimeout(150);
+  const deduceFresh = await page.evaluate(() => {
+    const icon = document.querySelector(
+      '#command-menu .command-category[data-category="deduce"]');
+    const choices = [...document.querySelectorAll(
+      "#command-menu .command-subcommand")];
+    return {
+      iconBadge: icon?.querySelector(".command-category-badge")
+        ?.textContent.trim() || null,
+      choiceLabels: choices.map((b) => b.dataset.label),
+      choiceFresh: choices.filter((b) =>
+        b.classList.contains("fresh") ||
+        b.querySelector(".fresh-mark")).length,
+    };
+  });
+  await page.screenshot({
+    path: path.join(ROOT, "verify/147-deduce-no-fresh-on-choices.png") });
+  check("推理アイコンに「新」・選択肢に「新」なし",
+    deduceFresh.iconBadge === "新" && deduceFresh.choiceFresh === 0 &&
+    deduceFresh.choiceLabels.some((t) => t.includes("出ていない")),
+    JSON.stringify(deduceFresh));
   check("半券を見せる→推理の選択肢を直接選ぶ",
-    await clickCmd("和子にフェリー") && await clickCmd("出ていない"));
+    shownTicket && await clickCmd("出ていない"));
   await page.waitForTimeout(400);
   s = await game();
   check("章終了シーン到達", s.sceneId === "chapter1_end", s.sceneId);

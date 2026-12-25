@@ -1101,8 +1101,10 @@ function updateFreshCommands(sceneId, commands) {
     commands.forEach((cmd) => {
       if (cmd.baseLabel) {
         // 展開したサブコマンド（人物×証拠品／推理の選択肢、ADR-0050）。
-        // 相手・問い自体が新しく現れたときは baseLabel に1つだけ印を付け、
-        // 全ての証拠品に「新」が並ばないようにする。相手が既知で
+        // 相手・問い自体が新しく現れたときは baseLabel に印を付け、
+        // 種類アイコンにだけ「新」を出す。サブコマンドの代表1つに
+        // 出すと、推理では1つ目の選択肢に必ず付いて見えるため
+        // （2026-12-25 安田指摘、ADR-0066）。相手が既知で
         // 証拠品だけ増えたときは、その組み合わせに印を付ける
         if (!seen.has(cmd.baseLabel)) fresh.add(cmd.baseLabel);
         else if (!cmd.system && !seen.has(cmd.label)) fresh.add(cmd.label);
@@ -1119,17 +1121,25 @@ function updateFreshCommands(sceneId, commands) {
   state.seenCommands[sceneId] = next;
 }
 
+/* サブコマンド自体に「新」印を出すか。その組み合わせ・コマンド自体が
+ * 新しく現れたときと、再実行を促すときだけ。相手・問い自体が新しい
+ * こと（baseLabel の印）は種類アイコン側でだけ知らせる（ADR-0066） */
 function isFresh(cmd) {
   // 条件がそろって初めて効く見せる／突きつけるを、効かないうちに
   // 試して既読✓が付いている場合は、もう一度試せるよう「新」にする
   // （expandSceneCommands の retryFresh、ADR-0053）
   if (cmd.retryFresh) return true;
   const fresh = state.freshCommands[state.sceneId];
-  // baseLabel の「新」は代表の1つ（freshPrimary）だけに出す
   return !!fresh && (!cmd.system || !!cmd.baseLabel) &&
-    (fresh.has(cmd.label) ||
-      (cmd.baseLabel && cmd.freshPrimary && fresh.has(cmd.baseLabel))) &&
-    !isVisited(cmd);
+    fresh.has(cmd.label) && !isVisited(cmd);
+}
+
+/* 種類アイコンに「新」バッジを出すか。サブコマンド自体の新しさに加え、
+ * 相手・問い自体が新しく現れたこと（baseLabel の印）もここで知らせる */
+function categoryHasFresh(group) {
+  const fresh = state.freshCommands[state.sceneId];
+  return group.entries.some(({ cmd }) => isFresh(cmd) ||
+    (!!fresh && !!cmd.baseLabel && fresh.has(cmd.baseLabel)));
 }
 
 /* ---- アイコンベースのコマンドUI（ADR-0047） ----
@@ -1212,9 +1222,8 @@ function deductionOutcome(cmd) {
 }
 
 function deductionChoiceCommands(ded, baseLabel, outcome, pendingAsk) {
-  return ded.choices.map((choice, i) => ({
+  return ded.choices.map((choice) => ({
     label: choice.label, choice, category: "deduce", system: true,
-    freshPrimary: i === 0,
     deductionId: ded.id, question: ded.question,
     baseLabel, outcome, pendingAsk: !!pendingAsk,
   }));
@@ -1226,14 +1235,13 @@ function expandSceneCommands(commands) {
     if (cmd.show) {
       const person = commandTargetLabel(cmd);
       const prefix = String(cmd.label || "").split("：")[0];
-      state.items.forEach((itemId, i) => {
+      state.items.forEach((itemId) => {
         const name = (state.data.items[itemId] || {}).name || itemId;
         const entry = {
           ...cmd,
           label: `${prefix}：${person}に${name}`,
           baseLabel: cmd.label,
           showItemId: itemId,
-          freshPrimary: i === 0,
           displayLabel: `${person}に${name}`,
           lines: undefined, // 選択画面用の促し文は直接実行では出さない
         };
@@ -2427,7 +2435,7 @@ function renderMenu() {
         group.def.id === state.commandCategory ? "true" : "false");
     }
     if (group.def.id === state.commandCategory) btn.classList.add("active");
-    const fresh = group.entries.some(({ cmd }) => isFresh(cmd));
+    const fresh = categoryHasFresh(group);
     const unread = isNotebook && state.notebookUnread;
     if (fresh) btn.classList.add("has-fresh");
     if (unread) btn.classList.add("notebook-unread");
