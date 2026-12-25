@@ -1261,6 +1261,8 @@ function commandCategoryIcon(def, withLabel = false) {
     label.className = "command-category-label" +
       (def.label.length >= 5 ? " command-category-label-long" : "");
     label.textContent = def.label;
+    // ホバー時の文字入れ替え演出（ADR-0059）で重ねる複製用
+    label.dataset.label = def.label;
     span.appendChild(label);
   }
   return span;

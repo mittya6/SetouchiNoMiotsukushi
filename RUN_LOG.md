@@ -732,3 +732,9 @@
 - index.html: ギアパネルのシステムメニューから「手帳」「地図」ボタンを削除（ログ／セーブ／ロード／設定／おまけは残す）。src/engine.js: 両ボタンのリスナーと、地図ボタン専用だった openMap を削除。手帳はコマンド列最後の「手帳」アイコン、地図は手帳の地図タブから開く形に一本化（中身・表紙フリップは不変）。label・シナリオ・セーブ形式は不変。
 - 検証: verify-ui のギアパネル確認に「手帳・地図ボタンが無い」を追加し、手帳フリップ確認は文章を読み切ってコマンドの手帳アイコンから開く形に更新（71 PASS）。verify-brushup の手帳・地図の開き方もコマンド経由に更新。verify-playthrough 5 PASS、verify-save-migration 28 PASS、verify-text-paging 32 PASS。実プレイでギアパネルのメニューがログ／セーブ／ロード／設定だけなこと、ログが開けること、コマンドの手帳から地図タブ（証拠品／人物メモ／推理／地図）へ行けること、JSエラーなしを確認。スクリーンショット verify/122-gear-panel-no-notebook-map.png。
 - キャッシュバスター v=20261225h（index.html）。
+
+## 2026-12-25 コマンド種類名のホバーを文字入れ替えに修正（ADR-0059）
+- 安田指摘: ホバーアニメーションが期待と違う。「元のグレーの文字がスッと消えるのと同時に、大きく広がった文字が中央へギュッと引き締まりながら浮かび上がる」演出にしてほしい。
+- src/style.css: ADR-0057の下線スライドを削除。ホバー時は元の文字を0.18sで透明に消し、複製文字（.command-category-label::after、content: attr(data-label)）を字間+0.34em・拡大1.35倍・透明から0.4sで通常字間・等倍・白文字へ引き締まりながら浮かび上がらせる。離すと逆再生。字間の基準はCSS変数--label-spacing（通常0.04em、5文字以上の長い種類名とスマホ幅は0）で切り替え、複製文字が円からはみ出しても切り取らないようoverflowを外した。:focus-visibleでも同じ、無効化時は出さない、prefers-reduced-motionでは遷移無効。src/engine.js: 種類名spanにdata-labelを追加。label・シナリオ・セーブ形式は不変。
+- 検証: verify-uiのホバー確認を文字入れ替え（元の文字が透明、複製が不透明・通常字間・等倍、他は元のまま）に更新し71 PASS。verify-playthrough 5 PASS、verify-save-migration 28 PASS、verify-text-paging 32 PASS。実プレイでホバー途中（130ms時点、元の文字ほぼ透明・複製が字間1.19px・1.06倍で浮上中）と完了後をスクリーンショット確認（verify/123-command-label-hover-swap.png、124-command-label-hover-swap-mid.png、125-command-label-hover-swap-settled.png）、JSエラーなし。
+- キャッシュバスター v=20261225i（index.html）。

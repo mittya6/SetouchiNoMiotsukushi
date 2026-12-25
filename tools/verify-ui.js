@@ -346,27 +346,39 @@ async function main() {
     '#command-menu .command-category[data-category="search"]').hover();
   await page.waitForTimeout(150);
 
-  // 2d. 種類名のホバーアニメーション（ADR-0057）: ホバー中の
-  // 「調べる」の文字の下線が伸び切り、ホバーしていない種類は
-  // 縮んだままであること
-  await page.waitForTimeout(450);
-  const labelUnderline = await page.evaluate(() => {
-    const scaleXOf = (category) => {
+  // 2d. 種類名のホバーアニメーション（ADR-0059）: ホバー中の
+  // 「調べる」は元の文字が消え、広がった複製文字が引き締まって
+  // 浮かび上がり切ること。ホバーしていない種類は元のまま
+  await page.waitForTimeout(600);
+  const labelSwap = await page.evaluate(() => {
+    const stateOf = (category) => {
       const label = document.querySelector(
         `#command-menu .command-category[data-category="${category}"]` +
         " .command-category-label");
-      const transform = getComputedStyle(label, "::after").transform;
-      const match = /matrix\(([^,]+),/.exec(transform || "");
-      return match ? Number(match[1]) : null;
+      const after = getComputedStyle(label, "::after");
+      const match = /matrix\(([^,]+),/.exec(after.transform || "");
+      return {
+        color: getComputedStyle(label).color,
+        afterOpacity: Number(after.opacity),
+        afterLetterSpacing: parseFloat(after.letterSpacing),
+        afterScale: match ? Number(match[1]) : null,
+        afterContent: after.content,
+      };
     };
-    return { search: scaleXOf("search"), move: scaleXOf("move") };
+    return { search: stateOf("search"), move: stateOf("move") };
   });
-  check("種類名ホバーで文字の下線が伸びる（他は縮んだまま）",
-    labelUnderline.search !== null && labelUnderline.search > 0.95 &&
-    labelUnderline.move !== null && labelUnderline.move < 0.05,
-    JSON.stringify(labelUnderline));
+  check("種類名ホバーで文字が入れ替わる（他は元のまま）",
+    labelSwap.search.color === "rgba(0, 0, 0, 0)" &&
+    labelSwap.search.afterOpacity > 0.95 &&
+    labelSwap.search.afterLetterSpacing < 1 &&
+    labelSwap.search.afterScale !== null &&
+    Math.abs(labelSwap.search.afterScale - 1) < 0.02 &&
+    labelSwap.search.afterContent.includes("調べる") &&
+    labelSwap.move.afterOpacity < 0.05 &&
+    labelSwap.move.color !== "rgba(0, 0, 0, 0)",
+    JSON.stringify(labelSwap));
   await page.screenshot({
-    path: path.join(ROOT, "verify/121-command-label-hover.png") });
+    path: path.join(ROOT, "verify/123-command-label-hover-swap.png") });
 
   // 3. アイコンUI（ADR-0047／0049）: 種類の丸アイコンが1行に
   // 同じ大きさで並び、展開中の対象は2列で均等幅

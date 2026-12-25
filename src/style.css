@@ -436,54 +436,72 @@ body {
   stroke-linejoin: round;
 }
 
+/* 種類名（移動・話すなど）のホバーアニメーション（ADR-0059。
+ * ADR-0057の下線スライドは安田の期待と違ったため置き換え）。
+ * 元のグレーの文字がスッと消えるのと同時に、大きく広がった
+ * 文字（字間が広く拡大した複製）が中央へギュッと引き締まり
+ * ながら浮かび上がる、文字が入れ替わる演出。離すと逆再生で
+ * 元の文字に戻る。キーボードのフォーカスでも同じ。 */
 .command-category-label {
+  --label-spacing: 0.04em;
   position: relative;
   max-width: 100%;
-  overflow: hidden;
   white-space: nowrap;
-  text-overflow: ellipsis;
   padding: 0 2px 3px;
   font-size: calc(12px * var(--text-scale, 1));
   line-height: 1.2;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--label-spacing);
+  transition: color 0.18s ease;
 }
 
-/* 種類名（移動・話すなど）のホバーアニメーション（ADR-0057）。
- * リンクのホバー見本（web-motion-lab link_hovereffect、下から
- * 四番目）に倣い、文字の下に金の線が左から右へ伸びる。
- * 離すときは右へ抜けて消える。キーボードのフォーカスでも
- * 同じ線を出す。 */
 .command-category-label::after {
-  content: "";
+  content: attr(data-label);
   position: absolute;
-  left: 2px;
-  right: 2px;
-  bottom: 0;
-  height: 2px;
-  border-radius: 999px;
-  background: #c9a86a;
-  transform: scaleX(0);
-  transform-origin: right center;
-  transition: transform 0.35s ease;
+  left: 50%;
+  top: 0;
+  /* 字間の分だけ左に余白を足し、末尾の字間で中心がずれないようにする */
+  padding-left: calc(var(--label-spacing) + 0.34em);
+  color: #fff;
+  letter-spacing: calc(var(--label-spacing) + 0.34em);
+  opacity: 0;
+  transform: translateX(-50%) scale(1.35);
+  pointer-events: none;
+  transition: opacity 0.4s ease, letter-spacing 0.4s cubic-bezier(0.2, 0.7, 0.2, 1),
+    padding-left 0.4s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 @media (hover: hover) {
-  #command-menu:not(.keyboard-nav) .command-category:hover
+  #command-menu:not(.keyboard-nav) .command-category:not(:disabled):hover
+    .command-category-label {
+    color: transparent;
+  }
+
+  #command-menu:not(.keyboard-nav) .command-category:not(:disabled):hover
     .command-category-label::after {
-    transform: scaleX(1);
-    transform-origin: left center;
+    opacity: 1;
+    letter-spacing: var(--label-spacing);
+    padding-left: var(--label-spacing);
+    transform: translateX(-50%) scale(1);
   }
 }
 
-#command-menu .command-category:focus-visible
+#command-menu .command-category:not(:disabled):focus-visible
+  .command-category-label {
+  color: transparent;
+}
+
+#command-menu .command-category:not(:disabled):focus-visible
   .command-category-label::after {
-  transform: scaleX(1);
-  transform-origin: left center;
+  opacity: 1;
+  letter-spacing: var(--label-spacing);
+  padding-left: var(--label-spacing);
+  transform: translateX(-50%) scale(1);
 }
 
 .command-category-label-long {
+  --label-spacing: 0em;
   font-size: calc(10.5px * var(--text-scale, 1));
-  letter-spacing: 0;
 }
 
 /* 展開中の種類は、金の枠と少し明るい地で分かるようにする */
@@ -707,6 +725,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   #command-menu button { transition: none; }
   #command-menu .command-subcommand { animation: none; }
+  .command-category-label,
   .command-category-label::after { transition: none; }
   #command-menu .command-category.active,
   #command-menu:not(.keyboard-nav) .command-category:hover {
@@ -1142,8 +1161,8 @@ input[type="range"].volume-range::-moz-range-thumb {
   }
   .command-category-icon svg { width: 21px; height: 21px; }
   .command-category-label {
+    --label-spacing: 0em;
     font-size: calc(10px * var(--text-scale, 1));
-    letter-spacing: 0;
   }
   .command-category-label-long {
     /* 6種類並ぶ場面でも「突きつける」が円の中に収まる大きさ */
