@@ -493,9 +493,10 @@ async function main() {
     subcommandPop[2].delay === "0.1s",
     JSON.stringify(subcommandPop));
 
-  // 3d. 手帳コマンドは別だと分かる浮いた手帳の絵で、他の
+  // 3d. 手帳コマンドは実際に開く手帳を縮小した絵（表紙の
+  // 題字・付箋タブ付き）で、下の「手帳」の文字はなく、他の
   // コマンドと余白を空けて右側に置く。ホバーしても
-  // サブコマンドは出ない（2026-12-25 安田指示、ADR-0063）
+  // サブコマンドは出ない（2026-12-25 安田指示、ADR-0063・0067）
   const notebookFloat = await page.evaluate(() => {
     const cats = [...document.querySelectorAll(
       "#command-menu .command-category")];
@@ -509,6 +510,9 @@ async function main() {
       first.getBoundingClientRect().right;
     const book = notebook.querySelector(".notebook-float-book");
     const shadow = notebook.querySelector(".notebook-float-shadow");
+    const title = notebook.querySelector(".notebook-float-title");
+    const tabs = [...notebook.querySelectorAll(".notebook-float-tabs > span")]
+      .map((el) => el.textContent);
     return {
       isNotebookClass:
         notebook.classList.contains("command-category-notebook"),
@@ -517,7 +521,11 @@ async function main() {
       bookAnimation: book ? getComputedStyle(book).animationName : "",
       hasShadow: !!shadow,
       label: notebook.querySelector(".command-category-label")
-        ?.textContent,
+        ?.textContent ?? null,
+      coverTitle: title ? title.textContent : null,
+      coverKicker: notebook.querySelector(".notebook-float-kicker")
+        ?.textContent ?? null,
+      tabs,
       ariaLabel: notebook.getAttribute("aria-label"),
       ariaExpanded: notebook.getAttribute("aria-expanded"),
       gapToNotebook: Math.round(gapToNotebook),
@@ -532,21 +540,25 @@ async function main() {
     subcommands: document.querySelectorAll(
       "#command-menu .command-subcommand").length,
   }));
-  check("手帳は浮いた手帳の絵・右側に余白・ホバーでサブコマンドなし",
+  check("手帳は実際の手帳の縮小・文字なし・右側に余白・サブコマンドなし",
     notebookFloat.isNotebookClass &&
     !notebookFloat.hasCircleIcon &&
     notebookFloat.hasBook &&
     notebookFloat.bookAnimation === "notebook-float-bob" &&
     notebookFloat.hasShadow &&
-    notebookFloat.label === "手帳" &&
+    notebookFloat.label === null &&
+    notebookFloat.coverTitle === "篠原の手帳" &&
+    notebookFloat.coverKicker === "瀬戸内の島々を巡る記録" &&
+    JSON.stringify(notebookFloat.tabs) ===
+      JSON.stringify(["証拠品", "人物メモ", "推理", "地図"]) &&
     notebookFloat.ariaLabel === "手帳を開く" &&
     notebookFloat.ariaExpanded === null &&
-    notebookFloat.gapToNotebook > notebookFloat.gapOthers + 15 &&
+    notebookFloat.gapToNotebook > notebookFloat.gapOthers + 30 &&
     notebookHover.category === "notebook" &&
     notebookHover.subcommands === 0,
     JSON.stringify({ notebookFloat, notebookHover }));
   await page.screenshot({
-    path: path.join(ROOT, "verify/141-notebook-command-floating.png") });
+    path: path.join(ROOT, "verify/148-notebook-command-miniature.png") });
   // 後続のチェック用に「調べる」を開き直す
   await page.locator(
     '#command-menu .command-category[data-category="search"]').hover();
