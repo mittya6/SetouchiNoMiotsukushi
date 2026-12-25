@@ -249,7 +249,8 @@ async function main() {
     initialCommand.selected === -1 &&
     initialCommand.category === null &&
     initialCommand.active.length === 0 &&
-    initialCommand.expanded.every((v) => v === "false") &&
+    // 手帳は展開しないので aria-expanded 自体が無い（ADR-0063）
+    initialCommand.expanded.every((v) => v === "false" || v === null) &&
     initialCommand.subcommands === 0 &&
     afterInitialEnter.selected === -1 &&
     afterInitialEnter.commandCategory === null &&
@@ -491,6 +492,65 @@ async function main() {
     subcommandPop[1].delay === "0.05s" &&
     subcommandPop[2].delay === "0.1s",
     JSON.stringify(subcommandPop));
+
+  // 3d. 手帳コマンドは別だと分かる浮いた手帳の絵で、他の
+  // コマンドと余白を空けて右側に置く。ホバーしても
+  // サブコマンドは出ない（2026-12-25 安田指示、ADR-0063）
+  const notebookFloat = await page.evaluate(() => {
+    const cats = [...document.querySelectorAll(
+      "#command-menu .command-category")];
+    const notebook = cats[cats.length - 1];
+    const prev = cats[cats.length - 2];
+    const first = cats[0];
+    const second = cats[1];
+    const gapToNotebook = notebook.getBoundingClientRect().left -
+      prev.getBoundingClientRect().right;
+    const gapOthers = second.getBoundingClientRect().left -
+      first.getBoundingClientRect().right;
+    const book = notebook.querySelector(".notebook-float-book");
+    const shadow = notebook.querySelector(".notebook-float-shadow");
+    return {
+      isNotebookClass:
+        notebook.classList.contains("command-category-notebook"),
+      hasCircleIcon: !!notebook.querySelector(".command-category-icon"),
+      hasBook: !!book,
+      bookAnimation: book ? getComputedStyle(book).animationName : "",
+      hasShadow: !!shadow,
+      label: notebook.querySelector(".command-category-label")
+        ?.textContent,
+      ariaLabel: notebook.getAttribute("aria-label"),
+      ariaExpanded: notebook.getAttribute("aria-expanded"),
+      gapToNotebook: Math.round(gapToNotebook),
+      gapOthers: Math.round(gapOthers),
+    };
+  });
+  await page.locator(
+    '#command-menu .command-category[data-category="notebook"]').hover();
+  await page.waitForTimeout(400);
+  const notebookHover = await page.evaluate(() => ({
+    category: window.__gameState().commandCategory,
+    subcommands: document.querySelectorAll(
+      "#command-menu .command-subcommand").length,
+  }));
+  check("手帳は浮いた手帳の絵・右側に余白・ホバーでサブコマンドなし",
+    notebookFloat.isNotebookClass &&
+    !notebookFloat.hasCircleIcon &&
+    notebookFloat.hasBook &&
+    notebookFloat.bookAnimation === "notebook-float-bob" &&
+    notebookFloat.hasShadow &&
+    notebookFloat.label === "手帳" &&
+    notebookFloat.ariaLabel === "手帳を開く" &&
+    notebookFloat.ariaExpanded === null &&
+    notebookFloat.gapToNotebook > notebookFloat.gapOthers + 15 &&
+    notebookHover.category === "notebook" &&
+    notebookHover.subcommands === 0,
+    JSON.stringify({ notebookFloat, notebookHover }));
+  await page.screenshot({
+    path: path.join(ROOT, "verify/141-notebook-command-floating.png") });
+  // 後続のチェック用に「調べる」を開き直す
+  await page.locator(
+    '#command-menu .command-category[data-category="search"]').hover();
+  await page.waitForTimeout(650);
 
   // 4. フッター常時表示はタイトル・章タイトル・ギアボタンのみ（ADR-0032）
   const footerOnly = await page.evaluate(() => {

@@ -787,3 +787,10 @@
 - data/scenario.json: 民宿「みやけ」の「いどう：澪の部屋へ」と、澪の部屋の「いどう：居間へ戻る」から "se": "door"（ドアのSE）を削除。他の移動・場面のSE（「いどう：港へ戻る」のドア、「いどう：民宿「みやけ」へ」の足音、夜の民宿で和子と話すドア、汽笛・電話・太鼓・ページめくり）はそのまま。本文・label・セーブ形式は不変（旧セーブはロード時に最新シナリオへ移行する）。
 - 検証: scenario.jsonのJSON妥当性と、澪の部屋の出入り2コマンドにseが無く他のSEが残っていることを機械確認。verify-playthrough 5 PASS、verify-save-migration 28 PASS、verify-text-paging 32 PASS（verify-uiは並行作業中の手帳アイコン変更がローカルに入っているため今回は対象外）。
 - キャッシュバスターは変更なし（scenario.jsonは版数なしでfetchされる。index.htmlの v=20261225p は並行作業が予約中）。
+
+## 2026-12-25 手帳コマンドを浮いた手帳の絵に（ADR-0063）
+- 安田指示: 「手帳」コマンドは別だとわかるアイコンにしてほしい。手帳の画像が浮いたような画像にして押したら手帳が表示される。サブコマンドはいらない。他のコマンドとは少し余白を空けて右側にある形でいいかな。
+- src/engine.js: 手帳の種類アイコンを丸アイコン（線画＋文字）から、革表紙の手帳が浮いている絵（CSS描画。紺の革表紙・金の枠と澪標の印・栞のリボン・ページの小口・下の影）に変更。ボタンに command-category-notebook を付け、aria-expanded／aria-controls は付けず aria-label は「手帳を開く」。renderSubcommands は手帳のとき対象欄を空にし、ホバー・フォーカス・矢印キーで触れてもサブコマンド「手帳を開く」を出さない（前に開いていた対象は閉じる）。押すと直接開く動作・常に最後・未読ドットはそのまま。index.html の操作ガイドも「右の手帳を押すと手帳が開く」に更新。
+- src/style.css: 手帳ボタンは margin-left 26px（スマホ14px）で他のコマンドと余白を空けて右側に配置。手帳は2.8sでゆっくり浮き沈みし影が連動、ホバー・フォーカス・矢印キー選択で持ち上がって拡大。無効化時は表紙の色を落とし、prefers-reduced-motion では浮き沈みと持ち上がりを止める。label・シナリオ・セーブ形式は不変。
+- 検証: verify-uiに「手帳は浮いた手帳の絵・右側に余白・ホバーでサブコマンドなし」を追加し、初期未選択の aria-expanded 確認を新仕様に更新。verify-ui 79 PASS / 0 FAIL、verify-playthrough 5 PASS、verify-save-migration 28 PASS、verify-text-paging 32 PASS（手帳フリップとセーブ移行は負荷で一度タイミング失敗し、再実行で全PASS）。スマホ390pxで横スクロールなしも確認。スクリーンショット verify/141-notebook-command-floating.png、142-notebook-command-floating-closeup.png（コマンド部拡大）。
+- キャッシュバスター v=20261225p（index.html）。

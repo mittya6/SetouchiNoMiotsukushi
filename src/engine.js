@@ -1298,10 +1298,28 @@ function groupCommands(commands) {
 
 function commandCategoryIcon(def, withLabel = false) {
   const span = document.createElement("span");
-  span.className = "command-category-icon";
   span.setAttribute("aria-hidden", "true");
-  span.innerHTML =
-    `<svg viewBox="0 0 24 24" focusable="false">${def.icon}</svg>`;
+  if (def.id === "notebook") {
+    // 手帳だけは丸アイコンにせず、革表紙の手帳そのものが
+    // 浮いている絵にする（2026-12-25 安田指示、ADR-0063）。
+    // 押すとそのまま手帳が開き、サブコマンドは出さない
+    span.className = "command-notebook-icon";
+    span.innerHTML =
+      '<span class="notebook-float">' +
+      '<span class="notebook-float-lift">' +
+      '<span class="notebook-float-book">' +
+      '<span class="notebook-float-frame">' +
+      '<span class="notebook-float-mark"></span>' +
+      "</span>" +
+      '<span class="notebook-float-ribbon"></span>' +
+      "</span></span>" +
+      '<span class="notebook-float-shadow"></span>' +
+      "</span>";
+  } else {
+    span.className = "command-category-icon";
+    span.innerHTML =
+      `<svg viewBox="0 0 24 24" focusable="false">${def.icon}</svg>`;
+  }
   if (withLabel) {
     const label = document.createElement("span");
     label.className = "command-category-label" +
@@ -2308,7 +2326,11 @@ function renderSubcommands() {
   const group = state.commandGroups
     .find((g) => g.def.id === state.commandCategory);
   box.innerHTML = "";
-  if (!group) {
+  if (!group || group.def.id === "notebook") {
+    // 手帳は押すと直接開くのでサブコマンドを出さない
+    // （2026-12-25 安田指示、ADR-0063）。ホバー・矢印キーで
+    // 手帳に触れたときは、前に開いていた対象も閉じる
+    box.removeAttribute("aria-label");
     adjustCommandPosition();
     return;
   }
@@ -2349,7 +2371,12 @@ function activateCommandCategory(categoryId) {
   el.menu.querySelectorAll(".command-category").forEach((btn) => {
     const active = btn.dataset.category === categoryId;
     btn.classList.toggle("active", active);
-    btn.setAttribute("aria-expanded", active ? "true" : "false");
+    // 手帳は展開しないので aria-expanded 自体を付けない
+    if (btn.dataset.category === "notebook") {
+      btn.removeAttribute("aria-expanded");
+    } else {
+      btn.setAttribute("aria-expanded", active ? "true" : "false");
+    }
   });
   renderSubcommands();
   updateCommandAvailability();
@@ -2410,18 +2437,27 @@ function renderMenu() {
     btn.type = "button";
     btn.className = "command-category";
     btn.dataset.category = group.def.id;
-    btn.setAttribute("aria-controls", "command-subcommands");
-    btn.setAttribute("aria-expanded",
-      group.def.id === state.commandCategory ? "true" : "false");
+    const isNotebook = group.def.id === "notebook";
+    if (isNotebook) {
+      // 手帳は他の丸アイコンと分け、少し余白を空けて右側に置く
+      // 浮いた手帳の絵にする。押すと直接開き、展開はしない
+      // （2026-12-25 安田指示、ADR-0063）
+      btn.classList.add("command-category-notebook");
+    } else {
+      btn.setAttribute("aria-controls", "command-subcommands");
+      btn.setAttribute("aria-expanded",
+        group.def.id === state.commandCategory ? "true" : "false");
+    }
     if (group.def.id === state.commandCategory) btn.classList.add("active");
     const fresh = group.entries.some(({ cmd }) => isFresh(cmd));
-    const unread = group.def.id === "notebook" && state.notebookUnread;
+    const unread = isNotebook && state.notebookUnread;
     if (fresh) btn.classList.add("has-fresh");
     if (unread) btn.classList.add("notebook-unread");
-    btn.setAttribute("aria-label",
-      `${group.def.label}（${group.entries.length}件）` +
-      (fresh ? "（新しいコマンドあり）" : "") +
-      (unread ? "（新しい記録あり）" : ""));
+    btn.setAttribute("aria-label", isNotebook
+      ? "手帳を開く" + (unread ? "（新しい記録あり）" : "")
+      : `${group.def.label}（${group.entries.length}件）` +
+        (fresh ? "（新しいコマンドあり）" : "") +
+        (unread ? "（新しい記録あり）" : ""));
     btn.appendChild(commandCategoryIcon(group.def, true));
     if (fresh) {
       const badge = document.createElement("span");
@@ -2470,7 +2506,11 @@ function renderMenuSelection() {
   el.menu.querySelectorAll(".command-category").forEach((btn) => {
     const active = btn.dataset.category === state.commandCategory;
     btn.classList.toggle("active", active);
-    btn.setAttribute("aria-expanded", active ? "true" : "false");
+    if (btn.dataset.category === "notebook") {
+      btn.removeAttribute("aria-expanded");
+    } else {
+      btn.setAttribute("aria-expanded", active ? "true" : "false");
+    }
   });
   el.menu.querySelectorAll("[data-command-index]").forEach((btn) => {
     btn.classList.toggle("selected",

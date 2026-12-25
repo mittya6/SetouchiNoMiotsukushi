@@ -580,6 +580,159 @@ body {
   background: #c9a86a;
 }
 
+/* 手帳コマンドだけは別だと分かる形にする（2026-12-25 安田指示、
+ * ADR-0063）。丸アイコンの列から少し余白を空けて右側に置き、
+ * 革表紙の手帳そのものが浮いている絵にする。押すと直接開き、
+ * サブコマンドは出さない。表紙の色は手帳モーダルの革表紙
+ * （紺地に金の枠）にそろえた */
+#command-menu .command-category-notebook {
+  margin-left: 26px;
+  border-radius: 18px;
+}
+
+.command-notebook-icon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  line-height: 1;
+}
+
+.notebook-float {
+  position: relative;
+  display: block;
+  width: 54px;
+  height: 58px;
+  flex: 0 0 auto;
+}
+
+/* ホバー・フォーカス・矢印キー選択で手帳が少し持ち上がる */
+.notebook-float-lift {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.25s ease;
+}
+
+.notebook-float-book {
+  position: absolute;
+  left: 50%;
+  top: 1px;
+  width: 42px;
+  height: 54px;
+  margin-left: -22px;
+  box-sizing: border-box;
+  background: linear-gradient(135deg, #33496e, #223248 55%, #18253c);
+  border: 1px solid #c9a86a;
+  border-radius: 3px 7px 7px 3px;
+  /* 背表紙の陰と、右・下に見えるページの小口 */
+  box-shadow: inset 5px 0 0 rgba(0, 0, 0, 0.38),
+    inset 6px 0 0 rgba(201, 168, 106, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    3px 2px 0 #e9e1cb, 4px 3px 0 rgba(0, 0, 0, 0.25);
+  transform: rotate(-6deg);
+  animation: notebook-float-bob 2.8s ease-in-out infinite alternate;
+}
+
+@keyframes notebook-float-bob {
+  from { transform: translateY(0) rotate(-6deg); }
+  to { transform: translateY(-4px) rotate(-4deg); }
+}
+
+.notebook-float-frame {
+  position: absolute;
+  inset: 6px 6px 6px 10px;
+  border: 1px solid rgba(201, 168, 106, 0.85);
+  border-radius: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 表紙中央の小さな澪標の印（金の菱形） */
+.notebook-float-mark {
+  width: 9px;
+  height: 9px;
+  background: #e8cf96;
+  transform: rotate(45deg);
+  box-shadow: 0 0 0 3px rgba(201, 168, 106, 0.25);
+}
+
+/* 栞のリボン */
+.notebook-float-ribbon {
+  position: absolute;
+  top: -1px;
+  right: 7px;
+  width: 7px;
+  height: 19px;
+  background: linear-gradient(#b44a4e, #8e3238);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+}
+
+/* 浮いている下の影。手帳の浮き沈みに合わせて伸縮する */
+.notebook-float-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: -1px;
+  width: 44px;
+  height: 9px;
+  margin-left: -22px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center,
+    rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0) 70%);
+  animation: notebook-float-shadow-pulse 2.8s ease-in-out infinite alternate;
+  transition: opacity 0.25s ease;
+}
+
+@keyframes notebook-float-shadow-pulse {
+  from { transform: scaleX(1); opacity: 0.85; }
+  to { transform: scaleX(0.78); opacity: 0.5; }
+}
+
+.command-notebook-icon .command-category-label {
+  color: #c7d3e2;
+}
+
+@media (hover: hover) {
+  #command-menu:not(.keyboard-nav)
+    .command-category-notebook:not(:disabled):hover
+    .notebook-float-lift {
+    transform: translateY(-5px) scale(1.06);
+  }
+
+  #command-menu:not(.keyboard-nav)
+    .command-category-notebook:not(:disabled):hover
+    .notebook-float-shadow {
+    opacity: 0.45;
+  }
+}
+
+/* キーボードのフォーカスと、矢印キーで選んでいる間も持ち上げる */
+#command-menu .command-category-notebook:not(:disabled):focus-visible
+  .notebook-float-lift,
+#command-menu .command-category-notebook.active:not(:disabled)
+  .notebook-float-lift {
+  transform: translateY(-5px) scale(1.06);
+}
+
+#command-menu .command-category-notebook.active .notebook-float-book {
+  border-color: #e8cf96;
+  box-shadow: inset 5px 0 0 rgba(0, 0, 0, 0.38),
+    inset 6px 0 0 rgba(232, 207, 150, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    3px 2px 0 #e9e1cb, 0 0 14px rgba(201, 168, 106, 0.45);
+}
+
+/* 未読の点は手帳の右上に寄せる */
+#command-menu .command-category-notebook .command-category-dot {
+  top: 1px;
+  right: 9px;
+  box-shadow: 0 0 0 2px #10151c;
+}
+
 .command-subcommands {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -739,6 +892,10 @@ body {
   border-color: #33415a;
 }
 
+#command-menu button:disabled .notebook-float-book {
+  filter: saturate(0.45) brightness(0.8);
+}
+
 #command-menu button:disabled .visited-mark {
   color: #7a6a4a;
 }
@@ -772,6 +929,13 @@ body {
   .command-category-label::after { transition: none; }
   #command-menu .command-category.active,
   #command-menu:not(.keyboard-nav) .command-category:hover {
+    transform: none;
+  }
+  /* 浮いた手帳の浮き沈みと持ち上がりも止める（傾きだけ残す） */
+  .notebook-float-book,
+  .notebook-float-shadow { animation: none; }
+  .notebook-float-lift { transition: none; }
+  #command-menu .command-category-notebook .notebook-float-lift {
     transform: none;
   }
 }
@@ -1218,6 +1382,18 @@ input[type="range"].volume-range::-moz-range-thumb {
   .command-category-label-long {
     /* 6種類並ぶ場面でも「突きつける」が円の中に収まる大きさ */
     font-size: calc(8.5px * var(--text-scale, 1));
+  }
+  /* 浮いた手帳はスマホ幅では少し小さく、余白も詰める */
+  #command-menu .command-category-notebook { margin-left: 14px; }
+  .notebook-float { width: 40px; height: 46px; }
+  .notebook-float-book {
+    width: 32px;
+    height: 42px;
+    margin-left: -17px;
+  }
+  .notebook-float-shadow { width: 32px; margin-left: -16px; }
+  #command-menu .command-category-notebook .command-category-dot {
+    right: 5px;
   }
   .command-subcommands { gap: 9px; margin-top: 11px; padding: 0 1px 2px; }
   .command-subcommands { min-height: 93px; }
