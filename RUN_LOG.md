@@ -889,3 +889,8 @@
 - 他の場面の監査: 感情を表す行（涙・泣く・笑う・ほっと等）と表情指定を全件確認した。文章と表情が合っていないのは今回の場面のみ。第5章の再会で和子が smile なのは、澪が泣く中で母が安堵して抱きしめる場面なのでそのまま。手紙を見せる反応は sad、朝ごはんは smile で一致。
 - 検証: verify-staged-backgroundに「半券を見せると和子が涙の表情になる」を追加し68 PASS / 0 FAIL。verify-expressionは表情ファイル数32→33に更新し14 PASS、verify-playthrough 5 PASS、verify-save-migration 28 PASS、verify-ui 85 PASS / 0 FAIL。スクリーンショット verify/163-kazuko-teary.png、チャット提示用コピー verify/kazuko-teary-20261226g.png。
 - キャッシュバスターは変更なし（scenario.jsonは版数なしでfetchされ、新規画像は ?v=20261226g で参照）。
+
+## 2026-12-26 情景の薄い白フレーム（ADR-0074）
+- 安田指示: 画像に薄いフレームをかけたい。白で透明度が高いフレームがいい。
+- src/style.css: #scene-view と #opening-scene に ::after で白の半透明の額縁（外側の帯5px・白14%、内側の線1px・白32%、z-index 6、pointer-events: none）を追加。#opening-scene に position: relative。既存の外枠1pxは維持。キャッシュバスター v=20261226h（index.html）。
+- 検証: 1366×768・390×844 でオープニングとゲーム画面に額縁が出ること、額縁の上のクリックが下の要素に届くことを確認。verify-playthrough 5 PASS。verify-ui 83/2・verify-expression 13/1 はこの端末の既存FAIL（404、スマホ幅オープニング高さ2pxずれ）。スクリーンショット verify/164-scene-frame-laptop.png、165-scene-frame-opening-mobile.png。
