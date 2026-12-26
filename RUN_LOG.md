@@ -875,3 +875,9 @@
 - data/scenario.json: firstTimeImage の版数を ?v=20261226b に更新。本文・label・セーブ形式は不変。
 - 検証: verify-chapter3に「note found special image」を追加し、古くなっていた2階層UIのラベル検索（半券・署名簿の見せ方、推理の選択、手紙の見せ方）も現在の形に直して67 PASS / 0 FAIL。verify-playthrough 5 PASS、verify-save-migration 28 PASS、verify-text-paging 32 PASS。スクリーンショット verify/161-kagura-note-found.png（チャット提示用コピー verify/kagura-note-found-20261226a.png）。
 - 検証: verify-playthrough 5 PASS、verify-ui 85 PASS / 0 FAIL。最短ルートで第3章の写真展示まで進め、入手時に新しい絵（?v=20261226b）が表示されることを実画面で確認（verify/161-kagura-photo-found-restyle.png、チャット提示用 verify/kagura-photo-found-20261226b.png）。
+
+## 2026-12-26 手帳アイコンを右から左に開く向きに（ADR-0073）
+- 安田指示: 手帳アイコンだけど、実際の手帳と開き方が左右逆だからアイコンも右から左に開くようなアイコンにしてほしい（スクリーンショット添付、コマンド部右端で光っている手帳アイコン）。
+- img/ui/notebook-icon.png を左右反転した。文字のない絵なので万年筆や菱形の印は不自然にならず、作り直しはしていない。反転後はゴムバンドが左、背が右、菱形の印が右上、万年筆は左上から右下への斜め。src/style.css: 浮き沈みの傾きも左右反転に合わせて rotate(-3deg)→rotate(3deg)（浮き上がり時 -1.5deg→1.5deg）にした。余白・浮き沈み・影・ホバー／フォーカス／矢印キー選択での持ち上がり・未読ドット・「手帳」の文字なし・常に最後で直接開く挙動は従来どおり。label・シナリオ・セーブ形式は不変。
+- 検証: verify-uiの手帳チェックに、金のゴムバンドが左側にあること（左右の帯の画素の金色っぽさの比較）を追加し85 PASS / 0 FAIL。verify-playthrough 5 PASS、verify-save-migration 28 PASS。スクリーンショット verify/162-notebook-command-right-to-left.png、チャット提示用コピー verify/notebook-command-right-to-left-20261226f.png。
+- キャッシュバスター v=20261226f（index.html、アイコン画像の参照も同じ版数）。

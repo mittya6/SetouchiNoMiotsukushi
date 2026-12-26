@@ -511,6 +511,36 @@ async function main() {
     const book = notebook.querySelector(".notebook-float-book");
     const shadow = notebook.querySelector(".notebook-float-shadow");
     const img = notebook.querySelector("img.notebook-float-book");
+    // 右から左に開く向き（ADR-0073）: 金のゴムバンドが左側にある。
+    // 左右の帯の金色っぽさ（R+Bの差）を画素で比べる
+    let goldLeft = 0;
+    let goldRight = 0;
+    if (img && img.complete && img.naturalWidth > 0) {
+      const canvas = document.createElement("canvas");
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0);
+      const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      const stripGold = (x0, x1) => {
+        let sum = 0;
+        let count = 0;
+        for (let y = Math.floor(canvas.height * 0.05);
+          y < canvas.height * 0.95; y += 4) {
+          for (let x = Math.floor(canvas.width * x0);
+            x < canvas.width * x1; x += 2) {
+            const i = (y * canvas.width + x) * 4;
+            if (data[i + 3] > 200) {
+              sum += Math.max(0, data[i] - data[i + 2]);
+              count += 1;
+            }
+          }
+        }
+        return count ? sum / count : 0;
+      };
+      goldLeft = stripGold(0.04, 0.14);
+      goldRight = stripGold(0.86, 0.96);
+    }
     return {
       isNotebookClass:
         notebook.classList.contains("command-category-notebook"),
@@ -531,6 +561,8 @@ async function main() {
       ariaExpanded: notebook.getAttribute("aria-expanded"),
       gapToNotebook: Math.round(gapToNotebook),
       gapOthers: Math.round(gapOthers),
+      goldLeft: Math.round(goldLeft),
+      goldRight: Math.round(goldRight),
     };
   });
   await page.locator(
@@ -541,7 +573,7 @@ async function main() {
     subcommands: document.querySelectorAll(
       "#command-menu .command-subcommand").length,
   }));
-  check("手帳は正方形に近い万年筆付きの絵・文字なし・右側に余白・サブコマンドなし",
+  check("手帳は右から左に開く向きの正方形に近い万年筆付きの絵・文字なし・右側に余白・サブコマンドなし",
     notebookFloat.isNotebookClass &&
     !notebookFloat.hasCircleIcon &&
     notebookFloat.hasBook &&
@@ -549,6 +581,7 @@ async function main() {
     notebookFloat.hasShadow &&
     notebookFloat.label === null &&
     (notebookFloat.imgSrc || "").includes("img/ui/notebook-icon.png") &&
+    notebookFloat.goldLeft > notebookFloat.goldRight + 20 &&
     notebookFloat.imgLoaded &&
     notebookFloat.imgRatio > 0.8 && notebookFloat.imgRatio < 1.05 &&
     notebookFloat.bookRatio > 0.75 && notebookFloat.bookRatio < 1.1 &&
@@ -559,7 +592,7 @@ async function main() {
     notebookHover.subcommands === 0,
     JSON.stringify({ notebookFloat, notebookHover }));
   await page.screenshot({
-    path: path.join(ROOT, "verify/158-notebook-command-square.png") });
+    path: path.join(ROOT, "verify/162-notebook-command-right-to-left.png") });
   // 後続のチェック用に「調べる」を開き直す
   await page.locator(
     '#command-menu .command-category[data-category="search"]').hover();

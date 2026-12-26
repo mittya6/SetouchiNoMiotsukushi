@@ -599,7 +599,10 @@ body {
  * 手帳と万年筆の絵（img/ui/notebook-icon.png、背景透明）が
  * 浮いている形にする。絵は2026-12-26に「縦に細長い」という
  * 指摘で、正方形に近い縦横比（282×320）に作り直した
- * （ADR-0072。万年筆はそのまま）。実際の手帳の縮小（ADR-0067）は
+ * （ADR-0072。万年筆はそのまま）。さらに同日、実際の手帳と
+ * 開き方が左右逆だという指摘で、絵を左右反転して右から左に
+ * 開く向き（ゴムバンドが左、背が右）にした（ADR-0073）。
+ * 実際の手帳の縮小（ADR-0067）は
  * 細かすぎてごちゃごちゃしたため廃止。押すと直接開き、
  * サブコマンドは出さない。下の「手帳」の文字は出さない */
 #command-menu .command-category-notebook {
@@ -632,14 +635,15 @@ body {
   transition: transform 0.25s ease;
 }
 
-/* 正方形に近い手帳と万年筆の絵そのもの（ADR-0072） */
+/* 正方形に近い手帳と万年筆の絵そのもの（ADR-0072）。
+ * 傾きも左右反転に合わせて逆向きにした（ADR-0073） */
 .notebook-float-book {
   position: absolute;
   left: 50%;
   top: 0;
   width: auto;
   height: 62px;
-  transform: translateX(-50%) rotate(-3deg);
+  transform: translateX(-50%) rotate(3deg);
   animation: notebook-float-bob 2.8s ease-in-out infinite alternate;
   pointer-events: none;
   user-select: none;
@@ -647,8 +651,8 @@ body {
 }
 
 @keyframes notebook-float-bob {
-  from { transform: translateX(-50%) translateY(0) rotate(-3deg); }
-  to { transform: translateX(-50%) translateY(-4px) rotate(-1.5deg); }
+  from { transform: translateX(-50%) translateY(0) rotate(3deg); }
+  to { transform: translateX(-50%) translateY(-4px) rotate(1.5deg); }
 }
 
 /* 浮いている下の影。手帳の浮き沈みに合わせて伸縮する */
