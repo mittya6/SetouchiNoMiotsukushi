@@ -136,7 +136,8 @@ async function main() {
   check("ch1 room ticket drawer", await clickCmd("机の引き出し"));
   check("ch1 room ticket", await clickCmd("引き出しの奥"));
   check("ch1 room ticket return", await clickCmd("居間へ戻る"));
-  check("ch1 show ticket", await clickCmd("半券を見せる"));
+  check("ch1 show ticket", await clickCmd("和子にフェリー"));
+  check("ch1 deduce", await clickCmd("出ていない"));
   await waitText();
   check("at chapter1_end", (await game()).sceneId === "chapter1_end");
   await checkOnlyCommand("chapter1_end only next command", "いどう：鉄浜島へ（第2章へ）");
@@ -153,7 +154,8 @@ async function main() {
   check("closet signature", await clickCmd("押し入れ"));
   check("signature under futon", await clickCmd("布団の下"));
   check("back to dock", await clickCmd("造船所へ戻る"));
-  check("show signature to kubota", await clickCmd("署名簿を見せる"));
+  check("show signature to kubota", await clickCmd("久保田源三に閉鎖反対署名簿の写し"));
+  check("ch2 deduce", await clickCmd("補助金の帳簿の写し"));
   await waitText();
   check("at chapter2_end", (await game()).sceneId === "chapter2_end");
   await checkOnlyCommand("chapter2_end only next command", "いどう：神楽島へ（第3章へ）");
@@ -192,7 +194,7 @@ async function main() {
   s = await game();
   check("got aoi_letter", s.items.includes("aoi_letter"));
 
-  check("talk aoi about letter", await clickCmd("手紙について"));
+  check("talk aoi about letter", await clickCmd("白石葵に澪から白石への手紙"));
   await waitText();
   s = await game();
   check("at kagura_shrine", s.sceneId === "kagura_shrine", s.sceneId);
@@ -204,7 +206,7 @@ async function main() {
   check("back to festival street", await clickCmd("祭りの通りへ戻る"));
   await waitText();
   check("back at kagura_festival", (await game()).sceneId === "kagura_festival");
-  check("return to shrine", await clickCmd("手紙について"));
+  check("return to shrine", await clickCmd("白石葵に澪から白石への手紙"));
   await waitText();
   check("at kagura_shrine again", (await game()).sceneId === "kagura_shrine");
 
@@ -219,7 +221,7 @@ async function main() {
     (await imgSrc() || "").includes("kagura_note_found"));
   await shot("161-kagura-note-found.png");
 
-  check("aoi about mio trace", await clickCmd("澪の足取り"));
+  check("aoi about mio trace", await clickCmd("見張られていて"));
   await waitText();
   s = await game();
   check("at chapter3_end", s.sceneId === "chapter3_end", s.sceneId);

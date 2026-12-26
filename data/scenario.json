@@ -1296,7 +1296,7 @@
         },
         {
           "bgm": "tension",
-          "firstTimeImage": "img/scene/kagura_photo_found.png?v=20261226a",
+          "firstTimeImage": "img/scene/kagura_photo_found.png?v=20261226b",
           "giveItem": "festival_photo",
           "hideIfFlag": "found_photo",
           "label": "しらべる：神社の写真展示",

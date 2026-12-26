@@ -867,3 +867,10 @@
 - data/scenario.json: 「しらべる：神社の写真展示」に firstTimeImage（img/scene/kagura_photo_found.png?v=20261226a）を追加し、初回入手時に一枚画を表示する形にした（手紙・半券・作業日誌・署名簿と同じ仕組み）。本文・label・セーブ形式は不変（旧セーブはロード時に最新シナリオへ移行する）。
 - 検証: 最短ルートで第3章まで進めて実画面を確認（入手文「『祭りの写真』を手に入れた。」と一枚画が表示され、持ち物に festival_photo が入る）。verify-playthrough 5 PASS、verify-save-migration 28 PASS、verify-ui 85 PASS / 0 FAIL。verify-chapter3.jsに一枚画チェックとスクリーンショット（160-kagura-photo-found.png）を追加したが、同スクリプト自体は2階層UI以前の古い形で序盤から落ちる既存状態（12 PASS / 52 FAIL、今回の変更と無関係）。スクリーンショット verify/160-kagura-photo-found.png、チャット提示用コピー verify/kagura-photo-found-20261226a.png。
 - キャッシュバスターは変更なし（scenario.jsonは版数なしでfetchされ、新規画像は ?v=20261226a で参照）。
+
+## 2026-12-26 「祭りの写真」一枚画の画風を居間までに合わせる
+- 安田指摘: ちょっと居間までと画風が違う気がする（「祭りの写真」入手時の一枚画 kagura_photo_found.png について）。
+- 違い: 居間・祭りの通り・手紙の一枚画は淡く洗われた水彩で、細いセピア寄りの線、低彩度のベージュ／青灰色、柔らかい昼の光。一方 #27 の祭りの写真は太い黒線と強い陰影、濃い橙の提灯、肌の彩度も高く漫画寄りだった。
+- img/scene/kagura_photo_found.png を Antigravity CLI で作り直し（minshuku_living.png・kagura_festival.png・ferry_letter.png を画風参照。プロンプト記録 img/scene/source/prompts.md #29）。構図は維持: 篠原の横顔クローズアップ、両手で掲げた写真の中の提灯の通りと端で振り返る帽子の澪、背景に写真展示テントと鳥居・石段。淡い水彩・細い線・低彩度に寄せた。
+- data/scenario.json: firstTimeImage の版数を ?v=20261226b に更新。本文・label・セーブ形式は不変。
+- 検証: verify-chapter3に「note found special image」を追加し、古くなっていた2階層UIのラベル検索（半券・署名簿の見せ方、推理の選択、手紙の見せ方）も現在の形に直して67 PASS / 0 FAIL。verify-playthrough 5 PASS、verify-save-migration 28 PASS、verify-text-paging 32 PASS。スクリーンショット verify/161-kagura-note-found.png（チャット提示用コピー verify/kagura-note-found-20261226a.png）。

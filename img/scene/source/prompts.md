@@ -301,3 +301,14 @@ Autumn 1984, night, behind the kagura hall at a Shinto shrine on Kagura island d
 
 - 生成時 1344 × 756 px、表示用に 1008 × 567 px へリサイズ・256色減色圧縮（425KB）
 - 目視確認：読める文字なし（案内の走り書きはぼかしたインクの線）。篠原の横顔クローズアップ、石灯籠の明かりで折り畳まれた祭りの案内を両手で開いて読み、石灯籠の陰の土に真新しい足跡と紅葉、背景に提灯の神楽殿と太鼓・夜の海が見える
+
+## 29. img/scene/kagura_photo_found.png — 「祭りの写真」一枚画の画風合わせ（2026-12-26再生成）
+
+安田指摘「ちょっと居間までと画風が違う気がする」。#27の絵は太い黒線・強い陰影・濃い橙の提灯で漫画寄り、居間（minshuku_living.png）や祭りの通り・手紙の一枚画の淡い水彩と違っていたため、Antigravity CLI（agy）で minshuku_living.png・kagura_festival.png・ferry_letter.png を画風参照として作り直した。構図は維持（篠原の横顔クローズアップ、両手で掲げた写真の中の提灯の通りと振り返る帽子の澪、背景に写真展示テントと鳥居・石段）。
+
+```
+Autumn 1984, daytime at a shrine precinct photo exhibition tent on Kagura island during the autumn festival. Cinematic close-up from over Shinohara's shoulder: his profile and messy dark hair large in the left foreground, both hands holding up one photographic print toward soft daylight. The print fills the right-center and is the focus: inside the photograph, yesterday evening's festival crowd under paper lanterns, and at the edge of the crowd a young woman in a straw hat pulled low over her eyes, half her face in shadow, turning back toward the camera — the missing nurse Mio caught in the frame. Behind him, rows of other festival photographs pinned on display boards under a canvas tent, shrine stone steps and torii softly in the distance. Tense moment of discovery, but quiet and nostalgic, not dramatic. Pale, washed-out, low-contrast watercolor; very muted desaturated beige, warm grey and blue-grey palette; thin delicate sepia-grey ink outlines, never thick black manga outlines; no heavy hatching, no chiaroscuro, no saturated orange, lanterns pale cream; soft diffuse daylight, gentle shadows; visible watercolor paper grain and bleeding washes; semi-realistic 1980s Japanese adventure game background art; skin pale and softly washed, hair dark but with soft watercolor edges. Wide 16:9 landscape composition, no text, no letters, no readable signs, no logos, no watermark.
+```
+
+- 生成時 1344 × 756 px、表示用に 1008 × 567 px へリサイズ・256色減色圧縮（460KB）
+- 目視確認：読める文字なし。居間・祭りの通りと同じ淡い水彩・細い線・低彩度になり、写真の中の澪は帽子の影で顔半分が隠れて振り返る形で読める
