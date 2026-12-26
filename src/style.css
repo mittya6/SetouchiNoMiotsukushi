@@ -622,6 +622,7 @@ body {
 
 .notebook-float {
   position: relative;
+  top: 6px;
   display: block;
   width: 60px;
   height: 68px;
