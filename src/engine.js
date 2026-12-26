@@ -1334,9 +1334,10 @@ function commandCategoryIcon(def, withLabel = false) {
   const span = document.createElement("span");
   span.setAttribute("aria-hidden", "true");
   if (def.id === "notebook") {
-    // 手帳だけは丸アイコンにせず、アニメ調の縦型ポケット手帳と
-    // 万年筆の絵にする（2026-12-26 安田が候補5案から3番を選択、
-    // ADR-0070）。実際の手帳の縮小（ADR-0067）は細かすぎて
+    // 手帳だけは丸アイコンにせず、アニメ調の手帳と万年筆の絵に
+    // する（2026-12-26 安田が候補5案から3番を選択、ADR-0070。
+    // 同日に「縦に細長い」と指摘され、正方形に近い形に作り直し、
+    // ADR-0072）。実際の手帳の縮小（ADR-0067）は細かすぎて
     // ごちゃごちゃしたため置き換え。ペンがあることで書き込んで
     // いるイメージが伝わる、というのが選択理由。
     // 押すとそのまま手帳が開き、サブコマンドは出さない
@@ -1345,7 +1346,7 @@ function commandCategoryIcon(def, withLabel = false) {
       '<span class="notebook-float">' +
       '<span class="notebook-float-lift">' +
       '<img class="notebook-float-book" alt="" draggable="false" ' +
-      'src="img/ui/notebook-icon.png?v=20261226c">' +
+      'src="img/ui/notebook-icon.png?v=20261226e">' +
       "</span>" +
       '<span class="notebook-float-shadow"></span>' +
       "</span>";

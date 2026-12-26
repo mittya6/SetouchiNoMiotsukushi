@@ -493,10 +493,10 @@ async function main() {
     subcommandPop[2].delay === "0.1s",
     JSON.stringify(subcommandPop));
 
-  // 3d. 手帳コマンドは実際に開く手帳を縮小した絵（表紙の
-  // 題字・付箋タブ付き）で、下の「手帳」の文字はなく、他の
+  // 3d. 手帳コマンドは万年筆付きの絵（正方形に近い形、
+  // ADR-0070・0072）で、下の「手帳」の文字はなく、他の
   // コマンドと余白を空けて右側に置く。ホバーしても
-  // サブコマンドは出ない（2026-12-25 安田指示、ADR-0063・0067）
+  // サブコマンドは出ない（2026-12-25 安田指示、ADR-0063）
   const notebookFloat = await page.evaluate(() => {
     const cats = [...document.querySelectorAll(
       "#command-menu .command-category")];
@@ -522,6 +522,11 @@ async function main() {
         ?.textContent ?? null,
       imgSrc: img ? img.getAttribute("src") : null,
       imgLoaded: !!img && img.complete && img.naturalWidth > 0,
+      imgRatio: img && img.naturalHeight
+        ? img.naturalWidth / img.naturalHeight : 0,
+      bookRatio: book && book.getBoundingClientRect().height
+        ? book.getBoundingClientRect().width /
+          book.getBoundingClientRect().height : 0,
       ariaLabel: notebook.getAttribute("aria-label"),
       ariaExpanded: notebook.getAttribute("aria-expanded"),
       gapToNotebook: Math.round(gapToNotebook),
@@ -536,7 +541,7 @@ async function main() {
     subcommands: document.querySelectorAll(
       "#command-menu .command-subcommand").length,
   }));
-  check("手帳は万年筆付きの絵・文字なし・右側に余白・サブコマンドなし",
+  check("手帳は正方形に近い万年筆付きの絵・文字なし・右側に余白・サブコマンドなし",
     notebookFloat.isNotebookClass &&
     !notebookFloat.hasCircleIcon &&
     notebookFloat.hasBook &&
@@ -545,6 +550,8 @@ async function main() {
     notebookFloat.label === null &&
     (notebookFloat.imgSrc || "").includes("img/ui/notebook-icon.png") &&
     notebookFloat.imgLoaded &&
+    notebookFloat.imgRatio > 0.8 && notebookFloat.imgRatio < 1.05 &&
+    notebookFloat.bookRatio > 0.75 && notebookFloat.bookRatio < 1.1 &&
     notebookFloat.ariaLabel === "手帳を開く" &&
     notebookFloat.ariaExpanded === null &&
     notebookFloat.gapToNotebook > notebookFloat.gapOthers + 30 &&
@@ -552,7 +559,7 @@ async function main() {
     notebookHover.subcommands === 0,
     JSON.stringify({ notebookFloat, notebookHover }));
   await page.screenshot({
-    path: path.join(ROOT, "verify/155-notebook-command-pen.png") });
+    path: path.join(ROOT, "verify/158-notebook-command-square.png") });
   // 後続のチェック用に「調べる」を開き直す
   await page.locator(
     '#command-menu .command-category[data-category="search"]').hover();

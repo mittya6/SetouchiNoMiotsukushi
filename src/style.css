@@ -597,7 +597,9 @@ body {
  * 手帳＋万年筆」を安田が選択し、ADR-0070で置き換え）。
  * 丸アイコンの列から余白を空けて右側に置き、アニメ調の
  * 手帳と万年筆の絵（img/ui/notebook-icon.png、背景透明）が
- * 浮いている形にする。実際の手帳の縮小（ADR-0067）は
+ * 浮いている形にする。絵は2026-12-26に「縦に細長い」という
+ * 指摘で、正方形に近い縦横比（282×320）に作り直した
+ * （ADR-0072。万年筆はそのまま）。実際の手帳の縮小（ADR-0067）は
  * 細かすぎてごちゃごちゃしたため廃止。押すと直接開き、
  * サブコマンドは出さない。下の「手帳」の文字は出さない */
 #command-menu .command-category-notebook {
@@ -618,7 +620,7 @@ body {
 .notebook-float {
   position: relative;
   display: block;
-  width: 54px;
+  width: 60px;
   height: 68px;
   flex: 0 0 auto;
 }
@@ -630,7 +632,7 @@ body {
   transition: transform 0.25s ease;
 }
 
-/* 縦型ポケット手帳と万年筆の絵そのもの */
+/* 正方形に近い手帳と万年筆の絵そのもの（ADR-0072） */
 .notebook-float-book {
   position: absolute;
   left: 50%;
@@ -654,9 +656,9 @@ body {
   position: absolute;
   left: 50%;
   bottom: -1px;
-  width: 44px;
+  width: 52px;
   height: 9px;
-  margin-left: -22px;
+  margin-left: -26px;
   border-radius: 50%;
   background: radial-gradient(ellipse at center,
     rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0) 70%);
@@ -1364,9 +1366,9 @@ input[type="range"].volume-range::-moz-range-thumb {
   /* 手帳の絵はスマホ幅では少し小さく、余白も詰めるが、
    * 他のアイコン同士よりは広く空ける（ADR-0067・ADR-0070） */
   #command-menu .command-category-notebook { margin-left: 28px; }
-  .notebook-float { width: 44px; height: 56px; }
+  .notebook-float { width: 50px; height: 56px; }
   .notebook-float-book { height: 50px; }
-  .notebook-float-shadow { width: 36px; margin-left: -18px; }
+  .notebook-float-shadow { width: 42px; margin-left: -21px; }
   #command-menu .command-category-notebook .command-category-dot {
     right: 1px;
   }

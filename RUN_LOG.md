@@ -848,3 +848,10 @@
 - src/engine.js: 押し上げ判定 commandContentHeight を、サブコマンド展開中は最低でも2行分出た想定で測る形に変更。実際の表示の下端と、2行分の想定（サブコマンド欄の最小高さ＝2行分 ADR-0055 と、実際のボタンの高さ×2＋行間＋下余白のうち大きい方。文字サイズ拡大時は後者が効く）の大きい方を使う。3行以上は従来どおり実際の高さ。未選択時は従来どおり種類アイコン列の下端までで測り、初期状態で押し上がって文章部に重ならない保証（ADR-0062）は維持。キーボード・タップ展開も同じ判定。label・シナリオ・セーブ形式は不変。
 - 検証: verify-uiに「サブコマンド1行でも2行分の想定で押し上がる」を追加し85 PASS / 0 FAIL（低い画面1200x600で対象1件の「移動」と対象3件・2行の「調べる」で押し上げ量とコマンド部上端が一致、初期未選択は押し上がりなしも同画面で確認）。verify-playthrough 5 PASS、verify-save-migration 28 PASS、verify-text-paging 32 PASS。スクリーンショット verify/157-one-row-two-row-shift.png（対象1件でも2行分の位置まで押し上がっている）。
 - キャッシュバスター v=20261226d（index.html）。
+
+## 2026-12-26 手帳アイコンを正方形に近い形に（ADR-0072）
+- 安田指示: 手帳のアイコンが縦に細長いから、もう少し正方形に近い形にしてほしい。
+- img/ui/notebook-icon.png を作り直し。候補3番「縦型ポケット手帳＋万年筆」（182×320、幅:高さ≒0.57）を参照に、Antigravityで幅の広い手帳（生成元 verify/notebook-icon-candidates-20261226/candidate-3-square.png、1024×1024）として新規生成し、切り取り・背景透明化して282×320（幅:高さ≒0.88）にした。紺表紙・金のゴムバンド・菱形の印・ページ小口・斜めの金の万年筆は維持（ペンがあるから書き込んでるイメージが伝わる、という選択理由を残す）。表示側の引き伸ばしは歪むためしない。
+- src/style.css: 浮き枠を絵の幅に合わせて 54→60px（スマホ44→50px）、影も 44→52px（スマホ36→42px）に拡大。高さ・余白 margin-left 52px（スマホ28px）・浮き沈み・ホバー／フォーカス／矢印キー選択での持ち上がり・未読ドット・「手帳」の文字なし・常に最後・直接開く挙動はそのまま。label・シナリオ・セーブ形式は不変。
+- 検証: verify-uiの手帳チェックに画像・表示の縦横比（正方形に近い）を追加し85 PASS / 0 FAIL（スマホ390pxで横スクロールなしもPASS）。verify-playthrough 5 PASS、verify-save-migration 28 PASS、verify-text-paging 32 PASS。スマホ実測でも手帳の表示46×52px、横スクロールなし。スクリーンショット verify/158-notebook-command-square.png、159-notebook-command-square-mobile.png。チャット提示用コピー verify/notebook-command-square-20261226e.png。
+- キャッシュバスター v=20261226e（index.html、アイコン画像の参照も同じ版数）。
