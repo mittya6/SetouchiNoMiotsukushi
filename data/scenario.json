@@ -1296,6 +1296,7 @@
         },
         {
           "bgm": "tension",
+          "firstTimeImage": "img/scene/kagura_photo_found.png?v=20261226a",
           "giveItem": "festival_photo",
           "hideIfFlag": "found_photo",
           "label": "しらべる：神社の写真展示",
@@ -1456,6 +1457,7 @@
           "speaker": "aoi"
         },
         {
+          "firstTimeImage": "img/scene/kagura_note_found.png?v=20261226a",
           "label": "しらべる：神楽殿の裏",
           "lines": [
             "約束の時間になっても、澪は現れなかった。",

@@ -177,6 +177,9 @@ async function main() {
   s = await game();
   check("got festival_photo", s.items.includes("festival_photo"));
   check("bgm tension on photo", (await bgm()).desired === "tension");
+  check("photo found special image",
+    (await imgSrc() || "").includes("kagura_photo_found"));
+  await shot("160-kagura-photo-found.png");
 
   check("meet aoi", await clickCmd("はなす：白石葵"));
   s = await game();
@@ -212,6 +215,9 @@ async function main() {
   s = await game();
   check("trace flag", s.flags.includes("found_trace"));
   check("no portrait at trace", !s.speaker, String(s.speaker));
+  check("note found special image",
+    (await imgSrc() || "").includes("kagura_note_found"));
+  await shot("161-kagura-note-found.png");
 
   check("aoi about mio trace", await clickCmd("澪の足取り"));
   await waitText();

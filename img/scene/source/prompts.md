@@ -279,3 +279,25 @@ Interior living and dining room of a small family-run minshuku inn on a Seto Inl
 
 - 生成時 1344 × 756 px、表示用に 1008 × 567 px へリサイズ・256色減色圧縮（457KB）
 - 目視確認：人物なし、読める文字なし。ちゃぶ台と急須・湯のみ、座布団、台所、廊下、窓の向こうの港と海、玄関先の干した魚と植木鉢が見える
+
+## 27. img/scene/kagura_photo_found.png — 「祭りの写真」を手に入れた一枚画（第3章、2026-12-26生成）
+
+安田指示「『祭りの写真』を手に入れたときも篠原が手に入れた特別な画像にしてほしい」。神社の写真展示で、昨日の祭りの人混みの端に帽子を目深にかぶった澪が写り込んだ一枚を見つける場面。Antigravity CLI（agy）で、ferry_letter.png（篠原の容姿と肩越しクローズアップの構図）・kagura_festival.png（祭りの通りと提灯・神社の石段）・img/evidence/festival_photo.jpg（写真の中身）を参照として生成。ピンポイントの一枚画として、篠原の横顔を大きく入れ、両手で掲げた写真の中の澪に視線が集まる映画的な構図にした。「しらべる：神社の写真展示」の firstTimeImage として初回入手時に表示する。
+
+```
+Scene: autumn 1984, at a shrine precinct photo exhibition tent on Kagura island during the autumn festival. A dramatic cinematic close-up from over Shinohara's shoulder, shallow depth of field: his profile and messy hair large in the left foreground, slightly out of focus at the very edge, his hands holding up one glossy photographic print toward the light. The print fills the right-center of the frame and is in sharp focus: inside the photograph, yesterday evening's festival crowd under glowing paper lanterns, and at the edge of the crowd a young woman in a straw hat pulled low over her eyes, half her face in shadow, turning back toward the camera — the missing nurse Mio caught in the frame. Behind him, softly blurred, rows of other festival photographs pinned on display boards under the tent and warm lantern bokeh. His expression is tense, eyes locked on the woman in the photo, the moment of discovery. Wide 16:9 landscape composition, painterly semi-realistic watercolor illustration style like 1980s Japanese adventure game background art, muted colors, delicate ink outlines, visible watercolor paper texture, no text, no letters, no readable signs, no logos, no watermark.
+```
+
+- 生成時 1344 × 756 px、表示用に 1008 × 567 px へリサイズ・256色減色圧縮（440KB）
+- 目視確認：読める文字なし。篠原の横顔クローズアップ、両手で掲げた写真の中に提灯の人混みと端で振り返る帽子の澪、背景に写真展示のテントと神社の石段・鳥居が見える
+
+## 28. img/scene/kagura_note_found.png — 走り書きを見つけた一枚画（第3章、2026-12-26生成）
+
+安田指示「走り書きを見つけたときも特別な画像にして」。神楽殿の裏で、石灯籠の陰の真新しい足跡と折り畳まれた祭りの案内を見つけ、案内の端の走り書き「見張られてる。蜜柑島へ」を読む場面。Antigravity CLI（agy）で、ferry_letter.png（篠原の容姿と肩越しクローズアップの構図）・kagura_shrine.png（提灯の神楽殿・太鼓・石灯籠・夜の海）・kagura_photo_found.png（画風と映画的な寄り）を参照として生成。ピンポイントの一枚画として、篠原の横顔を大きく入れ、石灯籠の暖かい明かりで案内を読む構図にした。走り書きの文字は崩れて読めないよう、ぼかしたインクの線だけにした（本文で読ませる）。「しらべる：神楽殿の裏」の firstTimeImage として初回発見時に表示する。
+
+```
+Autumn 1984, night, behind the kagura hall at a Shinto shrine on Kagura island during the autumn festival. A dramatic cinematic close-up from over Shinohara's shoulder, shallow depth of field: his profile and messy hair large in the left foreground, crouching down beside a glowing stone lantern, holding up a folded festival guide leaflet he just found on the ground, opened toward the lantern light. On the margin of the leaflet there is a hurried handwritten scrawl, but keep the handwriting soft and illegible, blurred ink strokes only, no readable characters. Fresh footprints in the dirt beside the stone lantern, clearly visible in the warm light. Behind him, softly blurred, the kagura hall with rows of glowing paper lanterns and the big taiko drum, deep blue night sky and the dark sea beyond. His expression is tense and alert, eyes locked on the scrawl, the moment of discovery that the missing woman was here and fled. Warm lantern light against deep blue night, strong contrast. Wide 16:9 landscape composition, painterly semi-realistic watercolor illustration style like 1980s Japanese adventure game background art, muted colors, delicate ink outlines, visible watercolor paper texture, no readable text, no letters, no signs, no logos, no watermark.
+```
+
+- 生成時 1344 × 756 px、表示用に 1008 × 567 px へリサイズ・256色減色圧縮（425KB）
+- 目視確認：読める文字なし（案内の走り書きはぼかしたインクの線）。篠原の横顔クローズアップ、石灯籠の明かりで折り畳まれた祭りの案内を両手で開いて読み、石灯籠の陰の土に真新しい足跡と紅葉、背景に提灯の神楽殿と太鼓・夜の海が見える

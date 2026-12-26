@@ -855,3 +855,15 @@
 - src/style.css: 浮き枠を絵の幅に合わせて 54→60px（スマホ44→50px）、影も 44→52px（スマホ36→42px）に拡大。高さ・余白 margin-left 52px（スマホ28px）・浮き沈み・ホバー／フォーカス／矢印キー選択での持ち上がり・未読ドット・「手帳」の文字なし・常に最後・直接開く挙動はそのまま。label・シナリオ・セーブ形式は不変。
 - 検証: verify-uiの手帳チェックに画像・表示の縦横比（正方形に近い）を追加し85 PASS / 0 FAIL（スマホ390pxで横スクロールなしもPASS）。verify-playthrough 5 PASS、verify-save-migration 28 PASS、verify-text-paging 32 PASS。スマホ実測でも手帳の表示46×52px、横スクロールなし。スクリーンショット verify/158-notebook-command-square.png、159-notebook-command-square-mobile.png。チャット提示用コピー verify/notebook-command-square-20261226e.png。
 - キャッシュバスター v=20261226e（index.html、アイコン画像の参照も同じ版数）。
+
+## 2026-12-26 走り書きを見つけた一枚画
+- 安田指示: 走り書きを見つけたときも特別な画像にして（スクリーンショット添付、第3章神楽島・神社、「見張られてる。蜜柑島へ」の場面）。
+- img/scene/kagura_note_found.png を新規生成（Antigravity CLI、ferry_letter.png・kagura_shrine.png・kagura_photo_found.png を参照。篠原の肩越しクローズアップ、石灯籠の明かりで折り畳まれた祭りの案内を開いて読み、足元に真新しい足跡、背景に提灯の神楽殿と太鼓・夜の海。走り書きはぼかしたインクの線で読めない形にし、文字は本文で読ませる。プロンプト記録 img/scene/source/prompts.md #28）。
+- data/scenario.json: 「しらべる：神楽殿の裏」に firstTimeImage として組み込み、初回発見時だけ表示する。本文・label・セーブ形式は不変（旧セーブはロード時に最新シナリオへ移行する）。
+
+## 2026-12-26 「祭りの写真」入手時に篠原の一枚画を表示
+- 安田指示: 「祭りの写真」を手に入れたときも篠原が手に入れた特別な画像にしてほしい（第3章・祭りの通りで入手した直後のスクリーンショット添付。背景が祭りの通りのままだった）。
+- img/scene/kagura_photo_found.png を新規生成（Antigravity CLI、ferry_letter.png・kagura_festival.png・img/evidence/festival_photo.jpg を参照。神社の写真展示テントで、篠原の横顔クローズアップと、両手で掲げた写真の中の提灯の人混み・端で振り返る帽子の澪。プロンプト記録 img/scene/source/prompts.md #27）。
+- data/scenario.json: 「しらべる：神社の写真展示」に firstTimeImage（img/scene/kagura_photo_found.png?v=20261226a）を追加し、初回入手時に一枚画を表示する形にした（手紙・半券・作業日誌・署名簿と同じ仕組み）。本文・label・セーブ形式は不変（旧セーブはロード時に最新シナリオへ移行する）。
+- 検証: 最短ルートで第3章まで進めて実画面を確認（入手文「『祭りの写真』を手に入れた。」と一枚画が表示され、持ち物に festival_photo が入る）。verify-playthrough 5 PASS、verify-save-migration 28 PASS、verify-ui 85 PASS / 0 FAIL。verify-chapter3.jsに一枚画チェックとスクリーンショット（160-kagura-photo-found.png）を追加したが、同スクリプト自体は2階層UI以前の古い形で序盤から落ちる既存状態（12 PASS / 52 FAIL、今回の変更と無関係）。スクリーンショット verify/160-kagura-photo-found.png、チャット提示用コピー verify/kagura-photo-found-20261226a.png。
+- キャッシュバスターは変更なし（scenario.jsonは版数なしでfetchされ、新規画像は ?v=20261226a で参照）。
