@@ -894,3 +894,10 @@
 - 安田指示: 画像に薄いフレームをかけたい。白で透明度が高いフレームがいい。
 - src/style.css: #scene-view と #opening-scene に ::after で白の半透明の額縁（外側の帯5px・白14%、内側の線1px・白32%、z-index 6、pointer-events: none）を追加。#opening-scene に position: relative。既存の外枠1pxは維持。キャッシュバスター v=20261226h（index.html）。
 - 検証: 1366×768・390×844 でオープニングとゲーム画面に額縁が出ること、額縁の上のクリックが下の要素に届くことを確認。verify-playthrough 5 PASS。verify-ui 83/2・verify-expression 13/1 はこの端末の既存FAIL（404、スマホ幅オープニング高さ2pxずれ）。スクリーンショット verify/164-scene-frame-laptop.png、165-scene-frame-opening-mobile.png。
+
+## 2026-12-26 手帳アイコンの光りは触れている間だけに（ADR-0075）
+- 安田指示: 手帳アイコンにカーソルを当てると光るが、手帳アイコンから離れたときは光るのが止まるようにしてほしい。
+- 原因: 手帳の金色の光り（drop-shadow）と持ち上がりが、展開中の種類を表す .active に結び付いていた。ホバーで手帳が .active になった後、カーソルだけ手帳から離れても（コマンド領域内の空きへ移るなど）光り続けた。なお編集前に main 最新（3dbb46a「手帳アイコンの座標を調整」、.notebook-float に top: 6px 追加）を取り込んでから作業した。
+- src/style.css: 光り・持ち上がり・影の薄さ・ボタン自体の translateY(-2px) を、ホバー（hover可・キーボード操作中でないとき）／:focus-visible／矢印キー選択中（.keyboard-nav で .active）の間だけにした。.active 自体は展開中の種類の印として残す。光りの付け外しは filter transition 0.25s、prefers-reduced-motion では停止。浮き沈み・未読ドット・常に最後で直接開く挙動は従来どおり。label・シナリオ・セーブ形式は不変。
+- 検証: verify-uiに「手帳はホバー中だけ光り、カーソルが離れたら光りと持ち上がりが消える」を追加し86 PASS / 0 FAIL（ホバー中は drop-shadow あり、コマンド領域内の空きへ移すと種類は手帳のまま・.active のままでも filter/lift/button transform が none）。矢印キー（未選択から←で手帳）では光り、マウスを動かすと消えることも実画面で確認。verify-playthrough 5 PASS、verify-save-migration 28 PASS。スクリーンショット verify/166-notebook-glow-off-after-leave.png、167-notebook-glow-keyboard.png、チャット提示用コピー verify/notebook-glow-off-20261226i.png、notebook-glow-hover-20261226i.png。
+- キャッシュバスター v=20261226i（index.html）。

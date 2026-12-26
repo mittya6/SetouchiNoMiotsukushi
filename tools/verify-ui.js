@@ -568,11 +568,19 @@ async function main() {
   await page.locator(
     '#command-menu .command-category[data-category="notebook"]').hover();
   await page.waitForTimeout(400);
-  const notebookHover = await page.evaluate(() => ({
-    category: window.__gameState().commandCategory,
-    subcommands: document.querySelectorAll(
-      "#command-menu .command-subcommand").length,
-  }));
+  const notebookHover = await page.evaluate(() => {
+    const notebook = document.querySelector(
+      '#command-menu .command-category[data-category="notebook"]');
+    const book = notebook.querySelector(".notebook-float-book");
+    const lift = notebook.querySelector(".notebook-float-lift");
+    return {
+      category: window.__gameState().commandCategory,
+      subcommands: document.querySelectorAll(
+        "#command-menu .command-subcommand").length,
+      filter: getComputedStyle(book).filter,
+      liftTransform: getComputedStyle(lift).transform,
+    };
+  });
   check("手帳は右から左に開く向きの正方形に近い万年筆付きの絵・文字なし・右側に余白・サブコマンドなし",
     notebookFloat.isNotebookClass &&
     !notebookFloat.hasCircleIcon &&
@@ -593,6 +601,43 @@ async function main() {
     JSON.stringify({ notebookFloat, notebookHover }));
   await page.screenshot({
     path: path.join(ROOT, "verify/162-notebook-command-right-to-left.png") });
+
+  // 3e. 手帳の光りはカーソルが乗っている間だけ（ADR-0075）。
+  // カーソルをコマンド領域内の空き（サブコマンド欄）へ移すと、
+  // 種類は手帳のまま（.active）でも光りと持ち上がりは消える
+  const subBox = await page.evaluate(() => {
+    const r = document.querySelector(
+      "#command-menu .command-subcommands").getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  });
+  await page.mouse.move(subBox.x, subBox.y);
+  await page.waitForTimeout(450);
+  const notebookLeft = await page.evaluate(() => {
+    const notebook = document.querySelector(
+      '#command-menu .command-category[data-category="notebook"]');
+    const book = notebook.querySelector(".notebook-float-book");
+    const lift = notebook.querySelector(".notebook-float-lift");
+    return {
+      category: window.__gameState().commandCategory,
+      active: notebook.classList.contains("active"),
+      hovering: notebook.matches(":hover"),
+      filter: getComputedStyle(book).filter,
+      liftTransform: getComputedStyle(lift).transform,
+      buttonTransform: getComputedStyle(notebook).transform,
+    };
+  });
+  check("手帳はホバー中だけ光り、カーソルが離れたら光りと持ち上がりが消える",
+    notebookHover.filter.includes("drop-shadow") &&
+    notebookHover.liftTransform !== "none" &&
+    notebookLeft.category === "notebook" &&
+    notebookLeft.active &&
+    !notebookLeft.hovering &&
+    notebookLeft.filter === "none" &&
+    notebookLeft.liftTransform === "none" &&
+    notebookLeft.buttonTransform === "none",
+    JSON.stringify({ notebookHover, notebookLeft }));
+  await page.screenshot({
+    path: path.join(ROOT, "verify/166-notebook-glow-off-after-leave.png") });
   // 後続のチェック用に「調べる」を開き直す
   await page.locator(
     '#command-menu .command-category[data-category="search"]').hover();

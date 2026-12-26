@@ -646,6 +646,10 @@ body {
   height: 62px;
   transform: translateX(-50%) rotate(3deg);
   animation: notebook-float-bob 2.8s ease-in-out infinite alternate;
+  /* 光り（drop-shadow）はホバー・フォーカス・矢印キー選択中だけ。
+   * カーソルが離れたら消えるよう、付け外しをなめらかにする
+   * （2026-12-26 安田指示、ADR-0075） */
+  transition: filter 0.25s ease;
   pointer-events: none;
   user-select: none;
   -webkit-user-drag: none;
@@ -676,6 +680,11 @@ body {
   to { transform: scaleX(0.78); opacity: 0.5; }
 }
 
+/* 手帳の持ち上がりと光りは「今触れている間」だけにする
+ * （2026-12-26 安田指示、ADR-0075）。ホバーで種類が .active に
+ * なったままカーソルだけ手帳から離れても、光り続けない。
+ * .active 自体は展開中の種類の印として残すが、手帳の見た目は
+ * ホバー・フォーカス・矢印キー選択（.keyboard-nav）に結び付ける */
 @media (hover: hover) {
   #command-menu:not(.keyboard-nav)
     .command-category-notebook:not(:disabled):hover
@@ -685,21 +694,52 @@ body {
 
   #command-menu:not(.keyboard-nav)
     .command-category-notebook:not(:disabled):hover
+    .notebook-float-book {
+    filter: drop-shadow(0 0 7px rgba(201, 168, 106, 0.65));
+  }
+
+  #command-menu:not(.keyboard-nav)
+    .command-category-notebook:not(:disabled):hover
     .notebook-float-shadow {
     opacity: 0.45;
   }
 }
 
-/* キーボードのフォーカスと、矢印キーで選んでいる間も持ち上げる */
+/* キーボードのフォーカスと、矢印キーで選んでいる間も
+ * 持ち上げて光らせる */
 #command-menu .command-category-notebook:not(:disabled):focus-visible
   .notebook-float-lift,
-#command-menu .command-category-notebook.active:not(:disabled)
+#command-menu.keyboard-nav
+  .command-category-notebook.active:not(:disabled)
   .notebook-float-lift {
   transform: translateY(-5px) scale(1.06);
 }
 
-#command-menu .command-category-notebook.active .notebook-float-book {
+#command-menu .command-category-notebook:not(:disabled):focus-visible
+  .notebook-float-book,
+#command-menu.keyboard-nav
+  .command-category-notebook.active:not(:disabled)
+  .notebook-float-book {
   filter: drop-shadow(0 0 7px rgba(201, 168, 106, 0.65));
+}
+
+/* 展開中の種類の持ち上がり（.command-category.active の
+ * translateY(-2px)）も、手帳では触れている間だけにする */
+#command-menu .command-category-notebook.active {
+  transform: none;
+}
+
+@media (hover: hover) {
+  #command-menu:not(.keyboard-nav)
+    .command-category-notebook:not(:disabled):hover {
+    transform: translateY(-2px);
+  }
+}
+
+#command-menu .command-category-notebook:not(:disabled):focus-visible,
+#command-menu.keyboard-nav
+  .command-category-notebook.active:not(:disabled) {
+  transform: translateY(-2px);
 }
 
 /* 未読の点は手帳の右上に寄せる */
@@ -910,6 +950,7 @@ body {
   /* 浮いた手帳の浮き沈みと持ち上がりも止める（傾きだけ残す） */
   .notebook-float-book,
   .notebook-float-shadow { animation: none; }
+  .notebook-float-book { transition: none; }
   .notebook-float-lift { transition: none; }
   #command-menu .command-category-notebook .notebook-float-lift {
     transform: none;
