@@ -1315,25 +1315,19 @@ function commandCategoryIcon(def, withLabel = false) {
   const span = document.createElement("span");
   span.setAttribute("aria-hidden", "true");
   if (def.id === "notebook") {
-    // 手帳だけは丸アイコンにせず、実際に開く手帳（革表紙に
-    // 金の二重枠・題字・右の付箋タブ）を縮小した絵にする
-    // （2026-12-25 安田指示、ADR-0063・ADR-0067）。
+    // 手帳だけは丸アイコンにせず、アニメ調の縦型ポケット手帳と
+    // 万年筆の絵にする（2026-12-26 安田が候補5案から3番を選択、
+    // ADR-0070）。実際の手帳の縮小（ADR-0067）は細かすぎて
+    // ごちゃごちゃしたため置き換え。ペンがあることで書き込んで
+    // いるイメージが伝わる、というのが選択理由。
     // 押すとそのまま手帳が開き、サブコマンドは出さない
     span.className = "command-notebook-icon";
     span.innerHTML =
       '<span class="notebook-float">' +
       '<span class="notebook-float-lift">' +
-      '<span class="notebook-float-book">' +
-      '<span class="notebook-float-frame">' +
-      '<span class="notebook-float-kicker">瀬戸内の島々を巡る記録</span>' +
-      '<span class="notebook-float-title">篠原の手帳</span>' +
-      '<span class="notebook-float-sub">証拠品　人物メモ　推理　地図</span>' +
+      '<img class="notebook-float-book" alt="" draggable="false" ' +
+      'src="img/ui/notebook-icon.png?v=20261226c">' +
       "</span>" +
-      '<span class="notebook-float-tabs">' +
-      '<span class="active">証拠品</span><span>人物メモ</span>' +
-      "<span>推理</span><span>地図</span>" +
-      "</span>" +
-      "</span></span>" +
       '<span class="notebook-float-shadow"></span>' +
       "</span>";
   } else {
@@ -1341,8 +1335,8 @@ function commandCategoryIcon(def, withLabel = false) {
     span.innerHTML =
       `<svg viewBox="0 0 24 24" focusable="false">${def.icon}</svg>`;
   }
-  // 手帳は表紙の題字で分かるので、下の「手帳」の文字は出さない
-  // （2026-12-25 安田指示、ADR-0067）
+  // 手帳は絵で分かるので、下の「手帳」の文字は出さない
+  // （2026-12-25 安田指示、ADR-0067・ADR-0070）
   if (withLabel && def.id !== "notebook") {
     const label = document.createElement("span");
     label.className = "command-category-label" +

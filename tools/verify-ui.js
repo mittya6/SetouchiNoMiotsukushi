@@ -510,9 +510,7 @@ async function main() {
       first.getBoundingClientRect().right;
     const book = notebook.querySelector(".notebook-float-book");
     const shadow = notebook.querySelector(".notebook-float-shadow");
-    const title = notebook.querySelector(".notebook-float-title");
-    const tabs = [...notebook.querySelectorAll(".notebook-float-tabs > span")]
-      .map((el) => el.textContent);
+    const img = notebook.querySelector("img.notebook-float-book");
     return {
       isNotebookClass:
         notebook.classList.contains("command-category-notebook"),
@@ -522,10 +520,8 @@ async function main() {
       hasShadow: !!shadow,
       label: notebook.querySelector(".command-category-label")
         ?.textContent ?? null,
-      coverTitle: title ? title.textContent : null,
-      coverKicker: notebook.querySelector(".notebook-float-kicker")
-        ?.textContent ?? null,
-      tabs,
+      imgSrc: img ? img.getAttribute("src") : null,
+      imgLoaded: !!img && img.complete && img.naturalWidth > 0,
       ariaLabel: notebook.getAttribute("aria-label"),
       ariaExpanded: notebook.getAttribute("aria-expanded"),
       gapToNotebook: Math.round(gapToNotebook),
@@ -540,17 +536,15 @@ async function main() {
     subcommands: document.querySelectorAll(
       "#command-menu .command-subcommand").length,
   }));
-  check("手帳は実際の手帳の縮小・文字なし・右側に余白・サブコマンドなし",
+  check("手帳は万年筆付きの絵・文字なし・右側に余白・サブコマンドなし",
     notebookFloat.isNotebookClass &&
     !notebookFloat.hasCircleIcon &&
     notebookFloat.hasBook &&
     notebookFloat.bookAnimation === "notebook-float-bob" &&
     notebookFloat.hasShadow &&
     notebookFloat.label === null &&
-    notebookFloat.coverTitle === "篠原の手帳" &&
-    notebookFloat.coverKicker === "瀬戸内の島々を巡る記録" &&
-    JSON.stringify(notebookFloat.tabs) ===
-      JSON.stringify(["証拠品", "人物メモ", "推理", "地図"]) &&
+    (notebookFloat.imgSrc || "").includes("img/ui/notebook-icon.png") &&
+    notebookFloat.imgLoaded &&
     notebookFloat.ariaLabel === "手帳を開く" &&
     notebookFloat.ariaExpanded === null &&
     notebookFloat.gapToNotebook > notebookFloat.gapOthers + 30 &&
@@ -558,7 +552,7 @@ async function main() {
     notebookHover.subcommands === 0,
     JSON.stringify({ notebookFloat, notebookHover }));
   await page.screenshot({
-    path: path.join(ROOT, "verify/148-notebook-command-miniature.png") });
+    path: path.join(ROOT, "verify/155-notebook-command-pen.png") });
   // 後続のチェック用に「調べる」を開き直す
   await page.locator(
     '#command-menu .command-category[data-category="search"]').hover();

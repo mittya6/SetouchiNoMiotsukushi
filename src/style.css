@@ -593,12 +593,13 @@ body {
 }
 
 /* 手帳コマンドだけは別だと分かる形にする（2026-12-25 安田指示、
- * ADR-0063・ADR-0067）。丸アイコンの列から余白を空けて右側に
- * 置き、実際に開く手帳（モーダルの革表紙）を縮小した絵にする。
- * 表紙の紺地・金の二重枠・題字・右の付箋タブまで、開いた
- * ときの手帳（.notebook-cover / .notebook-index-tabs）と
- * 同じ部品を小さく再現する。押すと直接開き、サブコマンドは
- * 出さない。下の「手帳」の文字は出さない */
+ * ADR-0063。絵は2026-12-26に候補5案から3番「縦型ポケット
+ * 手帳＋万年筆」を安田が選択し、ADR-0070で置き換え）。
+ * 丸アイコンの列から余白を空けて右側に置き、アニメ調の
+ * 手帳と万年筆の絵（img/ui/notebook-icon.png、背景透明）が
+ * 浮いている形にする。実際の手帳の縮小（ADR-0067）は
+ * 細かすぎてごちゃごちゃしたため廃止。押すと直接開き、
+ * サブコマンドは出さない。下の「手帳」の文字は出さない */
 #command-menu .command-category-notebook {
   margin-left: 52px;
   border-radius: 18px;
@@ -617,8 +618,8 @@ body {
 .notebook-float {
   position: relative;
   display: block;
-  width: 74px;
-  height: 64px;
+  width: 54px;
+  height: 68px;
   flex: 0 0 auto;
 }
 
@@ -629,102 +630,23 @@ body {
   transition: transform 0.25s ease;
 }
 
-/* 縮小した表紙そのもの。色・枠・角丸は .notebook-cover と同じ */
+/* 縦型ポケット手帳と万年筆の絵そのもの */
 .notebook-float-book {
   position: absolute;
   left: 50%;
-  top: 2px;
-  width: 64px;
-  height: 54px;
-  margin-left: -36px;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #e8e4d8;
-  background:
-    linear-gradient(90deg, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0) 7%),
-    linear-gradient(135deg, #24344a, #16222f 55%, #1d2c3f);
-  border: 1px solid #c9a86a;
-  border-radius: 2px 5px 5px 2px;
-  box-shadow: inset 0 0 0 2px rgba(201, 168, 106, 0.14),
-    2px 2px 0 #e9e1cb, 3px 3px 0 rgba(0, 0, 0, 0.25);
-  transform: rotate(-4deg);
+  top: 0;
+  width: auto;
+  height: 62px;
+  transform: translateX(-50%) rotate(-3deg);
   animation: notebook-float-bob 2.8s ease-in-out infinite alternate;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
 @keyframes notebook-float-bob {
-  from { transform: translateY(0) rotate(-4deg); }
-  to { transform: translateY(-4px) rotate(-2.5deg); }
-}
-
-/* 表紙中央の金の二重枠と題字（.notebook-cover-frame の縮小） */
-.notebook-float-frame {
-  box-sizing: border-box;
-  width: 50px;
-  padding: 4px 2px 5px;
-  text-align: center;
-  border: 1px solid rgba(201, 168, 106, 0.65);
-  outline: 1px solid rgba(201, 168, 106, 0.3);
-  outline-offset: 1.5px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  white-space: nowrap;
-}
-
-.notebook-float-kicker {
-  font-size: 3.5px;
-  letter-spacing: 0.14em;
-  text-indent: 0.14em;
-  color: #b9c4d4;
-}
-
-.notebook-float-title {
-  font-size: 10px;
-  letter-spacing: 0.18em;
-  text-indent: 0.18em;
-  color: #f0e7d2;
-}
-
-.notebook-float-sub {
-  font-size: 3.5px;
-  letter-spacing: 0.08em;
-  color: #d8c493;
-}
-
-/* 右小口から出る付箋タブ（.notebook-index-tabs の縮小） */
-.notebook-float-tabs {
-  position: absolute;
-  right: -7px;
-  top: 4px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  /* 縦書きの文字の長さでタブ列が表紙より下へはみ出すので、
-   * 列ごと縮めて表紙の高さに収める */
-  transform: scale(0.6);
-  transform-origin: top right;
-}
-
-.notebook-float-tabs > span {
-  writing-mode: vertical-rl;
-  font-size: 4.5px;
-  letter-spacing: 0.12em;
-  line-height: 1;
-  padding: 3px 1.5px 2px;
-  border-radius: 0 3px 3px 0;
-  border: 1px solid #8a6f3f;
-  border-left: none;
-  background: linear-gradient(90deg, #22344a, #2b3a50);
-  color: #d8c493;
-  box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.38);
-}
-
-.notebook-float-tabs > span.active {
-  background: linear-gradient(90deg, #b8934f, #c9a86a);
-  color: #241c0e;
+  from { transform: translateX(-50%) translateY(0) rotate(-3deg); }
+  to { transform: translateX(-50%) translateY(-4px) rotate(-1.5deg); }
 }
 
 /* 浮いている下の影。手帳の浮き沈みに合わせて伸縮する */
@@ -732,9 +654,9 @@ body {
   position: absolute;
   left: 50%;
   bottom: -1px;
-  width: 58px;
+  width: 44px;
   height: 9px;
-  margin-left: -31px;
+  margin-left: -22px;
   border-radius: 50%;
   background: radial-gradient(ellipse at center,
     rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0) 70%);
@@ -770,9 +692,7 @@ body {
 }
 
 #command-menu .command-category-notebook.active .notebook-float-book {
-  border-color: #e8cf96;
-  box-shadow: inset 0 0 0 2px rgba(232, 207, 150, 0.3),
-    2px 2px 0 #e9e1cb, 0 0 14px rgba(201, 168, 106, 0.45);
+  filter: drop-shadow(0 0 7px rgba(201, 168, 106, 0.65));
 }
 
 /* 未読の点は手帳の右上に寄せる */
@@ -1441,21 +1361,12 @@ input[type="range"].volume-range::-moz-range-thumb {
     /* 6種類並ぶ場面でも「突きつける」が円の中に収まる大きさ */
     font-size: calc(8.5px * var(--text-scale, 1));
   }
-  /* 縮小した手帳はスマホ幅では少し小さく、余白も詰めるが、
-   * 他のアイコン同士よりは広く空ける（ADR-0067） */
+  /* 手帳の絵はスマホ幅では少し小さく、余白も詰めるが、
+   * 他のアイコン同士よりは広く空ける（ADR-0067・ADR-0070） */
   #command-menu .command-category-notebook { margin-left: 28px; }
-  .notebook-float { width: 58px; height: 52px; }
-  .notebook-float-book {
-    width: 50px;
-    height: 44px;
-    margin-left: -28px;
-  }
-  .notebook-float-frame { width: 39px; padding: 3px 1px 4px; }
-  .notebook-float-title { font-size: 8px; }
-  .notebook-float-kicker, .notebook-float-sub { font-size: 2.8px; }
-  .notebook-float-tabs { right: -6px; top: 5px; }
-  .notebook-float-tabs > span { font-size: 3.8px; padding: 2px 1px 1.5px; }
-  .notebook-float-shadow { width: 44px; margin-left: -24px; }
+  .notebook-float { width: 44px; height: 56px; }
+  .notebook-float-book { height: 50px; }
+  .notebook-float-shadow { width: 36px; margin-left: -18px; }
   #command-menu .command-category-notebook .command-category-dot {
     right: 1px;
   }
