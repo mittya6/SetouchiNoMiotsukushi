@@ -1285,12 +1285,19 @@ function expandSceneCommands(commands) {
   return out;
 }
 
-function expandCommandCategoryNext(categoryId) {
-  state.commandCategory = categoryId;
+/* サブコマンドを選んだら、サブコマンドを消して未選択に戻す
+ * （2026-12-26 安田指示、ADR-0069）。展開したままだと、押し上がった
+ * コマンド部が文章部に重なって、表示された文章が隠れることがある。
+ * 例外は作らない。推理の誤答・「見せる」の無反応・推理への突入でも
+ * 一旦閉じ、文章を読み終えてから種類アイコンに触れて選び直す
+ * （推理の問い自体は state.asking に残り、推理アイコンから開ける）。
+ * 次の renderMenu でこの未選択をそのまま描くため、場面IDも合わせて
+ * おく（renderMenu の「消えた種類は先頭へ」の補完を働かせない）。 */
+function clearCommandSelectionNext() {
+  state.commandCategory = null;
   state.commandCategorySceneId = state.sceneId;
-  // 推理の問い・「見せる」の反応など、選択が前提の画面は
-  // カーソルが文章や画像へ移っても解除しない（ADR-0056）
-  commandSelectionSource = "forced";
+  state.selected = -1;
+  commandSelectionSource = null;
 }
 
 function groupCommands(commands) {
@@ -2714,14 +2721,19 @@ function applyCommandOutcome(cmd, linesIn, showFirstTimeImage) {
     applyImages: portrait.apply,
   });
   requestBgm(cmd.bgm);
+  // 選んだサブコマンドは消して未選択に戻す（ADR-0069）。
+  // 移動（goto）は enterScene が同じく未選択で入る
+  clearCommandSelectionNext();
   renderMenu();
   autosave();
 }
 
 /* ---- 推理の問い（ADR-0044、2階層化はADR-0050） ----
  * 「すいり」アイコンを展開すると、問いを見出しに選択肢が直接並ぶ。
- * 誤答は篠原の独白（choice.reply）で突っ込み、推理を展開したまま
- * もう一度選べる。正答でそのコマンドの結果（setFlag／giveItem／goto）を
+ * 誤答は篠原の独白（choice.reply）で突っ込む。選んだ後は他の
+ * サブコマンドと同じく一旦未選択に戻し（ADR-0069）、文章を読み終えて
+ * 推理アイコンを開き直せばもう一度選べる。
+ * 正答でそのコマンドの結果（setFlag／giveItem／goto）を
  * 実行し、reply と successLines を本文に流す。最初の答えが正解だったかは
  * firstAnswers に記録し、エンディングの記録に使う。
  * 別のアイコンへ移ればそのまま離れて調べ直せる（詰まない）。
@@ -2744,14 +2756,15 @@ function startQuestion(cmd, cmdLines) {
     // あるので、コマンドを探し直さずにここへ写しておく
     outcome: deductionOutcome(cmd),
   };
-  state.selected = 0;
   const portrait = portraitPlan(cmd.speaker || null, cmd.expression);
   showLines([...cmdLines, `【推理】${ded.question}`], {
     images: [portrait.src],
     applyImages: portrait.apply,
   });
   requestBgm(cmd.bgm);
-  expandCommandCategoryNext("deduce");
+  // 推理に入った直後も一旦未選択に戻す（ADR-0069）。問いと選択肢は
+  // state.asking に残るので、推理アイコンを開けば答えられる
+  clearCommandSelectionNext();
   renderMenu();
   autosave();
 }
@@ -2761,6 +2774,7 @@ function answerQuestion(entry) {
   const choice = entry.choice;
   if (!ded || !choice) {
     state.asking = null;
+    clearCommandSelectionNext();
     renderMenu();
     return;
   }
@@ -2778,7 +2792,9 @@ function answerQuestion(entry) {
       images: [portrait.src],
       applyImages: portrait.apply,
     });
-    expandCommandCategoryNext("deduce");
+    // 誤答でも一旦未選択に戻す（ADR-0069）。独白が選択肢に
+    // 隠れないようにし、推理アイコンを開き直して選び直す
+    clearCommandSelectionNext();
     renderMenu();
     autosave();
     return;
@@ -2787,11 +2803,11 @@ function answerQuestion(entry) {
   playSe("page");
   const cmd = entry.outcome;
   state.asking = null;
-  state.selected = 0;
   const lines = [...(choice.reply ? [choice.reply] : []),
     ...((cmd && cmd.successLines) || [])];
   if (!cmd) {
     showLines(lines);
+    clearCommandSelectionNext();
     renderMenu();
     autosave();
     return;
@@ -2805,8 +2821,9 @@ function answerQuestion(entry) {
  * reactions の上から、item が一致し requiresFlag／hideIfFlag を満たす
  * 最初のもの。反応には lines と setFlag／giveItem／goto／speaker／
  * expression／bgm、または ask（そのまま推理の問いへ）を書ける。
- * 合う反応がなければ default の台詞（相手の speaker で）を出し、
- * 見せる／突きつけるを展開したまま別の証拠品を試せる。 */
+ * 合う反応がなければ default の台詞（相手の speaker で）を出す。
+ * 選んだ後は一旦未選択に戻るので（ADR-0069）、別の証拠品を試すときは
+ * 見せる／突きつけるアイコンを開き直す。 */
 function reactionMatches(r, itemId) {
   if (r.item !== itemId) return false;
   if (r.requiresFlag && !state.flags.has(r.requiresFlag)) return false;
@@ -2816,7 +2833,6 @@ function reactionMatches(r, itemId) {
 
 function showItemDirect(cmd) {
   restoreSceneImage();
-  state.selected = 0;
   const reaction = (cmd.show.reactions || [])
     .find((r) => reactionMatches(r, cmd.showItemId));
   if (!reaction) {
@@ -2825,7 +2841,9 @@ function showItemDirect(cmd) {
       images: [portrait.src], applyImages: portrait.apply,
     });
     requestBgm(cmd.bgm);
-    expandCommandCategoryNext(commandCategoryId(cmd));
+    // 無反応でも一旦未選択に戻す（ADR-0069）。台詞がサブコマンドに
+    // 隠れないようにし、別の証拠品はアイコンを開き直して試す
+    clearCommandSelectionNext();
     renderMenu();
     autosave();
     return;

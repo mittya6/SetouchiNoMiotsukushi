@@ -195,10 +195,12 @@ async function main() {
     cmdState.opacity < 1 && cmdState.cursor === "not-allowed" &&
     cmdState.systemEnabled,
     JSON.stringify(cmdState));
-  // 無効ボタンを無理にクリックしても実行されない
+  // 無効ボタンを無理にクリックしても実行されない。
+  // サブコマンドは選択後に消えて未選択に戻る（ADR-0069）ので、
+  // 無効化された種類アイコンを無理に押して確かめる
   const beforeBlocked = await game();
   const arrivalBtn = page.locator(
-    '#command-menu [data-label="しらべる：和子からの手紙"]');
+    '#command-menu .command-category[data-category="search"]');
   await arrivalBtn.click({ force: true });
   await page.waitForTimeout(250);
   s = await game();
@@ -206,8 +208,10 @@ async function main() {
     s.sceneId === beforeBlocked.sceneId &&
     s.pageIndex === beforeBlocked.pageIndex &&
     s.backlogLength === beforeBlocked.backlogLength &&
-    s.textFull === beforeBlocked.textFull,
-    JSON.stringify({ scene: s.sceneId, page: s.pageIndex }));
+    s.textFull === beforeBlocked.textFull &&
+    s.commandCategory === null && s.selected === -1,
+    JSON.stringify({ scene: s.sceneId, page: s.pageIndex,
+      category: s.commandCategory, selected: s.selected }));
   // 矢印キーでも選択が動かない
   await page.evaluate(() => document.getElementById("text-window").focus());
   await page.keyboard.press("ArrowDown");

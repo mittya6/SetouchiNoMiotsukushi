@@ -986,6 +986,28 @@ async function main() {
   await waitText();
   check("和子と話す", await clickCmd("はなす：和子"));
   await waitText();
+  // サブコマンドを選んだら消して未選択に戻す（2026-12-26 安田指示、
+  // ADR-0069）。展開したままだと押し上がったコマンド部が文章部に
+  // 重なって、表示された文章が隠れることがある
+  const afterSubcommand = await page.evaluate(() => {
+    const s = window.__gameState();
+    return {
+      selected: s.selected,
+      category: s.commandCategory,
+      subcommands: document.querySelectorAll(
+        "#command-menu .command-subcommand").length,
+      activeCategories: document.querySelectorAll(
+        "#command-menu .command-category.active").length,
+    };
+  });
+  await page.screenshot({
+    path: path.join(ROOT, "verify/152-subcommand-unselected.png") });
+  check("サブコマンド選択後は消えて未選択に戻る",
+    afterSubcommand.selected === -1 &&
+    afterSubcommand.category === null &&
+    afterSubcommand.subcommands === 0 &&
+    afterSubcommand.activeCategories === 0,
+    JSON.stringify(afterSubcommand));
   let s = await game();
   check("民宿でフラグ保持", s.sceneId === "minshuku" &&
     s.flags.includes("talked_kazuko") && s.items.includes("letter"),
@@ -1144,6 +1166,22 @@ async function main() {
     JSON.stringify(showFresh));
   const shownTicket = await clickCmd("和子にフェリー");
   await finishMessage();
+  // 推理に入った直後も例外なく一旦未選択に戻る（ADR-0069）。
+  // 問い・選択肢は推理アイコンを開き直せば出る
+  const afterShowToDeduce = await page.evaluate(() => {
+    const s = window.__gameState();
+    return {
+      selected: s.selected,
+      category: s.commandCategory,
+      subcommands: document.querySelectorAll(
+        "#command-menu .command-subcommand").length,
+    };
+  });
+  check("見せる→推理突入でも一旦未選択に戻る",
+    afterShowToDeduce.selected === -1 &&
+    afterShowToDeduce.category === null &&
+    afterShowToDeduce.subcommands === 0,
+    JSON.stringify(afterShowToDeduce));
   await page.locator(
     '#command-menu .command-category[data-category="deduce"]').click();
   await page.waitForTimeout(150);

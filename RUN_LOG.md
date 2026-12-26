@@ -821,3 +821,9 @@
 - src/engine.js: syncOpeningHeight() でも同じ上限（window.innerHeight - 57）を掛ける。低い画面ではオープニングがゲーム画面より短くなり、タイトル枠（flex）が縮んで吸収する。label・シナリオ・セーブ形式は不変。
 - 検証: verify-uiに「ページ全体はスクロールしない（ホイールでもずれない）」を追加し、scrollbar-gutterチェックを「背の高い要素を足してもスクロール可能にならず位置も変わらない」に更新。verify-ui 82 PASS / 0 FAIL、verify-playthrough 5 PASS、verify-save-migration 28 PASS、verify-text-paging 32 PASS。実測（1920x1030／900x560／390x700／390x560）でホイール後もscrollY=0、オープニング下端は低い画面でもフッター上端に一致して見切れなし、コマンド展開時のサブコマンド下端もフッターより上、ギアパネルも画面内。手帳・ログの内側スクロールは内容を伸ばして scrollTop が動くこと、ログ内ホイールでパネルだけ送れてページは動かないことを確認。JSエラーなし。スクリーンショット verify/149-page-no-scroll-low.png、150-no-scroll-low-opening.png／-game.png／-gear.png／-notebook.png、151-no-scroll-mobile-opening.png／-game.png／-gear.png／-notebook.png。
 - キャッシュバスター v=20261226a（index.html）。
+
+## 2026-12-26 サブコマンド選択後は未選択に戻す（ADR-0069）
+- 安田指示: サブコマンドを選択したら文章部に文章が表示されるけど、コマンドに隠れて文章が見えないときがある。サブコマンドを選択したら一旦、サブコマンドを消して、コマンドも未選択状態にもどしてほしい。
+- src/engine.js: clearCommandSelectionNext() を追加し、サブコマンド実行後は種類も対象も未選択（commandCategory=null、selected=-1、commandSelectionSource=null）に戻す形にした。通常コマンドの結果表示（applyCommandOutcome の非移動経路。移動は enterScene が従来どおり未選択）に加え、例外を作らず、推理の誤答・「見せる／突きつける」の無反応・「見せる」の反応から推理へ入る場面（startQuestion）・推理正答で結果コマンドがない場面でも一旦閉じる。推理の問い自体は state.asking に残り、推理アイコンを開き直せば選択肢が出る。用途のなくなった強制展開 expandCommandCategoryNext() は削除。旧セーブの推理／見せる途中からの再開（initialCommandCategory の強制展開）は従来どおり。キーボード・タップでも同じ挙動（未選択からの矢印キーは ADR-0055 のまま）。label・シナリオ・セーブ形式は不変。
+- 検証: verify-uiに「サブコマンド選択後は消えて未選択に戻る」「見せる→推理突入でも一旦未選択に戻る」を追加し84 PASS / 0 FAIL。verify-playthrough 5 PASS（見せる→推理、突きつける連続もアイコン開き直しで通る）、verify-save-migration 28 PASS。verify-text-pagingは「ページ送り中のコマンドクリックは実行されない」の前提を、サブコマンドが消えている形（無効化された種類アイコンを押す）に更新し32 PASS。低い画面1200x600で実測: 展開時は押し上がり（-39px、コマンド上端348px＜文章下端379pxで重なる）、選択後は未選択・サブコマンド0件・押し上げなし（コマンド上端387px＞文章下端379px、間隔8px）で文章が隠れない。JSエラーなし。スクリーンショット verify/152-subcommand-unselected.png、153-low-expanded-before-select.png、154-low-unselected-after-select.png。
+- キャッシュバスター v=20261226b（index.html）。
