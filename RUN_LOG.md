@@ -874,3 +874,4 @@
 - img/scene/kagura_photo_found.png を Antigravity CLI で作り直し（minshuku_living.png・kagura_festival.png・ferry_letter.png を画風参照。プロンプト記録 img/scene/source/prompts.md #29）。構図は維持: 篠原の横顔クローズアップ、両手で掲げた写真の中の提灯の通りと端で振り返る帽子の澪、背景に写真展示テントと鳥居・石段。淡い水彩・細い線・低彩度に寄せた。
 - data/scenario.json: firstTimeImage の版数を ?v=20261226b に更新。本文・label・セーブ形式は不変。
 - 検証: verify-chapter3に「note found special image」を追加し、古くなっていた2階層UIのラベル検索（半券・署名簿の見せ方、推理の選択、手紙の見せ方）も現在の形に直して67 PASS / 0 FAIL。verify-playthrough 5 PASS、verify-save-migration 28 PASS、verify-text-paging 32 PASS。スクリーンショット verify/161-kagura-note-found.png（チャット提示用コピー verify/kagura-note-found-20261226a.png）。
+- 検証: verify-playthrough 5 PASS、verify-ui 85 PASS / 0 FAIL。最短ルートで第3章の写真展示まで進め、入手時に新しい絵（?v=20261226b）が表示されることを実画面で確認（verify/161-kagura-photo-found-restyle.png、チャット提示用 verify/kagura-photo-found-20261226b.png）。
