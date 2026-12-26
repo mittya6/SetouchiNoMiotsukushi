@@ -53,7 +53,8 @@
         "angry": "img/character/kazuko/angry.png?v=20261216d",
         "normal": "img/character/kazuko/normal.png?v=20261216d",
         "sad": "img/character/kazuko/sad.png?v=20261222e",
-        "smile": "img/character/kazuko/smile.png?v=20261216d"
+        "smile": "img/character/kazuko/smile.png?v=20261216d",
+        "teary": "img/character/kazuko/teary.png?v=20261226g"
       },
       "name": "三宅和子"
     },
@@ -1913,11 +1914,12 @@
             ],
             "reactions": [
               {
+                "expression": "teary",
                 "item": "ticket",
                 "lines": [
                   {
                     "bgm": "explore",
-                    "expression": "normal",
+                    "expression": "teary",
                     "image": "img/scene/minshuku_living.png?v=20261226a",
                     "place": "民宿「みやけ」・居間",
                     "speaker": "kazuko",

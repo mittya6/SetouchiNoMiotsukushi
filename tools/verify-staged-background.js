@@ -161,6 +161,10 @@ async function main() {
     (v.scene || "").includes("minshuku_living.png"), v.scene);
   check("kazuko visible during talk",
     !v.portraitHidden && (v.portrait || "").includes("kazuko"), v.portrait);
+  // 「和子の目に、涙が浮かんだ」場面は涙の表情（2026-12-26 安田指摘）
+  check("kazuko teary expression on ticket",
+    (v.portrait || "").includes("kazuko/teary.png"), v.portrait);
+  await shot("163-kazuko-teary.png");
   check("place is minshuku", v.place.includes("居間"), v.place);
   check("speaker kazuko", s.speaker === "kazuko", s.speaker);
   check("bgm still explore", (await bgm()).desired === "explore");

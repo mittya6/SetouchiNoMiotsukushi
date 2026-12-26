@@ -881,3 +881,11 @@
 - img/ui/notebook-icon.png を左右反転した。文字のない絵なので万年筆や菱形の印は不自然にならず、作り直しはしていない。反転後はゴムバンドが左、背が右、菱形の印が右上、万年筆は左上から右下への斜め。src/style.css: 浮き沈みの傾きも左右反転に合わせて rotate(-3deg)→rotate(3deg)（浮き上がり時 -1.5deg→1.5deg）にした。余白・浮き沈み・影・ホバー／フォーカス／矢印キー選択での持ち上がり・未読ドット・「手帳」の文字なし・常に最後で直接開く挙動は従来どおり。label・シナリオ・セーブ形式は不変。
 - 検証: verify-uiの手帳チェックに、金のゴムバンドが左側にあること（左右の帯の画素の金色っぽさの比較）を追加し85 PASS / 0 FAIL。verify-playthrough 5 PASS、verify-save-migration 28 PASS。スクリーンショット verify/162-notebook-command-right-to-left.png、チャット提示用コピー verify/notebook-command-right-to-left-20261226f.png。
 - キャッシュバスター v=20261226f（index.html、アイコン画像の参照も同じ版数）。
+
+## 2026-12-26 和子の涙の表情を追加
+- 安田指摘: 涙が浮かんだってあるけど、真顔だから、涙が浮かんだキャラクター画像にしてほしいな（スクリーンショット添付、第1章・民宿「みやけ」居間で半券を見せた場面。「和子の目に、涙が浮かんだ」なのに normal 表情だった）。
+- img/character/kazuko/teary.png を新規生成（Antigravity CLI、kazuko の normal・sad・smile を参照。同じ人物・白い服に紺のエプロン・同じ腰上立ち姿で、両目に涙が浮かび頬を伝い始める表情、眉の内側が上がり唇を結んで堪える。生成元 verify/kazuko-teary-raw.png、背景透過して normal と同じ393×720・頭上端14pxに揃えた。プロンプト記録 img/character/source/prompts.md）。
+- data/scenario.json: kazuko の expressions に teary（?v=20261226g）を追加し、「みせる：和子」で半券を見せる反応（反応自体と冒頭行）の表情を normal→teary に変更。本文・label・セーブ形式は不変（旧セーブはロード時に最新シナリオへ移行する）。
+- 他の場面の監査: 感情を表す行（涙・泣く・笑う・ほっと等）と表情指定を全件確認した。文章と表情が合っていないのは今回の場面のみ。第5章の再会で和子が smile なのは、澪が泣く中で母が安堵して抱きしめる場面なのでそのまま。手紙を見せる反応は sad、朝ごはんは smile で一致。
+- 検証: verify-staged-backgroundに「半券を見せると和子が涙の表情になる」を追加し68 PASS / 0 FAIL。verify-expressionは表情ファイル数32→33に更新し14 PASS、verify-playthrough 5 PASS、verify-save-migration 28 PASS、verify-ui 85 PASS / 0 FAIL。スクリーンショット verify/163-kazuko-teary.png、チャット提示用コピー verify/kazuko-teary-20261226g.png。
+- キャッシュバスターは変更なし（scenario.jsonは版数なしでfetchされ、新規画像は ?v=20261226g で参照）。

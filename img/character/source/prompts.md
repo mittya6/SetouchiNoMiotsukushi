@@ -29,3 +29,13 @@ a 55-year-old Japanese businessman, slicked-back greying hair, smooth confident 
 ## kubota.png — 久保田源三（72、元造船所所長、島の長老）
 
 a 72-year-old Japanese old man, white hair, deeply wrinkled stern face, wearing a worn work jacket over a shirt, Retro Japanese detective adventure game illustration, bust-up portrait, plain muted dark blue-grey background, painterly semi-realistic illustration style like 1980s Japanese adventure game cover art, muted colors, no text, no letters, no watermark
+
+## kazuko/teary.png — 三宅和子・涙の表情（2026-12-26生成）
+
+安田指摘「涙が浮かんだってあるけど、真顔だから、涙が浮かんだキャラクター画像にしてほしいな」（第1章、半券を見せた場面）。既存の kazuko/normal.png・sad.png・smile.png を参照に、Antigravity CLI（agy）で同じ人物・同じ服装（白い服に紺のエプロン）・同じ腰上立ち姿で生成。生成元 verify/kazuko-teary-raw.png（756×1344）。背景を色差方式で透過し、normal と同じ 393×720・頭の位置（上端14px）に揃えて img/character/kazuko/teary.png にした。
+
+```
+The exact same woman as the reference images, Miyake Kazuko, a 58-year-old Japanese innkeeper in autumn 1984, grey hair tied back in a low bun, white long-sleeve blouse under a dark indigo work apron with two front pockets, same waist-up standing pose, same body size and position in frame, arms at her sides with hands visible. Clearly teary expression: tears welling up visibly in both eyes, glistening wet eyes, one tear about to spill / just starting to run down one cheek, inner eyebrows raised in grief and relief, lips slightly trembling and pressed, holding back tears. Not sobbing, no open mouth, no hands to face. Hand-drawn fashion illustration, pale washed-out low-saturation watercolor, thin delicate sepia-grey ink outlines, unfinished watercolor edges at the bottom of the figure, plain white paper background, large negative space, portrait orientation, no text, no letters, no watermark, no other people.
+```
+
+- 目視確認：両目に涙が浮かび、頬を涙が伝い始めている。眉の内側が上がり、唇を結んで堪える表情。服装・髪型・大きさは他の表情と一致
