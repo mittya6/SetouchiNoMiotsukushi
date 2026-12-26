@@ -268,3 +268,14 @@ aboard Yuunagi, by far the smallest: a tiny open wooden passenger boat converted
 
 - 生成時 1344 × 756 px、表示用に 1008 × 567 px へリサイズ・256色減色圧縮（371KB）
 - 目視確認：人物なし、読める文字なし。緑の木製舷側・ロープの手すり・タイヤの防舷材・蜜柑の木箱で小舟だと分かり、蜜柑島の段々畑が見える
+
+## 26. img/scene/minshuku_living.png — 民宿「みやけ」・居間（第1章、2026-12-26生成）
+
+安田指摘「澪の部屋から居間に移動したけど、画像は澪の部屋のままだから、居間の部屋にしてほしい」。民宿シーンの背景は外観（minshuku.png）しかなく、居間の室内画がなかったため、Antigravity CLI（agy）で minshuku.png・mio_room.png を画風・連続性参照として生成。和子と話す・朝ごはん・半券を見せる場面と、澪の部屋からの帰り、澪の部屋へ向かう場面で使う。
+
+```
+Interior living and dining room of a small family-run minshuku inn on a Seto Inland Sea island, Japan, autumn 1984, calm morning. A warm lived-in Japanese living room: low wooden dining table with two cushions and a teapot and cups in the center foreground, tatami and worn wooden floor, a small kitchen counter and shelves with plain dishes at the back, a wall clock, a calendar with no readable text, lace-curtained window on one side overlooking the harbor and calm sea, dried fish hanging near the entrance, a potted flower by the doorway, a hallway entrance at the back leading to guest rooms, soft morning light, nostalgic quiet atmosphere where the innkeeper mother would talk with a guest over breakfast. Wide 16:9 landscape composition, painterly semi-realistic watercolor illustration style like 1980s Japanese adventure game background art, muted colors, delicate ink outlines, visible watercolor paper texture, no people, no text, no letters, no readable signs, no logos, no watermark.
+```
+
+- 生成時 1344 × 756 px、表示用に 1008 × 567 px へリサイズ・256色減色圧縮（457KB）
+- 目視確認：人物なし、読める文字なし。ちゃぶ台と急須・湯のみ、座布団、台所、廊下、窓の向こうの港と海、玄関先の干した魚と植木鉢が見える

@@ -143,17 +143,25 @@ async function main() {
   check("room ticket drawer", await clickCmd("机の引き出し"));
   check("room ticket", await clickCmd("引き出しの奥"));
   check("room ticket return", await clickCmd("居間へ戻る"));
-  check("show ticket", await clickCmd("半券を見せる"));
+  await waitPage();
+  // 澪の部屋から居間へ戻ったら、澪の部屋ではなく居間の絵・場所表示になる
+  let v = await view();
+  check("living room background after return",
+    (v.scene || "").includes("minshuku_living.png"), v.scene);
+  check("place is living room after return",
+    v.place.includes("居間"), v.place);
+  await shot("156-minshuku-living-return.png");
+  check("show ticket", await clickCmd("和子にフェリー"));
   await waitPage();
 
-  // 会話の冒頭: 民宿みやけ背景＋和子表示、場所ラベルも民宿
-  let v = await view();
+  // 会話の冒頭: 民宿みやけ居間背景＋和子表示、場所ラベルも居間
+  v = await view();
   let s = await game();
   check("minshuku background during talk",
-    (v.scene || "").includes("minshuku.png"), v.scene);
+    (v.scene || "").includes("minshuku_living.png"), v.scene);
   check("kazuko visible during talk",
     !v.portraitHidden && (v.portrait || "").includes("kazuko"), v.portrait);
-  check("place is minshuku", v.place.includes("民宿"), v.place);
+  check("place is minshuku", v.place.includes("居間"), v.place);
   check("speaker kazuko", s.speaker === "kazuko", s.speaker);
   check("bgm still explore", (await bgm()).desired === "explore");
   await shot("31-staged-minshuku.png");
@@ -162,6 +170,10 @@ async function main() {
   await openGear(page); await page.click("#save-button");
   await page.waitForTimeout(200);
 
+  // 推理に正答すると成功文（窓の外→夕景）へ進む（2階層UI、ADR-0050）
+  check("answer deduction ch1", await clickCmd("出ていない"));
+  await waitPage();
+
   // ページを送り、「窓の外」のページに着くまでは民宿のままであること
   let sawWindowPage = false;
   for (let i = 0; i < 10 && !sawWindowPage; i += 1) {
@@ -169,7 +181,7 @@ async function main() {
     if (s.textPageFull.includes("窓の外")) { sawWindowPage = true; break; }
     v = await view();
     check(`minshuku kept before window page ${i}`,
-      (v.scene || "").includes("minshuku.png"), v.scene);
+      (v.scene || "").includes("minshuku_living.png"), v.scene);
     if (!s.hasNextPage) break;
     await page.click("#text-window");
     await page.waitForTimeout(150);
@@ -206,10 +218,13 @@ async function main() {
   await page.waitForTimeout(400);
   await waitPage();
   v = await view();
-  check("load restores minshuku", (v.scene || "").includes("minshuku.png"), v.scene);
+  check("load restores minshuku", (v.scene || "").includes("minshuku_living.png"), v.scene);
   check("load restores kazuko", !v.portraitHidden &&
     (v.portrait || "").includes("kazuko"), v.portrait);
   check("load restores place", v.place.includes("民宿"), v.place);
+  // ロード後は推理の選択からやり直して第1章終了へ進む
+  check("answer deduction ch1 after load", await clickCmd("出ていない"));
+  await waitPage();
 
   // ---- 第2章: 移動の地の文は道中（フェリー）、到着で鉄浜島・港へ ----
   const pageToEnd = async () => {
@@ -251,6 +266,7 @@ async function main() {
   await pageToEnd();
   v = await view();
   check("dock background", (v.scene || "").includes("dock.png"), v.scene);
+  check("talk kubota", await clickCmd("はなす：久保田"));
 
   // ドック→下宿: 出発の地の文はドック、到着で下宿へ
   check("go takuya room", await clickCmd("拓也の下宿へ"));
@@ -280,7 +296,7 @@ async function main() {
   check("dock background on return", (v.scene || "").includes("dock.png"), v.scene);
 
   // ---- 第2章終盤: 会話中はドック＋源三、章終了の地の文で夕景へ ----
-  check("show signature", await clickCmd("署名簿を見せる"));
+  check("show signature", await clickCmd("久保田源三に閉鎖反対署名簿の写し"));
   await waitPage();
   v = await view();
   s = await game();
@@ -296,6 +312,8 @@ async function main() {
   await openGear(page); await page.click("#save-button");
   await page.waitForTimeout(200);
 
+  check("answer deduction ch2", await clickCmd("補助金の帳簿の写し"));
+  await waitPage();
   let sawChapterEnd = false;
   for (let i = 0; i < 15 && !sawChapterEnd; i += 1) {
     s = await game();

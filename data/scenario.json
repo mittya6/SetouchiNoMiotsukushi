@@ -1850,7 +1850,14 @@
           },
           "label": "はなす：和子",
           "lines": [
-            "「遠いところを、ありがとうございます。……澪は家出なんかじゃありません」",
+            {
+              "bgm": "explore",
+              "expression": "sad",
+              "image": "img/scene/minshuku_living.png?v=20261226a",
+              "place": "民宿「みやけ」・居間",
+              "speaker": "kazuko",
+              "text": "「遠いところを、ありがとうございます。……澪は家出なんかじゃありません」"
+            },
             "和子はきっぱりと言った。",
             "「帰ってきた日は、島のお年寄りの家を回って、血圧を測ってあげてました。あの子が、黙って出ていくはずがないんです」",
             "「幼馴染の拓也くんが、帰省の直前に事故で亡くなって……。あの子、帰ってきた日も、拓也くんのことを気にしていました」",
@@ -1867,8 +1874,8 @@
           "lines": [
             {
               "bgm": "explore",
-              "image": "img/scene/minshuku.png?v=20261216b",
-              "place": "民宿「みやけ」",
+              "image": "img/scene/minshuku_living.png?v=20261226a",
+              "place": "民宿「みやけ」・居間",
               "speaker": null,
               "text": "和子に案内されて、廊下の奥にある澪の部屋へ向かった。"
             }
@@ -1879,7 +1886,14 @@
           "expression": "smile",
           "label": "たべる：和子の朝ごはん",
           "lines": [
-            "聞き込みの合間、和子が台所から声をかけた。「刑事さん、朝ごはんまだでしょう。座って」",
+            {
+              "bgm": "explore",
+              "expression": "smile",
+              "image": "img/scene/minshuku_living.png?v=20261226a",
+              "place": "民宿「みやけ」・居間",
+              "speaker": "kazuko",
+              "text": "聞き込みの合間、和子が台所から声をかけた。「刑事さん、朝ごはんまだでしょう。座って」"
+            },
             "焼き魚と、島の味噌の味噌汁と、炊きたてのご飯。魚は今朝、港で揚がったものだという。",
             "「夕方の海は凪いで、船が滑るようだよ。あんたも帰る前に、一度見ておきなさい」",
             "篠原は久しぶりに、誰かと向かい合って朝ごはんを食べた。"
@@ -1902,8 +1916,8 @@
                   {
                     "bgm": "explore",
                     "expression": "normal",
-                    "image": "img/scene/minshuku.png?v=20261216b",
-                    "place": "民宿「みやけ」",
+                    "image": "img/scene/minshuku_living.png?v=20261226a",
+                    "place": "民宿「みやけ」・居間",
                     "speaker": "kazuko",
                     "text": "「この半券、日付が一日ずれています。澪さんは本当に、あの日のフェリーに乗ったんでしょうか」"
                   },
@@ -2031,8 +2045,8 @@
           "lines": [
             {
               "bgm": "explore",
-              "image": "img/scene/mio_room.png?v=20261223c",
-              "place": "民宿「みやけ」・澪の部屋",
+              "image": "img/scene/minshuku_living.png?v=20261226a",
+              "place": "民宿「みやけ」・居間",
               "speaker": null,
               "text": "部屋を出て、居間へ戻った。"
             }
