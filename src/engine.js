@@ -173,7 +173,13 @@ const el = {
  * （ADR-0055）ため、その空き領域まで含めて測ると、サブコマンドが
  * 出ていないときから押し上がって文章部に重なってしまう。
  * サブコマンドが出て高さが溢れるとき以外は重ならないようにする
- * （2026-12-25 安田指摘） */
+ * （2026-12-25 安田指摘）。
+ * 一方、展開中は最低でも2行分出た想定で測る（ADR-0071）。
+ * 対象が1〜2件で1行分しか出ていないときに押し上げ量が小さいと、
+ * 2行出る種類へカーソルを移すたびにコマンド部が上下してしまう。
+ * 1行でも2行表示された形でアニメーション移動させる
+ * （2026-12-26 安田指示）。未選択のときは従来どおりアイコン列
+ * までで測り、文章部に重ならない形を維持する */
 let commandShift = 0;
 function commandContentHeight() {
   const categoryRow = el.menu.querySelector(".command-categories");
@@ -186,9 +192,22 @@ function commandContentHeight() {
   for (const child of subBox.children) {
     bottom = Math.max(bottom, child.offsetTop + child.offsetHeight);
   }
-  const paddingBottom =
-    parseFloat(getComputedStyle(subBox).paddingBottom) || 0;
-  return bottom + paddingBottom;
+  const subStyle = getComputedStyle(subBox);
+  const paddingBottom = parseFloat(subStyle.paddingBottom) || 0;
+  // 展開中は最低2行分（ADR-0071）。サブコマンド欄の最小高さ
+  // （2行分、ADR-0055）と、実際のボタンの高さから計算した
+  // 2行分のうち大きい方を使う（文字サイズを大きくしたときは
+  // ボタンが伸びるので後者が効く）
+  const minHeight = parseFloat(subStyle.minHeight) || 0;
+  let twoRowBottom = subBox.offsetTop + minHeight;
+  const firstButton = subBox.querySelector(".command-subcommand");
+  if (firstButton) {
+    const gap = parseFloat(subStyle.rowGap) || 0;
+    twoRowBottom = Math.max(twoRowBottom,
+      subBox.offsetTop + firstButton.offsetHeight * 2 + gap +
+        paddingBottom);
+  }
+  return Math.max(bottom + paddingBottom, twoRowBottom);
 }
 function adjustCommandPosition() {
   if (el.gameScreen.hidden) return;

@@ -723,6 +723,40 @@ async function main() {
   await page.screenshot({
     path: path.join(ROOT, "verify/137-command-pushed-expanded-low.png") });
 
+  // 4b3b. サブコマンドが1行分（対象1〜2件）しか出ていなくても、
+  // 2行表示された想定で押し上げる（ADR-0071）。2行出る「調べる」
+  // と押し上げ量が同じで、種類を移してもコマンド部が上下しない。
+  // 未選択のときは従来どおり押し上がらない（上の4b3で確認済み）
+  await page.locator(
+    '#command-menu .command-category[data-category="move"]').hover();
+  await page.waitForTimeout(700); // 押し上げアニメーション完了待ち
+  const oneRowLow = await page.evaluate(() => {
+    const rect = (id) => document.getElementById(id).getBoundingClientRect();
+    const menu = document.getElementById("command-menu");
+    const subs = [...document.querySelectorAll(
+      "#command-menu .command-subcommand")];
+    return {
+      subCount: subs.length,
+      shifted: menu.classList.contains("is-shifted"),
+      marginTop: menu.style.marginTop,
+      menuTop: Math.round(rect("command-menu").top),
+      subBottom: subs.length
+        ? Math.round(Math.max(...subs.map(
+            (s) => s.getBoundingClientRect().bottom)))
+        : null,
+      footerTop: Math.round(rect("footer-bar").top),
+    };
+  });
+  check("サブコマンド1行でも2行分の想定で押し上がる",
+    oneRowLow.subCount >= 1 && oneRowLow.subCount <= 2 &&
+    oneRowLow.shifted &&
+    oneRowLow.marginTop === expandedLow.marginTop &&
+    oneRowLow.menuTop === expandedLow.menuTop &&
+    oneRowLow.subBottom <= oneRowLow.footerTop - 7,
+    JSON.stringify({ oneRowLow, expandedLow }));
+  await page.screenshot({
+    path: path.join(ROOT, "verify/157-one-row-two-row-shift.png") });
+
   // 4b4. ページ全体はスクロールしない（ADR-0068）。タッチパッドの
   // ホイール操作で画面がずれないよう、低い画面（中身が溢れる高さ）
   // でもホイールを送っても scrollY と情景の位置が変わらないこと。
