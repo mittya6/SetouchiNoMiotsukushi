@@ -302,9 +302,7 @@ async function main() {
   info = await portraitInfo();
   check("話者なしでは人物が隠れる", info.hidden === true);
 
-  // 港→岡部 serious
-  await clickCmd("潮見島に到着する");
-  await waitText();
+  // 船の中→岡部 serious（ADR-0080）
   await clickCmd("はなす：岡部船長");
   await waitText();
   info = await portraitInfo();
@@ -320,7 +318,9 @@ async function main() {
       `${expression}=${m.displayedHatLeft.toFixed(1)}px`).join(" "));
   await page.screenshot({ path: path.join(ROOT, "verify/26-expression-okabe.png") });
 
-  // 民宿→和子 normal、会話で sad（2026-12-21 安田指示で怒り→悲しみ）
+  // 港→民宿→和子 normal、会話で sad（2026-12-21 安田指示で怒り→悲しみ）
+  await clickCmd("潮見島に到着する");
+  await waitText();
   await clickCmd("民宿「みやけ」へ");
   await waitText();
   info = await portraitInfo();

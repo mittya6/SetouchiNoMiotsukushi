@@ -930,3 +930,9 @@
 - src/style.css: 既存の手帳モバイルブレークポイント（max-width: 640px）の中で、証拠品（.evidence-entry）と人物メモ（.people-entry）を flex-direction: column の縦並びにし、文章（.evidence-text / .people-text）は右ページの横幅いっぱいに流すようにした。画像は証拠品128×128px、人物84×112px。人物メモの名前・役割文はスマホでは「…」で切らず折り返す。推理タブ（画像全幅＋文章が下）と地図タブ（全幅）は既に縦の流れなので変更なし。デスクトップ表示、左ページの縦書きタイトル帯、索引タブ、開閉アニメーション、右ページ内スクロールは従来どおり。シナリオ・セーブ形式は不変。
 - 検証: verify-uiに「スマホ幅390px 手帳の証拠品・人物メモは画像と文章が縦並び」（証拠品は持ち物のある第1章終了時点のページをスマホ幅にして測定。文章幅178px、横スクロールなし）と「デスクトップ幅1366px 手帳の人物メモは横並びのまま」を追加し88 PASS / 0 FAIL。verify-playthrough 5 PASS、verify-save-migration 28 PASS。スクリーンショット verify/170-notebook-mobile-evidence.png、171-notebook-mobile-people.png、172-notebook-desktop-people.png（チャット提示用コピー verify/notebook-mobile-people-20261227d.png、notebook-mobile-evidence-20261227d.png）。
 - キャッシュバスター v=20261227d（index.html）。
+
+## 2026-12-27 潮見島行きも船の中で船長と話す（ADR-0080）
+- 安田指示: 他の島にいくときは船の中で船長と話をしてる、潮見島だけ到着してから話するのはおかしい、船の中で話すようにしたい。編集前に main 最新（946d8fe「スマホの手帳は画像と文章を縦並びに」）を確認し、コード一式がローカルと一致していることを確かめてから作業した。
+- data/scenario.json: 岡部船長との初回会話を港（port）からフェリー「しおかぜ」甲板（ferry）の「はなす：岡部船長」へ移した。証言・フラグ heard_captain は従来どおり、つなぎの一文だけ「甲板で声をかけてきた岡部船長は」に合わせた。港の船長コマンドは半券発見後の追加会話（帽子を脱いで「乗ってなかった」）だけを requiresFlag: found_ticket で残し、船の中で話さず到着した場合もそこで heard_captain が立つ。最初のヒントも船の中で聞く形に合わせた。セーブ形式は不変。
+- 検証: verify-uiに船内会話と到着直後の港に船長コマンドがない確認を追加し90 PASS / 0 FAIL（船内に「話す」種類が増えた分の期待値も更新）。verify-staged-backgroundに船内会話・半券後の港の追加会話を追加し78 PASS / 0 FAIL。verify-playthrough 5 PASS（正規ルートに船内会話を追加）、verify-save-migration 28 PASS、verify-expression 14 PASS、verify-storage 20 PASS、verify-image-order 11 PASS。verify-brushup／verify-musicは船長部分は通るが古いラベル「半券を見せる」の既存のずれで後段FAIL（今回と無関係）。スクリーンショット verify/173-captain-on-ferry.png（チャット提示用 verify/captain-on-ferry-20261227e.png）。
+- キャッシュバスター v=20261227e（index.html）。

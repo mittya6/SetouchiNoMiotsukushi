@@ -133,12 +133,9 @@ async function main() {
   await page.waitForTimeout(300);
   await finishText(page);
 
-  // 港へ移動（背景port.pngはプリロード済みのはず）
-  await clickCmd(page, "潮見島に到着する");
-  await page.waitForTimeout(400);
-  await finishText(page);
+  // 船の中にいる（岡部船長とは航行中に話す。ADR-0080）
   const before = await page.evaluate(() => window.__gameState());
-  check("港に到着し導入文が全文表示", before.sceneId === "port" &&
+  check("フェリーで導入文が全文表示", before.sceneId === "ferry" &&
     before.textShown === before.textPageFull && !before.hasNextPage &&
     !before.pendingImage,
     before.sceneId);
@@ -148,7 +145,7 @@ async function main() {
   await page.selectOption("#settings-text-speed", "60");
   await page.click("#panel-close");
   await finishText(page);
-  const portText = await page.evaluate(() => window.__gameState().textShown);
+  const ferryText = await page.evaluate(() => window.__gameState().textShown);
 
   // 岡部と話す（okabe.pngは4000ms遅延中）
   const t0 = Date.now();
@@ -161,8 +158,8 @@ async function main() {
   }));
   check("画像待ち中はpendingImage", during.state.pendingImage === true);
   check("画像待ち中は新しいテキストが流れ始めていない",
-    during.state.textShown === portText &&
-    during.state.textFull !== portText,
+    during.state.textShown === ferryText &&
+    during.state.textFull !== ferryText,
     `shown=${during.state.textShown.length}chars`);
   check("画像待ち中は人物画像がまだ切り替わっていない",
     during.portraitHidden || !(during.portraitSrc || "").includes("okabe"),
@@ -227,9 +224,6 @@ async function main() {
   await page2.waitForTimeout(400);
   await page2.click("#start-button");
   await page2.waitForTimeout(300);
-  await finishText(page2);
-  await clickCmd(page2, "潮見島に到着する");
-  await page2.waitForTimeout(400);
   await finishText(page2);
   await clickCmd(page2, "はなす：岡部船長");
   // 失敗が確定すれば待ちは解け、テキストが全文まで流れる

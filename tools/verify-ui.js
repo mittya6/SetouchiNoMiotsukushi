@@ -272,8 +272,9 @@ async function main() {
   check("未選択から矢印キーで種類と対象を選べる",
     afterInitialLeft.commandCategory === "notebook" &&
     afterInitialRight.commandCategory === "move" &&
-    afterInitialDown.commandCategory === "search" &&
-    afterInitialDown.selected === 1,
+    // 船の中にも「話す」（岡部船長）がある（ADR-0080）
+    afterInitialDown.commandCategory === "talk" &&
+    afterInitialDown.selected === 3,
     JSON.stringify({
       left: afterInitialLeft.commandCategory,
       right: afterInitialRight.commandCategory,
@@ -296,7 +297,7 @@ async function main() {
   await page.locator(
     '#command-menu .command-category[data-category="search"]').hover();
   await page.waitForTimeout(150);
-  await page.keyboard.press("ArrowLeft"); // キーボードで「移動」へ
+  await page.keyboard.press("ArrowLeft"); // キーボードで「話す」へ
   await page.waitForTimeout(150);
   await moveMouseTo("#text-window");
   const keyboardKept = await game();
@@ -325,7 +326,7 @@ async function main() {
   const afterLeaveToScene = await game();
   check("カーソルがコマンド領域外へ出たら未選択に戻る" +
       "（サブコマンド上・キーボード選択は維持）",
-    keyboardKept.commandCategory === "move" &&
+    keyboardKept.commandCategory === "talk" &&
     onSubcommand.commandCategory === "move" &&
     afterLeaveToText.selected === -1 &&
     afterLeaveToText.category === null &&
@@ -424,8 +425,8 @@ async function main() {
       subcommands: rects("#command-menu .command-subcommand"),
     };
   });
-  check("丸アイコン3つが1行同寸・対象3つが2列均等幅",
-    boxes.categories.length === 3 &&
+  check("丸アイコン4つが1行同寸・対象3つが2列均等幅",
+    boxes.categories.length === 4 &&
     boxes.categories.every(
       (b) => Math.abs(b.y - boxes.categories[0].y) <= 2) &&
     boxes.categories.every(
@@ -703,7 +704,7 @@ async function main() {
   await page.setViewportSize({ width: 900, height: 560 });
   // 押し上げはサブコマンドが出て溢れるときだけ（ADR-0062）なので、
   // 「調べる」（対象3つ・2行）を展開してから測る
-  await page.locator("#command-menu .command-category").nth(1).hover();
+  await page.locator('#command-menu .command-category[data-category="search"]').hover();
   await page.waitForTimeout(700); // margin-top の遷移（0.35s）完了待ち
   const pushed = await page.evaluate(() => {
     const rect = (id) => document.getElementById(id).getBoundingClientRect();
@@ -783,7 +784,7 @@ async function main() {
     JSON.stringify(unselectedLow));
   await page.screenshot({
     path: path.join(ROOT, "verify/136-command-no-overlap-initial.png") });
-  await page.locator("#command-menu .command-category").nth(1).hover();
+  await page.locator('#command-menu .command-category[data-category="search"]').hover();
   await page.waitForTimeout(700); // 押し上げアニメーション完了待ち
   const expandedLow = await page.evaluate(() => {
     const rect = (id) => document.getElementById(id).getBoundingClientRect();
@@ -1070,7 +1071,18 @@ async function main() {
   await page.screenshot({ path: path.join(ROOT, "verify/16-ui-backlog.png") });
   await page.click("#panel-close");
 
-  // 進行: 港→船長→民宿→和子
+  // 進行: 船の中で船長→港→民宿→和子（ADR-0080）
+  check("船長コマンド（船の中）", await clickCmd("岡部船長"));
+  await waitText();
+  const captainState = await game();
+  check("岡部船長とは船の中で話し、証言フラグが立つ",
+    captainState.sceneId === "ferry" &&
+    captainState.flags.includes("heard_captain") &&
+    captainState.textFull.includes("澪ちゃんの姿を見とらん"),
+    JSON.stringify({ scene: captainState.sceneId,
+      flags: captainState.flags }));
+  await page.screenshot({ path: path.join(ROOT,
+    "verify/173-captain-on-ferry.png") });
   check("到着コマンド", await clickCmd("潮見島に到着する"));
   await waitText();
   const afterSceneChange = await page.evaluate(() => {
@@ -1093,8 +1105,10 @@ async function main() {
     afterSceneChangeUp.commandCategory === "notebook",
     JSON.stringify({ afterSceneChange,
       up: afterSceneChangeUp.commandCategory }));
-  check("船長コマンド", await clickCmd("岡部船長"));
-  await waitText();
+  const portState = await game();
+  check("到着直後の港に船長コマンドはない（半券発見後の追加会話のみ）",
+    !portState.commandLabels.some((label) => label.includes("岡部船長")),
+    JSON.stringify(portState.commandLabels));
   check("民宿へ移動", await clickCmd("民宿「みやけ」へ"));
   await waitText();
   check("和子と話す", await clickCmd("はなす：和子"));
@@ -1365,7 +1379,7 @@ async function main() {
     return {
       scrollW: document.documentElement.scrollWidth,
       innerW: window.innerWidth,
-      twoCol: cats.length === 3 &&
+      twoCol: cats.length === 4 &&
         cats.every((r) =>
           Math.abs(Math.round(r.y) - Math.round(cats[0].y)) <= 2 &&
           Math.abs(r.width - r.height) <= 1) &&

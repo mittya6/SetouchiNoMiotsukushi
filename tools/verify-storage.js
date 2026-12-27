@@ -131,8 +131,8 @@ async function main() {
   const page = await newPage(context);
   await start(page);
   check("手紙コマンド", await clickCmd(page, "和子からの手紙"));
+  check("船長コマンド（船の中）", await clickCmd(page, "岡部船長"));
   check("到着コマンド", await clickCmd(page, "潮見島に到着する"));
-  check("船長コマンド", await clickCmd(page, "岡部船長"));
   check("民宿へ移動", await clickCmd(page, "民宿「みやけ」へ"));
   check("和子と話す", await clickCmd(page, "はなす：和子"));
   await finishMessage(page);

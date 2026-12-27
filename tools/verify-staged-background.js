@@ -136,7 +136,22 @@ async function main() {
   await page.click("#start-button");
   await page.waitForTimeout(400);
 
+  // 岡部船長とは到着後ではなく船の中で話す（ADR-0080）
+  check("talk captain on ferry", await clickCmd("はなす：岡部船長"));
+  await waitPage();
+  let v0 = await view();
+  let s0 = await game();
+  check("captain talk is on ferry deck",
+    s0.sceneId === "ferry" && v0.place.includes("しおかぜ") &&
+    (v0.portrait || "").includes("okabe") &&
+    s0.flags.includes("heard_captain"),
+    JSON.stringify({ scene: s0.sceneId, place: v0.place }));
+  await shot("173-captain-on-ferry.png");
   check("ferry->port", await clickCmd("潮見島に到着する"));
+  s0 = await game();
+  check("no captain command at port before ticket",
+    !s0.commandLabels.some((label) => label.includes("岡部船長")),
+    JSON.stringify(s0.commandLabels));
   check("port->minshuku", await clickCmd("民宿「みやけ」へ"));
   check("talk kazuko", await clickCmd("はなす：和子"));
   check("room ticket enter", await clickCmd("澪の部屋"));
@@ -151,6 +166,15 @@ async function main() {
   check("place is living room after return",
     v.place.includes("居間"), v.place);
   await shot("156-minshuku-living-return.png");
+  // 半券発見後は港で船長に追加で聞ける（従来の追加会話を維持）
+  check("living->port for captain", await clickCmd("港へ戻る"));
+  check("talk captain after ticket", await clickCmd("はなす：岡部船長"));
+  await waitPage();
+  s0 = await game();
+  check("captain ticket follow-up at port",
+    s0.sceneId === "port" && s0.textFull.includes("見間違えたりせん"),
+    s0.textFull.slice(-60));
+  check("port->minshuku again", await clickCmd("民宿「みやけ」へ"));
   check("show ticket", await clickCmd("和子にフェリー"));
   await waitPage();
 

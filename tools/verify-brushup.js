@@ -185,6 +185,9 @@ async function main() {
     !panel.includes("地図から移動する"));
   await page.click("#panel-close");
   await page.waitForTimeout(1300);
+  /* 聞き込み順の分岐: 船の中で船長→和子（ADR-0080） */
+  check("船長と話す（船の中）", await clickCmd("はなす：岡部船長"));
+  await finishMessage();
   check("移動コマンドで港へ", await clickCmd("潮見島に到着する"));
   await finishMessage();
   s = await game();
@@ -192,9 +195,6 @@ async function main() {
   audio = await page.evaluate(() => window.__bgmState());
   check("港の環境音に切り替わる", audio.ambience === "port", audio.ambience);
 
-  /* 聞き込み順の分岐: 船長→和子（船長の話を踏まえた一言が増える） */
-  check("船長と話す", await clickCmd("はなす：岡部船長"));
-  await finishMessage();
   check("民宿へ", await clickCmd("民宿「みやけ」へ"));
   await finishMessage();
   audio = await page.evaluate(() => window.__bgmState());

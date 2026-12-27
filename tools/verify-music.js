@@ -135,11 +135,11 @@ async function main() {
   check("手紙コマンド", await clickCmd("和子からの手紙"));
   await expectTrack("同一場面ではtitle継続", "title");
 
+  check("船長コマンド（船の中）", await clickCmd("岡部船長"));
+  await expectTrack("船の中の会話でもtitle継続", "title");
+
   check("到着コマンド", await clickCmd("潮見島に到着する"));
   await expectTrack("港=explore「島の昼下がり」", "explore");
-
-  check("船長コマンド", await clickCmd("岡部船長"));
-  await expectTrack("港の会話でもexplore継続", "explore");
 
   check("民宿へ移動", await clickCmd("民宿「みやけ」へ"));
   await expectTrack("民宿=explore継続（再生し直さない）", "explore");
