@@ -924,3 +924,9 @@
 - data/scenario.json: 玄関シーンの image 参照2か所を takuya_room.png?v=20261227b → takuya_entrance.png?v=20261227c に差し替え。拓也の部屋の絵（布団削除済み ?v=20261227b）と条件・セーブ形式は不変。
 - 検証: verify-chapter2に「lodging entrance image」（玄関で takuya_entrance が表示される）を追加し60 PASS / 0 FAIL。verify-playthrough 5 PASS、verify-staged-background 71 PASS、verify-save-migration 28 PASS、verify-ui 86 PASS、いずれも FAIL 0。スクリーンショット verify/169-takuya-entrance.png、チャット提示用コピー verify/takuya-entrance-20261227c.png。
 - キャッシュバスター v=20261227c（index.html）。
+
+## 2026-12-27 スマホの手帳は画像と文章を縦並びに（ADR-0079）
+- 安田指示: スマホで手帳を開くと文字が読みにくい。レスポンシブ対応でスマホのときは画像と文章は縦並びにして（人物メモ・証拠品タブのスクリーンショット添付。横並びで文章の1行が数文字しか入らなかった）。編集前に main 最新（67ef2bd「拓也の下宿の玄関専用背景」）を確認し、コード一式がローカルと一致していることを確かめてから作業した。
+- src/style.css: 既存の手帳モバイルブレークポイント（max-width: 640px）の中で、証拠品（.evidence-entry）と人物メモ（.people-entry）を flex-direction: column の縦並びにし、文章（.evidence-text / .people-text）は右ページの横幅いっぱいに流すようにした。画像は証拠品128×128px、人物84×112px。人物メモの名前・役割文はスマホでは「…」で切らず折り返す。推理タブ（画像全幅＋文章が下）と地図タブ（全幅）は既に縦の流れなので変更なし。デスクトップ表示、左ページの縦書きタイトル帯、索引タブ、開閉アニメーション、右ページ内スクロールは従来どおり。シナリオ・セーブ形式は不変。
+- 検証: verify-uiに「スマホ幅390px 手帳の証拠品・人物メモは画像と文章が縦並び」（証拠品は持ち物のある第1章終了時点のページをスマホ幅にして測定。文章幅178px、横スクロールなし）と「デスクトップ幅1366px 手帳の人物メモは横並びのまま」を追加し88 PASS / 0 FAIL。verify-playthrough 5 PASS、verify-save-migration 28 PASS。スクリーンショット verify/170-notebook-mobile-evidence.png、171-notebook-mobile-people.png、172-notebook-desktop-people.png（チャット提示用コピー verify/notebook-mobile-people-20261227d.png、notebook-mobile-evidence-20261227d.png）。
+- キャッシュバスター v=20261227d（index.html）。

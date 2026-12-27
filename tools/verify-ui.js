@@ -1390,6 +1390,69 @@ async function main() {
     JSON.stringify({ mobileOpening, game: mobileInfo.game }));
   await mobile.screenshot({ path: path.join(ROOT, "verify/19-ui-mobile.png") });
 
+  // スマホ幅の手帳は画像と文章を縦並びにする（ADR-0079）。
+  // 横並びだと文章の1行が数文字しか入らないため。
+  // 証拠品は持ち物のある第1章終了時点のページをスマホ幅にして測る
+  const measureEntry = (pg, entrySel, imgSel, textSel) => pg.evaluate(
+    ([e, i, t]) => {
+      const entry = document.querySelector(e);
+      const img = entry?.querySelector(i);
+      const text = entry?.querySelector(t);
+      const body = document.querySelector(".notebook-body");
+      if (!entry || !img || !text) return null;
+      const ir = img.getBoundingClientRect();
+      const tr = text.getBoundingClientRect();
+      return {
+        direction: getComputedStyle(entry).flexDirection,
+        imgBottom: Math.round(ir.bottom), textTop: Math.round(tr.top),
+        imgRight: Math.round(ir.right), textLeft: Math.round(tr.left),
+        textWidth: Math.round(tr.width),
+        bodyScrollW: body.scrollWidth, bodyClientW: body.clientWidth,
+        scrollW: document.documentElement.scrollWidth,
+        innerW: window.innerWidth,
+      };
+    }, [entrySel, imgSel, textSel]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await finishMessage();
+  await page.click(
+    '#command-menu .command-category[data-category="notebook"]');
+  await page.waitForTimeout(2000); // イントロ＋表紙フリップ待ち
+  const mobileEvidence = await measureEntry(page,
+    ".evidence-entry", ".evidence-image", ".evidence-text");
+  await page.screenshot({
+    path: path.join(ROOT, "verify/170-notebook-mobile-evidence.png") });
+  await page.click("#panel-close");
+  await page.waitForTimeout(1000);
+  await page.setViewportSize({ width: 900, height: 980 });
+  await mobile.click(
+    '#command-menu .command-category[data-category="notebook"]');
+  await mobile.waitForTimeout(2000);
+  await mobile.click('.notebook-index-tabs button[data-tab="people"]');
+  await mobile.waitForTimeout(900); // ページめくり待ち
+  const mobilePeople = await measureEntry(mobile,
+    ".people-entry", ".people-image", ".people-text");
+  await mobile.screenshot({
+    path: path.join(ROOT, "verify/171-notebook-mobile-people.png") });
+  const stacked = (m) => m && m.direction === "column" &&
+    m.imgBottom <= m.textTop + 1 && m.textWidth >= 160 &&
+    m.bodyScrollW <= m.bodyClientW + 1 && m.scrollW <= m.innerW;
+  check("スマホ幅390px 手帳の証拠品・人物メモは画像と文章が縦並び",
+    stacked(mobileEvidence) && stacked(mobilePeople),
+    JSON.stringify({ mobileEvidence, mobilePeople }));
+  // デスクトップ幅では従来どおり横並び（画像が左、文章が右）
+  await mobile.setViewportSize({ width: 1366, height: 768 });
+  await mobile.waitForTimeout(400);
+  const desktopPeople = await measureEntry(mobile,
+    ".people-entry", ".people-image", ".people-text");
+  await mobile.screenshot({
+    path: path.join(ROOT, "verify/172-notebook-desktop-people.png") });
+  check("デスクトップ幅1366px 手帳の人物メモは横並びのまま",
+    desktopPeople && desktopPeople.direction === "row" &&
+    desktopPeople.imgRight <= desktopPeople.textLeft + 1,
+    JSON.stringify(desktopPeople));
+  await mobile.click("#panel-close");
+  await mobile.waitForTimeout(1000);
+
   // ノートPC 1366x768: フッター通常時とギアパネル展開時の見た目
   const laptopGear = await context.newPage();
   await laptopGear.setViewportSize({ width: 1366, height: 768 });

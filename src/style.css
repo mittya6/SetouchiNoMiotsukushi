@@ -1857,6 +1857,22 @@ input[type="range"].volume-range::-moz-range-thumb {
     padding: 14px 5px 11px;
   }
   .notebook-book .evidence-entry { gap: 10px; }
+  /* スマホでは画像と文章を縦並びにする（ADR-0079）。
+   * 横並びだと文章の1行が数文字しか入らず読みにくいため、
+   * 画像を上に置き、文章は右ページの横幅いっぱいに流す。
+   * 推理（画像が全幅で文章が下）と地図（全幅）は従来どおり */
+  .notebook-book .evidence-entry,
+  .notebook-book .people-entry {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .notebook-book .evidence-text,
+  .notebook-book .people-text { width: 100%; }
+  .notebook-book .evidence-image { width: 128px; height: 128px; }
+  .notebook-book .people-image { width: 84px; height: 112px; }
+  /* 役割文は「…」で切らず折り返して全部読めるようにする */
+  .notebook-book .people-name,
+  .notebook-book .people-role { white-space: normal; }
   /* スマホは左ページが細いので、綴じ目の影も左へ寄せる */
   .notebook-spread {
     background:
