@@ -316,3 +316,14 @@ Autumn 1984, daytime at a shrine precinct photo exhibition tent on Kagura island
 ## 30. img/scene/takuya_room.png — 押入れの外の布団を削除（2026-12-27編集）
 
 安田指摘「押入れに布団があると言ってるけど、画像だと押入れの外に布団がある。削除しといてほしい」。本文は「押し入れを開けた。畳まれた布団と、冬物の衣類。布団の重なりの下に、封筒の角が見えている。」で布団は押入れの中だが、背景画では畳の上（作業服の下）に畳まれた布団が置かれていた。Antigravity CLI（agy）で既存画を編集し、その布団だけを消して畳・巾木・壁を補完した。他の要素（作業服、窓のクレーンと海、ちゃぶ台、机とスタンド、棚、扇風機、ストーブ、襖）と画風（淡い水彩・細いセピア線・低彩度）は維持。生成元 verify/takuya-room-nofuton-raw.png（1344×756）、表示用に1008×567へリサイズ・256色減色。画像参照は ?v=20261227b。
+
+## 31. img/scene/takuya_entrance.png — 拓也の下宿・玄関（第2章、2026-12-27生成）
+
+安田指示「玄関専用の絵をつくって」。ADR-0077で新設した玄関シーン takuya_lodging の背景は拓也の部屋の絵を流用していたため、Antigravity CLI（agy）で takuya_room.png・minshuku_living.png を画風参照として玄関専用に生成。大家の老婆は立ち絵（img/character/landlady/）が別にあるため背景に人物は入れていない。
+
+```
+the entrance hall (genkan) of a small old lodging house (geshuku) on a Seto Inland Sea island, Japan, autumn 1984, daytime. View from just inside the front door: a worn earthen-floored entryway (doma) with a raised wooden step (agari-kamachi) in the foreground, a wooden shoe cabinet (getabako) with a few pairs of worn shoes and slippers neatly lined up, an umbrella stand, a small mailbox by the door, a frosted-glass sliding door half open, and beyond it a dim wooden hallway leading to the back rooms where an elderly landlady would come out from. A wall clock and a plain calendar with no readable text, a potted plant, soft daylight coming through frosted glass, quiet nostalgic slightly melancholic atmosphere, a young shipyard worker used to live here. Pale washed-out watercolor, thin delicate sepia-grey ink outlines, low saturation beige and blue-grey palette, soft diffuse daylight, visible watercolor paper grain, semi-realistic 1980s Japanese adventure game background art. Wide 16:9 landscape composition, no people, no text, no letters, no readable signs, no logos, no watermark.
+```
+
+- 生成時 1344 × 756 px（verify/takuya-entrance-raw.png）、表示用に 1008 × 567 px へリサイズ・256色減色圧縮（447KB）
+- 目視確認：人物なし、読める文字なし（カレンダーは無地の格子）。土間と上がり框、下駄箱、並んだ靴とスリッパ、傘立て、郵便受け、すりガラスの引き戸、奥へ続く廊下、壁時計が見え、居間・拓也の部屋と同じ淡い水彩・細い線・低彩度

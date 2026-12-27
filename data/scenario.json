@@ -2608,11 +2608,11 @@
         }
       ],
       "expression": "normal",
-      "image": "img/scene/takuya_room.png?v=20261227b",
+      "image": "img/scene/takuya_entrance.png?v=20261227c",
       "lines": [
         {
           "bgm": "explore",
-          "image": "img/scene/takuya_room.png?v=20261227b",
+          "image": "img/scene/takuya_entrance.png?v=20261227c",
           "place": "拓也の下宿・玄関",
           "speaker": null,
           "text": "坂の途中の下宿。玄関の戸を開けると、奥から大家の老婆が出てきた。"

@@ -917,3 +917,10 @@
 - 安田追加指摘: 「押入れに布団があると言ってるけど、画像だと押入れの外に布団がある。削除しといてほしい。」本文の布団は押入れの中だが、背景画では畳の上に畳まれた布団があった。Antigravity（agy）で既存画を編集し布団だけ削除、畳・巾木・壁を補完。他要素と画風（淡い水彩・細いセピア線・低彩度）は維持を目視確認。1008×567・256色減色、画像参照 ?v=20261227b、プロンプト記録 img/scene/source/prompts.md #30。チャット提示用コピー verify/takuya-room-nofuton-20261227b.png。
 - 検証: verify-chapter2に「大家と話す前は部屋に入れず玄関に留まる」「話すと許可フラグが立ち部屋へ入れる」を追加し59 PASS / 0 FAIL（同スクリプトの古いラベル指定「半券を見せる」「署名簿を見せる」と推理選択の欠けも現行UIに合わせて修正）。verify-playthrough 5 PASS、verify-staged-background 71 PASS、verify-save-migration 28 PASS、verify-ui 86 PASS、いずれも FAIL 0。
 - キャッシュバスター v=20261227b（index.html）。
+
+## 2026-12-27 拓也の下宿の玄関専用背景（ADR-0078）
+- 安田指示: 「玄関専用の絵をつくって」。ADR-0077で新設した玄関シーン takuya_lodging の背景は拓也の部屋の絵を流用していた。編集前に main 最新（117ff71「拓也の下宿は大家と話してから部屋へ＋押入れの外の布団を削除」）を確認してから作業した。
+- img/scene/takuya_entrance.png をAntigravity（agy）で生成（takuya_room.png・minshuku_living.png を画風参照、生成時1344×756 verify/takuya-entrance-raw.png、表示用1008×567・256色減色447KB）。1984年秋、島の下宿の玄関：土間、上がり框、下駄箱、並んだ靴とスリッパ、傘立て、郵便受け、すりガラスの引き戸、奥へ続く廊下、壁時計。大家は立ち絵が別にあるため背景に人物なし、読める文字なしを目視確認。プロンプトは img/scene/source/prompts.md #31。
+- data/scenario.json: 玄関シーンの image 参照2か所を takuya_room.png?v=20261227b → takuya_entrance.png?v=20261227c に差し替え。拓也の部屋の絵（布団削除済み ?v=20261227b）と条件・セーブ形式は不変。
+- 検証: verify-chapter2に「lodging entrance image」（玄関で takuya_entrance が表示される）を追加し60 PASS / 0 FAIL。verify-playthrough 5 PASS、verify-staged-background 71 PASS、verify-save-migration 28 PASS、verify-ui 86 PASS、いずれも FAIL 0。スクリーンショット verify/169-takuya-entrance.png、チャット提示用コピー verify/takuya-entrance-20261227c.png。
+- キャッシュバスター v=20261227c（index.html）。

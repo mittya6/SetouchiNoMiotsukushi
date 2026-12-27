@@ -188,6 +188,13 @@ async function main() {
   check("goto takuya lodging", await clickCmd("拓也の下宿へ"));
   await waitText();
   check("at takuya_lodging", (await game()).sceneId === "takuya_lodging");
+  // 玄関専用背景（ADR-0078、部屋の絵の流用でないこと）
+  check("lodging entrance image",
+    (await imgSrc() || "").includes("takuya_entrance"));
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.waitForTimeout(300);
+  await shot("169-takuya-entrance.png");
+  await page.setViewportSize({ width: 900, height: 980 });
   // 大家と話す前は拓也の部屋に入れない（断りのテキストが出て玄関に留まる）
   check("room blocked before landlady", await clickCmd("拓也の部屋へ"));
   await waitText();
