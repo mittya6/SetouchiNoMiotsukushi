@@ -1157,7 +1157,7 @@
           ]
         },
         {
-          "goto": "takuya_room",
+          "goto": "takuya_lodging",
           "label": "いどう：拓也の下宿へ",
           "lines": [
             {
@@ -2540,6 +2540,103 @@
         ]
       }
     },
+    "takuya_lodging": {
+      "ambience": "indoor",
+      "bgm": "explore",
+      "chapter": "第2章 鉄浜島――錆びたドック",
+      "commands": [
+        {
+          "expression": "sad",
+          "hideIfFlag": "landlady_permission",
+          "label": "はなす：大家",
+          "lines": [
+            "「ごめんください。――大西拓也さんのことで、うかがいました」",
+            "大家の老婆は、しばらく篠原の顔を見つめていた。",
+            "「拓也さんの……。あんた、警察の方ですか」",
+            "「いえ。行方不明の三宅澪さんを探しています。拓也さんは、その幼馴染で」",
+            "「澪ちゃんの……。そうですか」",
+            {
+              "expression": "normal",
+              "speaker": "landlady",
+              "text": "大家は小さく息をついて、廊下の奥を指した。"
+            },
+            "「部屋はそのままにしてあります。……どうぞ、見ていってください。あの子のこと、少しでも分かれば」"
+          ],
+          "setFlag": "landlady_permission",
+          "speaker": "landlady"
+        },
+        {
+          "label": "はなす：大家",
+          "lines": [
+            "「部屋は廊下の奥ですよ。ゆっくり見ていってください」",
+            "大家は湯呑みを手に、静かにうなずいた。"
+          ],
+          "requiresFlag": "landlady_permission",
+          "speaker": "landlady"
+        },
+        {
+          "hideIfFlag": "landlady_permission",
+          "label": "いどう：拓也の部屋へ",
+          "lines": [
+            "廊下の奥へ進もうとすると、大家の老婆に声をかけられた。",
+            "「ちょっと待ってください。どなたですか」",
+            "（まずは大家に断りを入れて、話を聞かなければ）"
+          ],
+          "speaker": "landlady"
+        },
+        {
+          "goto": "takuya_room",
+          "label": "いどう：拓也の部屋へ",
+          "lines": [
+            "大家に案内されて、廊下の奥へ進んだ。"
+          ],
+          "requiresFlag": "landlady_permission"
+        },
+        {
+          "goto": "dock",
+          "label": "いどう：造船所へ戻る",
+          "lines": [
+            "下宿を出て、造船所へ戻った。"
+          ]
+        },
+        {
+          "goto": "tetsuhama_port",
+          "label": "いどう：港へ戻る",
+          "lines": [
+            "下宿を出て、港へ戻った。"
+          ]
+        }
+      ],
+      "expression": "normal",
+      "image": "img/scene/takuya_room.png?v=20261227b",
+      "lines": [
+        {
+          "bgm": "explore",
+          "image": "img/scene/takuya_room.png?v=20261227b",
+          "place": "拓也の下宿・玄関",
+          "speaker": null,
+          "text": "坂の途中の下宿。玄関の戸を開けると、奥から大家の老婆が出てきた。"
+        },
+        "「どなたですか」",
+        "拓也の部屋を見せてもらうには、まず大家に話をしなければ。"
+      ],
+      "mood": {
+        "time": "day",
+        "weather": "clear"
+      },
+      "place": "拓也の下宿・玄関",
+      "speaker": "landlady",
+      "theme": {
+        "sea": [
+          "#5d7d8c",
+          "#33505e"
+        ],
+        "sky": [
+          "#c9a37e",
+          "#f0ddba"
+        ]
+      }
+    },
     "takuya_room": {
       "ambience": "indoor",
       "bgm": "explore",
@@ -2643,7 +2740,7 @@
           "lines": [
             {
               "bgm": "explore",
-              "image": "img/scene/takuya_room.png?v=20261216b",
+              "image": "img/scene/takuya_room.png?v=20261227b",
               "place": "拓也の下宿",
               "speaker": null,
               "text": "下宿を出て、造船所へ戻った。"
@@ -2658,14 +2755,14 @@
           ]
         }
       ],
-      "image": "img/scene/takuya_room.png?v=20261216b",
+      "image": "img/scene/takuya_room.png?v=20261227b",
       "lines": [
         {
           "bgm": "explore",
-          "image": "img/scene/takuya_room.png?v=20261216b",
+          "image": "img/scene/takuya_room.png?v=20261227b",
           "place": "拓也の下宿",
           "speaker": null,
-          "text": "大家の許可を得て、拓也の部屋に入った。畳の部屋に、作業服と、窓の外のクレーン。"
+          "text": "大家に通されて、拓也の部屋に入った。畳の部屋に、作業服と、窓の外のクレーン。"
         },
         "遺品はほとんど片付けられていたが、机や押し入れは手つかずのままだった。",
         "何か手がかりはないか。気になるところを調べてみよう。"
@@ -2719,7 +2816,7 @@
           ]
         },
         {
-          "goto": "takuya_room",
+          "goto": "takuya_lodging",
           "label": "いどう：拓也の下宿へ",
           "lines": [
             "港から歩いて数分。拓也が暮らしていた下宿は、坂の途中にあった。"

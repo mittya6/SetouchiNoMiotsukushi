@@ -277,6 +277,10 @@ async function main() {
   await waitPage();
   v = await view();
   check("dock kept while leaving", (v.scene || "").includes("dock.png"), v.scene);
+  check("reached lodging intro", await pageUntil("大家の老婆が出てきた"));
+  check("talk landlady at lodging", await clickCmd("はなす：大家"));
+  check("go takuya room after talk", await clickCmd("拓也の部屋へ"));
+  await waitPage();
   check("reached room intro", await pageUntil("拓也の部屋に入った"));
   v = await view();
   check("room background on arrival",
