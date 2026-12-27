@@ -901,3 +901,12 @@
 - src/style.css: 光り・持ち上がり・影の薄さ・ボタン自体の translateY(-2px) を、ホバー（hover可・キーボード操作中でないとき）／:focus-visible／矢印キー選択中（.keyboard-nav で .active）の間だけにした。.active 自体は展開中の種類の印として残す。光りの付け外しは filter transition 0.25s、prefers-reduced-motion では停止。浮き沈み・未読ドット・常に最後で直接開く挙動は従来どおり。label・シナリオ・セーブ形式は不変。
 - 検証: verify-uiに「手帳はホバー中だけ光り、カーソルが離れたら光りと持ち上がりが消える」を追加し86 PASS / 0 FAIL（ホバー中は drop-shadow あり、コマンド領域内の空きへ移すと種類は手帳のまま・.active のままでも filter/lift/button transform が none）。矢印キー（未選択から←で手帳）では光り、マウスを動かすと消えることも実画面で確認。verify-playthrough 5 PASS、verify-save-migration 28 PASS。スクリーンショット verify/166-notebook-glow-off-after-leave.png、167-notebook-glow-keyboard.png、チャット提示用コピー verify/notebook-glow-off-20261226i.png、notebook-glow-hover-20261226i.png。
 - キャッシュバスター v=20261226i（index.html）。
+
+## 2026-12-27 画面のどこをクリックしても本文送り（ADR-0076）
+- 安田指示: 次の文章を読むとき文章部にカーソルを当ててクリックしなければならないが、画面のどこをクリックしても次の文章が出るようにしてほしい（第1章 潮見島・港、▼表示中・コマンド無効状態のスクリーンショット添付）。
+- 編集前に main 最新（b56b8dc「手帳アイコンの光りは触れている間だけに」）を確認し、コード一式（src/engine.js・index.html・src/style.css・RUN_LOG・adr）がローカルと一致していることを確かめてから作業した。
+- src/engine.js: 文章部だけのクリック送りを、document 捕捉段階の判定に置き換えた。メッセージが続いている間（画像待ち・タイプライター表示中・次ページあり）は画面のどこをクリック／タップしても本文送りする（表示途中は全文表示、全文表示済みは次ページ）。有効なボタン（コマンド・手帳・歯車・音楽等）・リンク・入力欄などの操作要素、オープニング表示中、パネル（手帳含む）表示中、ギアパネル表示中（外側クリックは閉じるだけ）、テキスト選択中は送らない。捕捉段階で判定するため、コマンド実行で新しいメッセージが始まった同じクリックでその文章まで送ることはない。Enter／スペース送りは従来どおり、「クリックで次へ」ツールチップは復活させていない。
+- src/style.css: 無効化されたコマンドボタンはクリックイベント自体を止めてしまうため、#command-menu button:disabled に pointer-events: none を追加し、薄いアイコン上でも本文送りが効くようにした（薄い見た目は従来どおり）。本編画面のテキスト選択抑止（2026-12-22）とパネル内コピー可は従来どおり。
+- index.html: ギアパネルの案内文を「本文クリックで次へ」→「画面クリックで次へ」に変更。label・シナリオ・セーブ形式は不変。
+- 検証: verify-text-pagingに「情景クリックで次ページへ進みコマンドは実行されない」「ギアボタンを押しても進まずパネルが開く」「ログを開いても／パネル内クリック／パネル背景クリックでは進まない」「タイプライター表示中に情景クリックで全文表示」「無効アイコンクリックで次ページへ」を追加・差し替えし36 PASS / 0 FAIL。verify-ui 86 PASS / 0 FAIL、verify-playthrough 5 PASS、verify-save-migration 28 PASS。スクリーンショット verify/168-click-anywhere-advance.png（▼表示中・コマンド無効状態）、チャット提示用コピー verify/click-anywhere-20261227a.png。
+- キャッシュバスター v=20261227a（index.html）。

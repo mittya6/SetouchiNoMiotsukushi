@@ -67,7 +67,7 @@
  *
  * テキスト表示（ADR-0013、コマンド無効化はADR-0015）:
  * - テキスト枠は4行分の固定高さ。長い文章は実測でページ分割し、
- *   本文クリック／Enter／スペースで次のページへ進む（続きは▼で示す）
+ *   画面クリック／Enter／スペースで次のページへ進む（続きは▼で示す）
  * - タイプライター表示中のクリックはそのページの全文表示、
  *   全文表示後のクリックで次ページ。バックログには全文が残る
  * - メッセージが続く間（画像待ち・タイプライター表示中・次ページあり）は
@@ -854,8 +854,26 @@ function advanceText() {
   return true;
 }
 
-// テキスト枠クリックで次へ（全文表示→次ページ）
-el.text.addEventListener("click", () => advanceText());
+/* 画面のどこをクリック／タップしても本文送り（全文表示→次ページ、
+ * ADR-0076）。ただし操作要素（有効なボタン・リンク・入力欄など）と、
+ * オープニング／パネル（手帳含む）／ギアパネル表示中は送らない。
+ * ギアパネル表示中の外側クリックはパネルを閉じるだけにする。
+ * 無効化されたコマンドアイコン上は送る（メッセージ中は押せないため）。
+ * 捕捉段階で判定するのは、コマンド実行で新しいメッセージが始まった
+ * 同じクリックで、その文章まで送ってしまわないため。
+ * テキストをドラッグで選択した直後のクリックでも送らない。 */
+document.addEventListener("click", (ev) => {
+  if (!el.opening.hidden || !el.panelOverlay.hidden) return;
+  if (gearPanelOpen()) return;
+  if (!messageInProgress()) return;
+  const target = ev.target;
+  if (target && target.closest &&
+      target.closest("button:not(:disabled), a, input, select, textarea, " +
+        "summary, [contenteditable]")) return;
+  const selection = window.getSelection && window.getSelection();
+  if (selection && !selection.isCollapsed && selection.toString()) return;
+  advanceText();
+}, true);
 
 /* 幅が変わったら再分割し、読んでいた位置のページへ戻る */
 /* 読んでいた位置を保ったまま再分割する（幅の変化・文字の大きさ変更） */

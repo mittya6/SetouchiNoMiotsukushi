@@ -895,6 +895,9 @@ body {
   color: #5f7089;
   cursor: not-allowed;
   opacity: 0.55;
+  /* 無効ボタンはクリックイベント自体を止めてしまうため、素通しにして
+   * 画面クリックでの本文送り（ADR-0076）がアイコン上でも効くようにする */
+  pointer-events: none;
 }
 
 #command-menu .command-category.active:disabled {

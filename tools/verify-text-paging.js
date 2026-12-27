@@ -3,6 +3,8 @@
  * - 文章量によらずテキスト枠の高さとコマンドUIの位置が一定
  * - 長文がページ分割され、▼表示→クリックで次ページへ進む
  * - タイプライター表示中クリックはそのページの全文表示、次クリックで次ページ
+ * - 画面のどこをクリックしても進む（ADR-0076）。ギア／パネル表示中と
+ *   パネル背景クリックでは進まない
  * - Enter／スペースでもページ送りできる
  * - メッセージが続く間（▼あり・タイプライター中）はコマンドを選択できず、
  *   最後のページを表示し終えると選択できる（ADR-0015）
@@ -195,23 +197,38 @@ async function main() {
     cmdState.opacity < 1 && cmdState.cursor === "not-allowed" &&
     cmdState.systemEnabled,
     JSON.stringify(cmdState));
-  // 無効ボタンを無理にクリックしても実行されない。
-  // サブコマンドは選択後に消えて未選択に戻る（ADR-0069）ので、
-  // 無効化された種類アイコンを無理に押して確かめる
+  // 画面のどこをクリックしても次へ進む（ADR-0076）。
+  // ただしギアボタン・パネル表示中・テキスト選択では進まない
   const beforeBlocked = await game();
-  const arrivalBtn = page.locator(
-    '#command-menu .command-category[data-category="search"]');
-  await arrivalBtn.click({ force: true });
+  const pageTexts = [s.textShown];
+  await page.click("#gear-button");
+  await page.waitForTimeout(200);
+  s = await game();
+  check("ページ送り中にギアボタンを押しても進まず、パネルが開く",
+    s.pageIndex === beforeBlocked.pageIndex &&
+    await page.locator("#gear-panel").isVisible(),
+    JSON.stringify({ page: s.pageIndex }));
+  await page.click("#backlog-button");
   await page.waitForTimeout(250);
   s = await game();
-  check("ページ送り中のコマンドクリックは実行されない",
-    s.sceneId === beforeBlocked.sceneId &&
+  check("ページ送り中にログを開いても進まない",
     s.pageIndex === beforeBlocked.pageIndex &&
-    s.backlogLength === beforeBlocked.backlogLength &&
-    s.textFull === beforeBlocked.textFull &&
-    s.commandCategory === null && s.selected === -1,
-    JSON.stringify({ scene: s.sceneId, page: s.pageIndex,
-      category: s.commandCategory, selected: s.selected }));
+    await page.locator("#panel-overlay").isVisible(),
+    JSON.stringify({ page: s.pageIndex }));
+  await page.click("#panel-body");
+  await page.waitForTimeout(150);
+  s = await game();
+  check("パネル表示中はパネル内クリックで進まない",
+    s.pageIndex === beforeBlocked.pageIndex &&
+    await page.locator("#panel-overlay").isVisible(),
+    JSON.stringify({ page: s.pageIndex }));
+  await page.mouse.click(10, 10); // パネル外（オーバーレイ）で閉じる
+  await page.waitForTimeout(200);
+  s = await game();
+  check("パネル背景クリックは閉じるだけで進まない",
+    s.pageIndex === beforeBlocked.pageIndex &&
+    !(await page.locator("#panel-overlay").isVisible()),
+    JSON.stringify({ page: s.pageIndex }));
   // 矢印キーでも選択が動かない
   await page.evaluate(() => document.getElementById("text-window").focus());
   await page.keyboard.press("ArrowDown");
@@ -228,9 +245,23 @@ async function main() {
     longLayout.bodyScrollH <= longLayout.bodyClientH + 1,
     JSON.stringify(longLayout));
   await page.screenshot({ path: path.join(ROOT, "verify/29-text-paging.png") });
+  await page.screenshot({
+    path: path.join(ROOT, "verify/168-click-anywhere-advance.png") });
+  // 情景（文章部以外）クリックで次ページへ。コマンドは実行されない
+  await page.click("#scene-view");
+  await page.waitForTimeout(200);
+  s = await game();
+  pageTexts.push(s.textShown);
+  check("情景クリックで次ページへ進み、コマンドは実行されない",
+    s.pageIndex === beforeBlocked.pageIndex + 1 &&
+    s.sceneId === beforeBlocked.sceneId &&
+    s.backlogLength === beforeBlocked.backlogLength &&
+    s.textFull === beforeBlocked.textFull &&
+    s.commandCategory === null && s.selected === -1,
+    JSON.stringify({ scene: s.sceneId, page: s.pageIndex,
+      category: s.commandCategory, selected: s.selected }));
 
   // クリックで次ページへ。ページを連結すると全文になる（改行除く）
-  const pageTexts = [s.textShown];
   while ((await game()).hasNextPage) {
     await page.click("#text-window");
     await page.waitForTimeout(150);
@@ -296,10 +327,10 @@ async function main() {
   check("タイプライター表示中はコマンド無効",
     !s.commandsEnabled && cmdState.disabled === cmdState.total,
     JSON.stringify(cmdState));
-  await page.click("#text-window");
+  await page.click("#scene-view");
   await page.waitForTimeout(150);
   s = await game();
-  check("表示中クリックでそのページの全文表示（まだ1ページ目）",
+  check("表示中に情景クリックでそのページの全文表示（まだ1ページ目）",
     s.pageIndex === 0 && s.textShown === s.textPageFull &&
     s.pageIndicatorVisible,
     JSON.stringify({ index: s.pageIndex }));
@@ -307,11 +338,16 @@ async function main() {
   check("全文表示後も次ページがあればコマンド無効",
     !s.commandsEnabled && cmdState.disabled === cmdState.total,
     JSON.stringify(cmdState));
-  await page.click("#text-window");
+  // 無効化されたコマンドアイコン上でも進む（コマンドは実行されない）
+  await page.locator(
+    '#command-menu .command-category[data-category="search"]')
+    .click({ force: true });
   await page.waitForTimeout(150);
   s = await game();
-  check("全文表示後のクリックで次ページへ",
-    s.pageIndex === 1, JSON.stringify({ index: s.pageIndex }));
+  check("全文表示後に無効アイコンクリックで次ページへ",
+    s.pageIndex === 1 && s.commandCategory === null && s.selected === -1,
+    JSON.stringify({ index: s.pageIndex,
+      category: s.commandCategory, selected: s.selected }));
   cmdState = await commandsState();
   check("最後のページの表示途中はコマンド無効",
     !s.hasNextPage && s.textShown.length < s.textPageFull.length &&
