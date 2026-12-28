@@ -936,3 +936,12 @@
 - data/scenario.json: 岡部船長との初回会話を港（port）からフェリー「しおかぜ」甲板（ferry）の「はなす：岡部船長」へ移した。証言・フラグ heard_captain は従来どおり、つなぎの一文だけ「甲板で声をかけてきた岡部船長は」に合わせた。港の船長コマンドは半券発見後の追加会話（帽子を脱いで「乗ってなかった」）だけを requiresFlag: found_ticket で残し、船の中で話さず到着した場合もそこで heard_captain が立つ。最初のヒントも船の中で聞く形に合わせた。セーブ形式は不変。
 - 検証: verify-uiに船内会話と到着直後の港に船長コマンドがない確認を追加し90 PASS / 0 FAIL（船内に「話す」種類が増えた分の期待値も更新）。verify-staged-backgroundに船内会話・半券後の港の追加会話を追加し78 PASS / 0 FAIL。verify-playthrough 5 PASS（正規ルートに船内会話を追加）、verify-save-migration 28 PASS、verify-expression 14 PASS、verify-storage 20 PASS、verify-image-order 11 PASS。verify-brushup／verify-musicは船長部分は通るが古いラベル「半券を見せる」の既存のずれで後段FAIL（今回と無関係）。スクリーンショット verify/173-captain-on-ferry.png（チャット提示用 verify/captain-on-ferry-20261227e.png）。
 - キャッシュバスター v=20261227e（index.html）。
+
+## 2026-12-29 情景画のホットスポットで調べる（ADR-0081）
+- 安田指示: 画像にカーソルを当てると虫眼鏡アイコンになって調べることができるようにしてほしい。コマンド「調べる」、サブコマンドと同じ結果となるがゲーム性をあげるため。編集前に main 最新（209a5f5「潮見島行きも船の中で船長と話す」）を確認し、コード一式がローカルと一致（差分は verify/・materials/ の画像のみ）していることを確かめてから作業した。
+- data/scenario.json: 「しらべる」コマンド全30件（11シーン：フェリー、港、澪の部屋、鉄浜島・港、造船所ドック、拓也の部屋、神楽島・祭りの通り／神社、蜜柑島・柑橘畑／海岸、潮見島・祭りの通り）に hotspot 座標（情景画に対する相対％ x/y/w/h）を追加。表示は object-fit: cover の切り取りと Ken Burns のズーム／パンがあるため当たり判定は対象より広め。手紙など画に描かれていない対象は前景に置いた。
+- index.html: 情景画の上に #scene-hotspots 層を追加。ギアパネルの案内文に「情景画で虫眼鏡になる場所は押して調べられる」を追加。
+- src/engine.js: renderHotspots() を追加し、updateCommandAvailability から呼ぶ。表示中の「しらべる」コマンドのうち hotspot のあるものを透明ボタンとして画の上に置き、クリック／タップ／フォーカス＋Enterでサブコマンドと同じ executeCommand を呼ぶ（本文・フラグ・証拠品・初回1枚画・既読✓・「新」印は同一経路）。メッセージ表示中は無効化して素通しし、画面クリックの本文送り（ADR-0076）を優先。初回1枚画や演出切替で情景画が差し替わっている間は座標が合わないので出さない。段階探索で未出現の対象（引き出しの奥・布団の下）はコマンド自体が出ていないので出ない。__gameState に hotspotLabels／hotspotsEnabled を追加。
+- src/style.css: ホットスポットの虫眼鏡カーソル（SVGデータURI、フォールバック zoom-in）、ホバー／フォーカスで虫眼鏡マーカー＋対象名、既読は控えめ、「新」バッジ、メッセージ中は素通し。ホバーのない端末（スマホ）は薄い虫眼鏡マーカー（不透明度0.55、既読0.32）を常時出し、対象名は出さない。prefers-reduced-motion では遷移なし。
+- 検証: verify-uiに「情景画ホットスポット: ホバーで虫眼鏡と対象名が出る」「クリックで調べるサブコマンドと同じ実行」「メッセージ表示中のホットスポット位置クリックは本文送り」「調べた対象は既読表示で再び有効」を追加し94 PASS / 0 FAIL（既読マークの期待値はホットスポット実行分に合わせて更新。手帳フリップの紙幅サンプリングは変更前でも負荷でFAILする既存の不安定さがあり、紙が縮んだ途中状態を拾うまで刻んで測る形にして安定化）。verify-playthrough 5 PASS、verify-staged-background 78 PASS、verify-save-migration 28 PASS、verify-text-paging 36 PASS、いずれも FAIL 0。スマホ幅390×844（タッチ）でも薄いマーカー表示とタップ実行を実画面で確認。スクリーンショット verify/174-scene-hotspot-hover.png、175-scene-hotspot-mobile.png（チャット提示用 verify/scene-hotspot-20261229a.png、scene-hotspot-mobile-20261229a.png）。
+- キャッシュバスター v=20261229a（index.html）。

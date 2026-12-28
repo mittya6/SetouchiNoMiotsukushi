@@ -350,6 +350,79 @@ async function main() {
     '#command-menu .command-category[data-category="search"]').hover();
   await page.waitForTimeout(150);
 
+  // 2c2. 情景画の「調べる」ホットスポット（ADR-0081）: 画の上で
+  // 調べられる場所にカーソルを当てると虫眼鏡＋対象名が出て、
+  // クリックでサブコマンドと同じ結果になる。メッセージ表示中は
+  // 無効化され、同じ場所のクリックは本文送りになる
+  const hotspotSel =
+    '.scene-hotspot[data-label="しらべる：海と島々"]';
+  const hotspotBefore = await game();
+  await page.locator(hotspotSel).hover();
+  await page.waitForTimeout(300);
+  const hotspotHover = await page.evaluate((sel) => {
+    const btn = document.querySelector(sel);
+    const marker = btn.querySelector(".scene-hotspot-marker");
+    const name = btn.querySelector(".scene-hotspot-name");
+    return {
+      cursor: getComputedStyle(btn).cursor,
+      markerOpacity: Number(getComputedStyle(marker).opacity),
+      nameOpacity: Number(getComputedStyle(name).opacity),
+      nameText: name.textContent,
+      labels: window.__gameState().hotspotLabels,
+      enabled: window.__gameState().hotspotsEnabled,
+    };
+  }, hotspotSel);
+  check("情景画ホットスポット: ホバーで虫眼鏡と対象名が出る",
+    hotspotHover.cursor.includes("data:image/svg+xml") &&
+    hotspotHover.markerOpacity > 0.95 &&
+    hotspotHover.nameOpacity > 0.95 &&
+    hotspotHover.nameText === "海と島々" &&
+    hotspotHover.enabled &&
+    hotspotHover.labels.length === 3,
+    JSON.stringify(hotspotHover));
+  await page.screenshot({
+    path: path.join(ROOT, "verify/174-scene-hotspot-hover.png") });
+  await page.locator(hotspotSel).click();
+  await page.waitForTimeout(300);
+  const hotspotClicked = await game();
+  check("情景画ホットスポット: クリックで調べるサブコマンドと同じ実行",
+    hotspotClicked.backlogLength > hotspotBefore.backlogLength &&
+    (hotspotClicked.visited.ferry || [])
+      .includes("しらべる：海と島々") &&
+    hotspotClicked.messageInProgress &&
+    !hotspotClicked.hotspotsEnabled,
+    JSON.stringify({
+      backlog: [hotspotBefore.backlogLength, hotspotClicked.backlogLength],
+      visited: hotspotClicked.visited.ferry,
+      messageInProgress: hotspotClicked.messageInProgress,
+      hotspotsEnabled: hotspotClicked.hotspotsEnabled,
+    }));
+  // メッセージ表示中に同じ場所をクリックしても調べ直さず本文送り
+  const backlogDuringMessage = hotspotClicked.backlogLength;
+  await page.locator(hotspotSel).click({ force: true });
+  await page.waitForTimeout(200);
+  const afterHotspotAdvance = await game();
+  check("メッセージ表示中のホットスポット位置クリックは本文送り",
+    afterHotspotAdvance.backlogLength === backlogDuringMessage,
+    JSON.stringify({
+      backlog: [backlogDuringMessage, afterHotspotAdvance.backlogLength],
+    }));
+  await finishMessage();
+  const hotspotVisited = await page.evaluate((sel) => {
+    const btn = document.querySelector(sel);
+    return {
+      visitedClass: btn.classList.contains("visited"),
+      enabled: window.__gameState().hotspotsEnabled,
+    };
+  }, hotspotSel);
+  check("調べた対象のホットスポットは既読表示で再び有効",
+    hotspotVisited.visitedClass && hotspotVisited.enabled,
+    JSON.stringify(hotspotVisited));
+  // 後続の種類名ホバー検証用に「調べる」を開き直す
+  await page.locator(
+    '#command-menu .command-category[data-category="search"]').hover();
+  await page.waitForTimeout(150);
+
   // 2d. 種類名のホバーアニメーション（ADR-0059）: ホバー中の
   // 「調べる」は元の文字が消え、広がった複製文字が引き締まって
   // 浮かび上がり切ること。ホバーしていない種類は元のまま。
@@ -1051,9 +1124,11 @@ async function main() {
     [...document.querySelectorAll("#command-menu button")].map((b) => ({
       text: b.textContent, visited: b.classList.contains("visited"),
     })));
-  check("既読マーク: 手紙に✓、他はなし",
+  // 海と島々は情景画ホットスポット（ADR-0081）で実行済みなので✓が付く
+  check("既読マーク: 手紙と海と島々に✓、他はなし",
     visitedInfo.some((b) => b.text.includes("✓") && b.text.includes("手紙") && b.visited) &&
-    visitedInfo.filter((b) => b.visited).length === 1,
+    visitedInfo.some((b) => b.text.includes("✓") && b.text.includes("海と島々") && b.visited) &&
+    visitedInfo.filter((b) => b.visited).length === 2,
     JSON.stringify(visitedInfo));
   await page.screenshot({ path: path.join(ROOT, "verify/15-ui-visited.png") });
 
@@ -1802,12 +1877,21 @@ async function main() {
       activeTab: document.querySelector(
         ".notebook-index-tabs button.active")?.dataset.tab || null,
     });
+    const flipStart = performance.now();
     [...document.querySelectorAll(".notebook-tabs button")]
       .find((b) => b.textContent === "地図").click();
-    await sleep(200);
-    const tabFlip = mode();
-    const forwardSheet = sheetState();
-    await sleep(700);
+    // めくり始めは紙幅がほぼ全幅で、負荷で進み具合がずれるため、
+    // 紙が縮んだ途中状態を拾うまで短く刻んで測る
+    let tabFlip = mode();
+    let forwardSheet = sheetState();
+    for (let i = 0; i < 10; i += 1) {
+      await sleep(50);
+      tabFlip = mode();
+      forwardSheet = sheetState();
+      if (forwardSheet &&
+          forwardSheet.sheetWidth < forwardSheet.bodyWidth * 0.95) break;
+    }
+    await sleep(Math.max(0, 900 - (performance.now() - flipStart)));
     const beforeBack = notebookContent();
     [...document.querySelectorAll(".notebook-tabs button")]
       .find((b) => b.textContent === "証拠品").click();

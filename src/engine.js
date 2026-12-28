@@ -39,6 +39,10 @@
  *         // "firstTimeFurigana": { "澪": "みお" } は初回実行時だけ、
  *         // 本文で最初に出るその語に「澪（みお）」と読みを付ける
  *         // （ADR-0039）。2回目以降は通常の表記に戻る
+ *         // "hotspot": {"x": 26, "y": 40, "w": 19, "h": 20} は
+ *         // 「しらべる」コマンドの情景画上の当たり判定（画に対する
+ *         // 相対％、ADR-0081）。カーソルを当てると虫眼鏡になり、
+ *         // クリック／タップでサブコマンドと同じ実行になる
  *         // "restart": true のコマンドは進行状態を初期化して startScene へ戻る
  *       ]
  *     }
@@ -157,6 +161,7 @@ const el = {
   panelClose: document.getElementById("panel-close"),
   sceneFx: document.getElementById("scene-fx"),
   sceneView: document.getElementById("scene-view"),
+  hotspots: document.getElementById("scene-hotspots"),
   mapToast: document.getElementById("map-toast"),
 };
 
@@ -693,6 +698,71 @@ function messageInProgress() {
   return !!pendingDisplay || !!typewriter.timer || hasNextPage();
 }
 
+/* 情景画の上の「調べる」ホットスポット（ADR-0081）。
+ * シナリオの「しらべる」コマンドに hotspot 座標（画に対する相対％）
+ * があるものだけ、画の上に透明なボタンを置く。カーソルを当てると
+ * 虫眼鏡アイコン＋対象名が出て、クリック／タップでサブコマンドと
+ * 同じ executeCommand を呼ぶ（本文・フラグ・証拠品・既読✓・「新」印
+ * はコマンド経由とまったく同じ）。
+ * メッセージが続く間は無効化して素通しし、画面クリックの本文送り
+ * （ADR-0076）を優先する。初回1枚画や演出切替で情景画が差し替わって
+ * いる間は座標が合わないので出さない。スマホ（ホバーなし）では
+ * 薄い虫眼鏡マーカーを常時出して、タップできる場所が分かるように
+ * する（style.css）。 */
+function renderHotspots() {
+  if (!el.hotspots) return;
+  const scene = state.data && state.sceneId
+    ? state.data.scenes[state.sceneId] : null;
+  const disabled = messageInProgress();
+  el.hotspots.innerHTML = "";
+  el.hotspots.classList.toggle("hotspots-disabled", disabled);
+  if (!scene) return;
+  if (scene.image && state.displayedSceneSrc !== scene.image) return;
+  if (!scene.image && state.displayedSceneSrc) return;
+  state.visibleCommands.forEach((cmd, index) => {
+    const hs = cmd.hotspot;
+    if (!hs || commandCategoryId(cmd) !== "search") return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "scene-hotspot";
+    btn.dataset.label = cmd.label;
+    btn.dataset.commandIndex = String(index);
+    btn.style.left = `${hs.x}%`;
+    btn.style.top = `${hs.y}%`;
+    btn.style.width = `${hs.w}%`;
+    btn.style.height = `${hs.h}%`;
+    btn.disabled = disabled;
+    const visited = isVisited(cmd);
+    const fresh = isFresh(cmd);
+    if (visited) btn.classList.add("visited");
+    if (fresh) btn.classList.add("fresh");
+    btn.setAttribute("aria-label", cmd.label +
+      (visited ? "（選択済み）" : fresh ? "（新しい）" : ""));
+    const marker = document.createElement("span");
+    marker.className = "scene-hotspot-marker";
+    marker.setAttribute("aria-hidden", "true");
+    marker.innerHTML =
+      '<svg viewBox="0 0 24 24" focusable="false">' +
+      '<circle cx="10.6" cy="10.6" r="6.1"/>' +
+      '<path d="M8.2 8.4a3.4 3.4 0 0 1 2-1.6"/>' +
+      '<path d="M15.2 15.2 20 20"/></svg>';
+    if (fresh) {
+      const badge = document.createElement("span");
+      badge.className = "scene-hotspot-badge";
+      badge.textContent = "新";
+      marker.appendChild(badge);
+    }
+    btn.appendChild(marker);
+    const name = document.createElement("span");
+    name.className = "scene-hotspot-name";
+    name.setAttribute("aria-hidden", "true");
+    name.textContent = commandTargetLabel(cmd);
+    btn.appendChild(name);
+    btn.addEventListener("click", () => executeCommand(index));
+    el.hotspots.appendChild(btn);
+  });
+}
+
 /* コマンドボタンの有効／無効を現在のメッセージ状態に合わせる。
  * 「もちもの」もコマンドメニューの一員として同じ扱いにする
  * （途中で開くと表示中のメッセージが置き換わってしまうため）。
@@ -701,6 +771,7 @@ function messageInProgress() {
 function updateCommandAvailability() {
   const disabled = messageInProgress();
   el.menu.classList.toggle("commands-disabled", disabled);
+  renderHotspots();
   [...el.menu.querySelectorAll("button")].forEach((btn) => {
     btn.disabled = disabled;
     if (disabled) {
@@ -3809,6 +3880,9 @@ window.__gameState = () => ({
   notebookFlip: el.notebookFlip.hidden ? null : el.notebookFlip.dataset.mode,
   notebookTab: lastNotebookTab,
   commandLabels: state.visibleCommands.map((cmd) => cmd.label),
+  hotspotLabels: [...el.hotspots.querySelectorAll(".scene-hotspot")]
+    .map((btn) => btn.dataset.label),
+  hotspotsEnabled: !el.hotspots.classList.contains("hotspots-disabled"),
   visitedScenes: [...state.visitedScenes],
   island: currentIsland(),
   mood: state.mood,
