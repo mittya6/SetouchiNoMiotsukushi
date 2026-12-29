@@ -994,3 +994,10 @@
 - src/engine.js: HOTSPOT_ZOOM_HOLD_MS を2000から1000へ。複数ページは最後のページ表示完了から数える、待ちの間の操作優先、ホットスポット無効化、Ken Burns停止・再開、prefers-reduced-motion、セーブ形式は従来どおり。
 - 検証: verify-uiのタイミング検証を「文章表示完了の約0.4秒後もズーム保持」「約1秒後にズーム復帰」に更新。verify-ui 104 PASS / 0 FAIL（約0.4秒後も保持、復帰完了まで約1.48秒）、verify-playthrough 5 PASS、verify-staged-background 83 PASS、verify-save-migration 28 PASS、verify-text-paging 36 PASS、いずれも FAIL 0。
 - キャッシュバスター v=20261229g（index.html）。
+
+## 2026-12-29 ADRの読み方をCURRENT方式に（ADR-0089）
+- 安田指示: 「CURRENT.md方式で進めて。main最新に同期してから入れてpushして」。編集前に main 最新（7bbe964「鉄浜島航路の船長を宮地清治に」、ADR-0088まで）を確認し、CLAUDE.md・adr/README.md・RUN_LOG.md がローカルと一致していることを確かめてから作業した。
+- adr/CURRENT.md を新設。今効いているルールだけを1行ずつカテゴリ別（基盤・公開／画面・テキスト／コマンドUI／手帳・地図／情景・人物・演出／シナリオ構成／音／画風）にまとめ、各行に根拠ADR番号を付けた。置き換えられた旧ルール（ズーム復帰の約2秒など）は載せていない。
+- CLAUDE.md のADR節を変更。「ADRを全て読む」から「adr/CURRENT.md を必ず読む。触る領域のADRは個別に読む」にし、新しいADRを追加・置き換えするときは同じコミットでCURRENT.mdの該当行も更新する決まりを明記した。ADR自体は理由の履歴として消さない。
+- adr/README.md の冒頭にCURRENT.mdへの案内を追加し、索引にADR-0089を足した。
+- ドキュメントのみの変更。シナリオ・エンジン・画像には触れていないため、ゲーム本体の検証は行っていない。
