@@ -2263,12 +2263,13 @@ input[type="range"].volume-range::-moz-range-thumb {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.32);
 }
 
-/* ---- 情景画の「調べる」ホットスポット（ADR-0081） ----
- * 画の上で調べられる場所にカーソルを当てると虫眼鏡アイコンに
- * なり、対象名と虫眼鏡マーカーが出る。クリック／タップで
- * 「調べる」サブコマンドと同じ結果になる。メッセージ表示中は
- * 無効化して素通しし、画面クリックの本文送り（ADR-0076）を
- * 優先する。スマホ（ホバーなし）は薄いマーカーを常時出す。 */
+/* ---- 情景画の「調べる」ホットスポット（ADR-0081、表示はADR-0082） ----
+ * 画の上に虫眼鏡アイコンは置かない。調べられる場所にカーソルが
+ * 当たるとカーソル自体が虫眼鏡に変化し、対象名だけ出る。
+ * クリック／タップで「調べる」サブコマンドと同じ結果になる。
+ * メッセージ表示中は無効化して素通しし、画面クリックの本文送り
+ * （ADR-0076）を優先する。スマホ（ホバーなし）はカーソルがない
+ * ので、薄いマーカーを常時出してタップできる場所を知らせる。 */
 #scene-hotspots {
   position: absolute;
   inset: 0;
@@ -2291,6 +2292,9 @@ input[type="range"].volume-range::-moz-range-thumb {
   outline: 2px solid #c9a86a;
   outline-offset: -2px;
 }
+/* 虫眼鏡マーカーはホバーのない端末（スマホ）専用。
+ * ホバーできる環境では画の上にアイコンを置かず、カーソルの
+ * 虫眼鏡変化だけで知らせる（ADR-0082） */
 .scene-hotspot-marker {
   position: absolute;
   left: 50%;
@@ -2303,12 +2307,11 @@ input[type="range"].volume-range::-moz-range-thumb {
   border: 1.5px solid rgba(232, 228, 216, 0.9);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
   color: #f2ead2;
-  display: flex;
+  display: none;
   align-items: center;
   justify-content: center;
   opacity: 0;
-  transform: scale(0.78);
-  transition: opacity 0.18s ease, transform 0.18s ease;
+  transition: opacity 0.18s ease;
   pointer-events: none;
 }
 .scene-hotspot-marker svg {
@@ -2349,11 +2352,6 @@ input[type="range"].volume-range::-moz-range-thumb {
   transition: opacity 0.18s ease;
   pointer-events: none;
 }
-.scene-hotspot:hover .scene-hotspot-marker,
-.scene-hotspot:focus-visible .scene-hotspot-marker {
-  opacity: 1;
-  transform: scale(1);
-}
 .scene-hotspot:hover .scene-hotspot-name,
 .scene-hotspot:focus-visible .scene-hotspot-name {
   opacity: 1;
@@ -2376,11 +2374,11 @@ input[type="range"].volume-range::-moz-range-thumb {
  * 対象名は出さず（タップでそのまま調べる）、画面をうるさくしない */
 @media (hover: none) {
   .scene-hotspot-marker {
+    display: flex;
     width: 27px;
     height: 27px;
     margin: -13.5px 0 0 -13.5px;
     opacity: 0.55;
-    transform: none;
   }
   .scene-hotspot-marker svg {
     width: 16px;

@@ -350,8 +350,9 @@ async function main() {
     '#command-menu .command-category[data-category="search"]').hover();
   await page.waitForTimeout(150);
 
-  // 2c2. 情景画の「調べる」ホットスポット（ADR-0081）: 画の上で
-  // 調べられる場所にカーソルを当てると虫眼鏡＋対象名が出て、
+  // 2c2. 情景画の「調べる」ホットスポット（ADR-0081、表示は
+  // ADR-0082）: 画の上に虫眼鏡アイコンは置かず、調べられる場所に
+  // カーソルが当たるとカーソル自体が虫眼鏡に変化して対象名が出る。
   // クリックでサブコマンドと同じ結果になる。メッセージ表示中は
   // 無効化され、同じ場所のクリックは本文送りになる
   const hotspotSel =
@@ -365,23 +366,23 @@ async function main() {
     const name = btn.querySelector(".scene-hotspot-name");
     return {
       cursor: getComputedStyle(btn).cursor,
-      markerOpacity: Number(getComputedStyle(marker).opacity),
+      markerDisplay: getComputedStyle(marker).display,
       nameOpacity: Number(getComputedStyle(name).opacity),
       nameText: name.textContent,
       labels: window.__gameState().hotspotLabels,
       enabled: window.__gameState().hotspotsEnabled,
     };
   }, hotspotSel);
-  check("情景画ホットスポット: ホバーで虫眼鏡と対象名が出る",
+  check("情景画ホットスポット: ホバーでカーソルが虫眼鏡に変化し対象名が出る（画の上にアイコンなし）",
     hotspotHover.cursor.includes("data:image/svg+xml") &&
-    hotspotHover.markerOpacity > 0.95 &&
+    hotspotHover.markerDisplay === "none" &&
     hotspotHover.nameOpacity > 0.95 &&
     hotspotHover.nameText === "海と島々" &&
     hotspotHover.enabled &&
     hotspotHover.labels.length === 3,
     JSON.stringify(hotspotHover));
   await page.screenshot({
-    path: path.join(ROOT, "verify/174-scene-hotspot-hover.png") });
+    path: path.join(ROOT, "verify/176-scene-hotspot-cursor.png") });
   await page.locator(hotspotSel).click();
   await page.waitForTimeout(300);
   const hotspotClicked = await game();

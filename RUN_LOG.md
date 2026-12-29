@@ -945,3 +945,10 @@
 - src/style.css: ホットスポットの虫眼鏡カーソル（SVGデータURI、フォールバック zoom-in）、ホバー／フォーカスで虫眼鏡マーカー＋対象名、既読は控えめ、「新」バッジ、メッセージ中は素通し。ホバーのない端末（スマホ）は薄い虫眼鏡マーカー（不透明度0.55、既読0.32）を常時出し、対象名は出さない。prefers-reduced-motion では遷移なし。
 - 検証: verify-uiに「情景画ホットスポット: ホバーで虫眼鏡と対象名が出る」「クリックで調べるサブコマンドと同じ実行」「メッセージ表示中のホットスポット位置クリックは本文送り」「調べた対象は既読表示で再び有効」を追加し94 PASS / 0 FAIL（既読マークの期待値はホットスポット実行分に合わせて更新。手帳フリップの紙幅サンプリングは変更前でも負荷でFAILする既存の不安定さがあり、紙が縮んだ途中状態を拾うまで刻んで測る形にして安定化）。verify-playthrough 5 PASS、verify-staged-background 78 PASS、verify-save-migration 28 PASS、verify-text-paging 36 PASS、いずれも FAIL 0。スマホ幅390×844（タッチ）でも薄いマーカー表示とタップ実行を実画面で確認。スクリーンショット verify/174-scene-hotspot-hover.png、175-scene-hotspot-mobile.png（チャット提示用 verify/scene-hotspot-20261229a.png、scene-hotspot-mobile-20261229a.png）。
 - キャッシュバスター v=20261229a（index.html）。
+
+## 2026-12-29 虫眼鏡は画の上のアイコンではなくカーソルの変化で（ADR-0082）
+- 安田指示: 「画像上に虫眼鏡アイコンがあるわけじゃなく、画像にカーソルがあたるとカーソルが虫眼鏡に変化してほしい。」ADR-0081の表示部分を置き換え。編集前に main 最新（3bcf961「情景画のホットスポットで調べる」）を確認し、コード一式がローカルと一致（差分は verify/・materials/ の画像のみ）していることを確かめてから作業した。
+- src/style.css: 虫眼鏡マーカーはホバーのない端末（スマホ）専用にし、ホバーできる環境では display: none。調べられる場所にカーソルが当たるとカーソル自体が虫眼鏡（SVGデータURI、フォールバック zoom-in）に変化し、対象名だけが出る。「新」バッジはマーカー付きのためデスクトップの画の上では出ず、コマンドメニュー側の「新」印は従来どおり。キーボードフォーカス時は枠線＋対象名。スマホの薄いマーカー常時表示（不透明度0.55、既読0.32）は現行維持（安田指示がスマホにも及ぶか未確認）。
+- src/engine.js: ホットスポットのコメントをADR-0082に合わせて更新。実行経路・無効化・セーブ形式は不変。
+- 検証: verify-uiのホットスポット検証を「ホバーでカーソルが虫眼鏡に変化し対象名が出る（画の上にアイコンなし）」に更新（マーカー display: none を確認）し94 PASS / 0 FAIL。verify-playthrough 5 PASS、verify-staged-background 78 PASS、verify-save-migration 28 PASS、verify-text-paging 36 PASS、いずれも FAIL 0。スクリーンショット verify/176-scene-hotspot-cursor.png（チャット提示用 verify/scene-hotspot-20261229b.png。カーソル自体は写らないため、画の上にアイコンがなく対象名だけが出ている状態の確認用）。
+- キャッシュバスター v=20261229b（index.html）。
