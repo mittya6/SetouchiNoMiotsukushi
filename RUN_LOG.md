@@ -959,3 +959,9 @@
 - src/style.css: #scene-image.hotspot-zoomed で Ken Burns を止め、transform／transform-origin を0.65s遷移。prefers-reduced-motion では遷移なしの即時切替でズーム自体は残す。
 - 検証: verify-uiに「画が変わらない調べるは対象をズーム」「ズーム中は拡大表示でKen Burns停止」「文章終了でズームが戻る」「コマンド経由の調べるでも対象をズーム」「初回1枚画へ切り替わる調べるはズームしない」を追加し100 PASS / 0 FAIL。verify-playthrough 5 PASS、verify-staged-background 78 PASS、verify-save-migration 28 PASS、verify-text-paging 36 PASS、いずれも FAIL 0。スマホ幅390×844（タッチ）でタップ→ズーム、prefers-reduced-motion で即時ズーム（遷移0s）も実画面で確認。スクリーンショット verify/177-scene-hotspot-zoom.png（チャット提示用 verify/scene-hotspot-zoom-20261229c.png、スマホ verify/scene-hotspot-zoom-mobile-20261229c.png）。
 - キャッシュバスター v=20261229c（index.html）。
+
+## 2026-12-29 ズーム復帰は文章表示完了から約2秒後（ADR-0084）
+- 安田指示: 「画像のスケールアップから戻るのは、文章が表示しきってから2秒ぐらいおいてほしい。」編集前に main 最新（15d3d2f「虫眼鏡で調べた対象をズームして見せる」）を確認し、対象ファイルがローカルと一致していることを確かめてから作業した。
+- src/engine.js: checkHotspotZoomEnd を「文章終了後、ズーム開始から最低900msで即復帰」から「文章が表示しきってから約2秒おいて復帰開始」へ変更（HOTSPOT_ZOOM_HOLD_MS=2000）。タイプライター終了・クリックでの全文表示・即時表示のどれでも表示しきった時点から数える。複数ページは次ページが残る間メッセージ進行中なので、最後のページが表示しきってから2秒。待ちタイマーは数え直さない（updateCommandAvailability の繰り返し呼び出しで後ろ倒しにならない）。2秒の間に次のコマンドを選んだら executeCommand が復帰を始めて操作を優先し、再びズームする対象なら遷移を引き継ぐ。ズーム中・復帰中のホットスポット無効、Ken Burns 停止と再開、手帳・コマンドメニュー・キーボード操作、prefers-reduced-motion（遷移なし即時切替でズームは残す）、セーブ形式は従来どおり。
+- 検証: verify-uiに「文章表示完了の約1秒後もズーム保持」「約2秒後にズーム復帰」「復帰待ちでも次のコマンドを実行できる」「復帰待ち中の再実行でも対象をズーム」を追加し104 PASS / 0 FAIL。verify-playthrough 5 PASS、verify-staged-background 78 PASS、verify-save-migration 28 PASS、verify-text-paging 36 PASS、いずれも FAIL 0。
+- キャッシュバスター v=20261229d（index.html）。

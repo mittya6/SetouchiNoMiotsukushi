@@ -432,10 +432,25 @@ async function main() {
       backlog: [backlogDuringMessage, afterHotspotAdvance.backlogLength],
     }));
   await finishMessage();
+  // 文章が表示しきってから約2秒おいてズームが戻る（ADR-0084）。
+  // 表示完了の約1秒後ではまだズームしたままであること
+  const zoomHoldStart = Date.now();
+  await page.waitForTimeout(1000);
+  const zoomHeld = await game();
+  check("情景画ホットスポット: 文章表示完了の約1秒後もズーム保持",
+    zoomHeld.hotspotZoom &&
+    zoomHeld.hotspotZoom.label === "しらべる：海と島々" &&
+    zoomHeld.sceneImageZoomed &&
+    !zoomHeld.messageInProgress,
+    JSON.stringify(zoomHeld.hotspotZoom));
   // ズーム復帰が終わるまでホットスポットは無効（座標が合わないため）
   await page.waitForFunction(
     () => window.__gameState().hotspotsEnabled, null,
     { timeout: 5000 });
+  const zoomHoldElapsed = Date.now() - zoomHoldStart;
+  check("情景画ホットスポット: 文章表示完了から約2秒後にズーム復帰",
+    zoomHoldElapsed >= 2000 && zoomHoldElapsed < 4500,
+    JSON.stringify({ zoomHoldElapsed }));
   const hotspotVisited = await page.evaluate((sel) => {
     const btn = document.querySelector(sel);
     return {
@@ -469,6 +484,18 @@ async function main() {
     menuZoom.hotspotZoom.label === "しらべる：海と島々" &&
     menuZoom.sceneImageZoomed,
     JSON.stringify(menuZoom.hotspotZoom));
+  await finishMessage();
+  // 復帰待ちの2秒の間でも次の操作はブロックされない（ADR-0084）。
+  // もう一度「調べる」を実行でき、新しい文章とズームが始まること
+  check("ズーム復帰待ちでも次のコマンドを実行できる",
+    await clickCmd("海と島々"));
+  const menuZoomAgain = await game();
+  check("復帰待ち中の再実行でも対象をズーム",
+    menuZoomAgain.hotspotZoom &&
+    menuZoomAgain.hotspotZoom.label === "しらべる：海と島々" &&
+    menuZoomAgain.sceneImageZoomed &&
+    menuZoomAgain.messageInProgress,
+    JSON.stringify(menuZoomAgain.hotspotZoom));
   await finishMessage();
   await page.waitForFunction(
     () => window.__gameState().hotspotsEnabled &&

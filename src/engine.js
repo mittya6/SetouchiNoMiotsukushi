@@ -706,13 +706,15 @@ function messageInProgress() {
  * 同じ対象を調べる結果として、対象部分をスケールアップして
  * 文章を読ませる。初回1枚画・移動・演出切替で画が変わる場合は
  * ズームしない（切り替わった画をそのまま見せる）。
- * 文章が終わってコマンド選択に戻ったら、Ken Burns の開始位置へ
- * 戻してから通常表示へ復帰する。ズーム中は Ken Burns を止める。
- * 短い文章・即時表示でも一瞬で消えないよう最低900msは保つ。 */
-let hotspotZoom = null; // { label, scale, cx, cy, startedAt }
+ * 文章が表示しきってから約2秒おいて、Ken Burns の開始位置へ
+ * 戻してから通常表示へ復帰する（ADR-0084）。複数ページの文章は
+ * 最後のページが表示しきってから2秒。2秒の間に次のコマンドを
+ * 選んだら、その操作を優先して復帰を始める（executeCommand）。
+ * ズーム中は Ken Burns を止める。 */
+let hotspotZoom = null; // { label, scale, cx, cy }
 let hotspotZoomEndTimer = null;
 let hotspotZoomReturnTimer = null;
-const HOTSPOT_ZOOM_MIN_MS = 900;
+const HOTSPOT_ZOOM_HOLD_MS = 2000;
 const HOTSPOT_ZOOM_TRANSITION_MS = 650;
 
 function reducedMotion() {
@@ -754,21 +756,26 @@ function beginHotspotZoomReturn() {
   }, HOTSPOT_ZOOM_TRANSITION_MS + 40);
 }
 
-/* 文章が終わっていたらズームを戻す。updateCommandAvailability から
- * 呼ばれるので、タイプライター終了・最終ページ到達のどちらでも効く */
+/* 文章が表示しきっていたら、約2秒おいてズームを戻す
+ * （ADR-0084）。updateCommandAvailability から呼ばれるので、
+ * タイプライター終了・クリックでの全文表示・最終ページ到達の
+ * どれでも、表示しきった時点から2秒を数える。複数ページは
+ * 次ページが残る間 messageInProgress なので、最後のページが
+ * 表示しきるまで戻らない。既に待ちタイマーがあれば数え直さない
+ * （updateCommandAvailability は何度も呼ばれるため）。
+ * 待ちの間に次のコマンドを選んだら executeCommand が
+ * beginHotspotZoomReturn を呼んで操作を優先する。 */
 function checkHotspotZoomEnd() {
   if (!hotspotZoom || messageInProgress()) return;
-  const elapsed = Date.now() - hotspotZoom.startedAt;
-  if (elapsed < HOTSPOT_ZOOM_MIN_MS) {
-    clearTimeout(hotspotZoomEndTimer);
-    hotspotZoomEndTimer = setTimeout(() => {
-      hotspotZoomEndTimer = null;
-      checkHotspotZoomEnd();
-      updateCommandAvailability();
-    }, HOTSPOT_ZOOM_MIN_MS - elapsed);
-    return;
-  }
-  beginHotspotZoomReturn();
+  if (hotspotZoomEndTimer) return;
+  const zoom = hotspotZoom;
+  hotspotZoomEndTimer = setTimeout(() => {
+    hotspotZoomEndTimer = null;
+    // 待ちの間に別のズーム・別の文章へ移っていたら戻さない。
+    // 文章が再び進行中なら、表示しきったときに数え直す
+    if (hotspotZoom !== zoom || messageInProgress()) return;
+    beginHotspotZoomReturn();
+  }, HOTSPOT_ZOOM_HOLD_MS);
 }
 
 function applyHotspotZoom(cmd) {
@@ -809,9 +816,7 @@ function applyHotspotZoom(cmd) {
   el.sceneImage.style.transformOrigin = `${cx}% ${cy}%`;
   el.sceneImage.style.transform =
     `translate(${dx}%, ${dy}%) scale(${scale})`;
-  hotspotZoom = {
-    label: cmd.label, scale, cx, cy, startedAt: Date.now(),
-  };
+  hotspotZoom = { label: cmd.label, scale, cx, cy };
 }
 
 /* このコマンドで情景画が切り替わるか。切り替わる場合は
@@ -2856,7 +2861,9 @@ function executeCommand(index) {
   // メッセージが続く間は実行しない（ボタン無効化の二重の守り、ADR-0015）
   if (messageInProgress()) return;
   // 前の「調べる」のズームが残っていたら戻し始める（ADR-0083）。
-  // 今回もズームする場合は applyHotspotZoom が遷移を引き継ぐ
+  // 表示完了後2秒の復帰待ちでも、操作を優先して待たせない
+  // （ADR-0084）。今回もズームする場合は applyHotspotZoom が
+  // 遷移を引き継ぐ
   if (hotspotZoom) beginHotspotZoomReturn();
   if (cmd.action) {
     cmd.action();
@@ -2925,8 +2932,9 @@ function executeCommand(index) {
   applyCommandOutcome(cmd, cmdLines, showFirstTimeImage);
   if (zoomTarget) {
     applyHotspotZoom(zoomTarget);
-    // 即時表示・短い文章で既に終わっていたら最低表示時間後に戻す。
-    // ズーム中はホットスポットを無効にするため表示も更新する
+    // 即時表示・短い文章で既に表示しきっていたら、そこから
+    // 約2秒後に戻す（ADR-0084）。ズーム中はホットスポットを
+    // 無効にするため表示も更新する
     updateCommandAvailability();
   }
 }
