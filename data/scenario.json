@@ -2058,7 +2058,11 @@
       "image": "img/scene/minshuku.png?v=20261216b",
       "lines": [
         "民宿「みやけ」。玄関先に、干した魚と、植木鉢の花。",
-        "女将の三宅和子が出迎えた。澪の母親だ。"
+        {
+          "expression": "normal",
+          "speaker": "kazuko",
+          "text": "女将の三宅和子が出迎えた。澪の母親だ。"
+        }
       ],
       "mood": {
         "time": "day",
@@ -2748,9 +2752,10 @@
       "lines": [
         {
           "bgm": "explore",
+          "expression": "normal",
           "image": "img/scene/takuya_entrance.png?v=20261227c",
           "place": "拓也の下宿・玄関",
-          "speaker": null,
+          "speaker": "landlady",
           "text": "坂の途中の下宿。玄関の戸を開けると、奥から大家の老婆が出てきた。"
         },
         "「どなたですか」",

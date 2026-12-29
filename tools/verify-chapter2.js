@@ -186,8 +186,23 @@ async function main() {
   check("land sale flag", s.flags.includes("saw_land_sale"));
 
   check("goto takuya lodging", await clickCmd("拓也の下宿へ"));
+  // 到着前の移動文では大家はまだ出ない（2026-12-29 安田指摘。
+  // 港から向かう文でも大家が出ていた）
+  check("landlady hidden while travelling to lodging",
+    await page.evaluate(() =>
+      document.getElementById("portrait-box").hidden));
+  check("dock kept while travelling to lodging",
+    (await imgSrc() || "").includes("dock.png"));
+  await shot("178-lodging-transit-no-landlady.png");
   await waitText();
   check("at takuya_lodging", (await game()).sceneId === "takuya_lodging");
+  // 玄関に着いたら大家が出る
+  check("landlady visible at lodging entrance", await page.evaluate(() => {
+    const box = document.getElementById("portrait-box");
+    const img = document.getElementById("portrait");
+    return !box.hidden &&
+      (img.getAttribute("src") || "").includes("landlady/normal");
+  }));
   // 玄関専用背景（ADR-0078、部屋の絵の流用でないこと）
   check("lodging entrance image",
     (await imgSrc() || "").includes("takuya_entrance"));

@@ -153,6 +153,18 @@ async function main() {
     !s0.commandLabels.some((label) => label.includes("岡部船長")),
     JSON.stringify(s0.commandLabels));
   check("port->minshuku", await clickCmd("民宿「みやけ」へ"));
+  // 到着前の移動文・玄関先の文では和子はまだ出ず、
+  // 「出迎えた」の文で出る（2026-12-29 大家先行表示の同型点検）
+  await waitPage();
+  v0 = await view();
+  check("kazuko hidden before greeting", v0.portraitHidden, v0.portrait);
+  await page.click("#text-window");
+  await page.waitForTimeout(150);
+  await waitPage();
+  v0 = await view();
+  check("kazuko visible at greeting",
+    !v0.portraitHidden && (v0.portrait || "").includes("kazuko"),
+    v0.portrait);
   check("talk kazuko", await clickCmd("はなす：和子"));
   check("room ticket enter", await clickCmd("澪の部屋"));
   check("room ticket drawer", await clickCmd("机の引き出し"));
@@ -301,7 +313,14 @@ async function main() {
   await waitPage();
   v = await view();
   check("dock kept while leaving", (v.scene || "").includes("dock.png"), v.scene);
+  // 到着前の移動文では大家はまだ出ない（2026-12-29 安田指摘）
+  check("landlady hidden while travelling", v.portraitHidden, v.portrait);
   check("reached lodging intro", await pageUntil("大家の老婆が出てきた"));
+  v = await view();
+  check("landlady visible at lodging entrance",
+    !v.portraitHidden && (v.portrait || "").includes("landlady"), v.portrait);
+  check("entrance background on arrival",
+    (v.scene || "").includes("takuya_entrance.png"), v.scene);
   check("talk landlady at lodging", await clickCmd("はなす：大家"));
   check("go takuya room after talk", await clickCmd("拓也の部屋へ"));
   await waitPage();

@@ -1412,6 +1412,9 @@ async function main() {
   await page.selectOption("#settings-text-speed", "0");
   await page.click("#panel-close");
   check("居間へ戻る", await clickCmd("居間へ戻る"));
+  // 和子の出迎え文で人物演出が切り替わりページが分かれるため、
+  // コマンドを展開する前に最後のページまで送る（ADR-0085）
+  await waitText();
   // 2階層まで（ADR-0050）: 見せるを展開すると人物×証拠品が直接並び、
   // 人物だけのサブコマンドや証拠品一覧の3階層目はない
   const twoLevel = await page.evaluate(() => {

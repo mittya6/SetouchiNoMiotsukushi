@@ -2796,26 +2796,39 @@ function enterScene(sceneId, opts) {
   if (prevIsland && currentIsland() && prevIsland !== currentIsland()) {
     showMapToast();
   }
-  const portrait = portraitPlan(
-    options.speaker !== undefined ? options.speaker : scene.speaker,
-    options.expression !== undefined ? options.expression : scene.expression);
   let lines = options.lines !== undefined ? options.lines : scene.lines;
   // エンディングでは推理の記録を本文の後ろに付け、おまけを開く（ADR-0044）
   if (scene.showRecord && options.log !== false) {
     lines = [...(lines || []), ...recordLines()];
     markCleared();
   }
-  // 文章途中に演出切替（ADR-0014）がある場合は、移動先シーンの背景・場所・
-  // BGMを最初に適用せず、演出指定の行が決める（例: 民宿で話してから夕景へ）。
+  // 文章途中に演出切替（ADR-0014）がある項目は、移動先シーンの値を
+  // 最初に適用せず、演出指定の行が決める（例: 民宿で話してから夕景へ）。
+  // 背景・場所・人物・BGMを項目ごとに判定する。人物の演出指定があるのに
+  // 移動先の人物を先に適用すると、到着前の移動文の時点でその人物が
+  // 出てしまう（2026-12-29 安田指摘: 港から拓也の下宿へ向かう文で
+  // 大家が出ていた）。人物指定が呼び出し側から明示された場合
+  // （推理・みせるの相手、ロード復元）はその人物を最初に出し、
+  // 演出指定の行で切り替える。
   const stages = collectStages(lines);
-  const stagedVisuals = stages.length > 0;
+  const stagedImage = stages.some(({ entry }) => entry.image !== undefined);
+  const stagedPlace = stages.some(({ entry }) => entry.place !== undefined);
+  const stagedSpeaker = stages.some(
+    ({ entry }) => entry.speaker !== undefined);
   const stagedBgm = stages.some(({ entry }) => entry.bgm !== undefined);
+  const portraitDeferred = stagedSpeaker && options.speaker === undefined;
+  const portrait = portraitDeferred
+    ? portraitPlan(null)
+    : portraitPlan(
+      options.speaker !== undefined ? options.speaker : scene.speaker,
+      options.expression !== undefined
+        ? options.expression : scene.expression);
   const sceneUnchanged = !!scene.image && !el.sceneImage.hidden &&
     state.displayedSceneSrc === scene.image;
   // 章・場所・背景・人物はまとめて切り替え、その後にテキストを流す
   const applyImages = () => {
     el.chapter.textContent = scene.chapter || "";
-    if (!stagedVisuals) el.place.textContent = scene.place || "";
+    if (!stagedPlace) el.place.textContent = scene.place || "";
     if (scene.theme) {
       if (scene.theme.sky) {
         el.sky.style.background =
@@ -2826,7 +2839,7 @@ function enterScene(sceneId, opts) {
           `linear-gradient(${scene.theme.sea[0]}, ${scene.theme.sea[1]})`;
       }
     }
-    if (!stagedVisuals) {
+    if (!stagedImage) {
       if (scene.image) {
         el.sceneImage.src = scene.image;
         el.sceneImage.hidden = false;
@@ -2842,7 +2855,7 @@ function enterScene(sceneId, opts) {
   showLines(lines, {
     log: options.log,
     head: scene.place || speakerName(state.currentSpeaker),
-    images: [stagedVisuals || sceneUnchanged ? null : scene.image, portrait.src],
+    images: [stagedImage || sceneUnchanged ? null : scene.image, portrait.src],
     applyImages,
     pageIndex: options.pageIndex,
   });
