@@ -980,3 +980,9 @@
 - data/scenario.json: 差し替えた画の参照を ?v=20261229f に更新し、対象16件の hotspot 座標を新しい画の位置に合わせた。本文・label・セーブ形式は不変。
 - 検証: verify-ui 104 PASS / 0 FAIL（手紙の戻し先の版数期待値を更新）、verify-playthrough 5 PASS、verify-staged-background 78 PASS、verify-save-migration 28 PASS、verify-text-paging 36 PASS。チャット提示用 verify/port-board-20261229f.png、kagura-festival-board-20261229f.png、shiomi-festival-crowd-20261229f.png、mikan-sandbar-tide-20261229f.png。
 - キャッシュバスター v=20261229f（index.html）。
+
+## 2026-12-29 ズーム復帰の待ち時間を約1秒に短縮（ADR-0088）
+- 安田指示: 「気持ちながいな。1秒にしてほしい。」ADR-0084の約2秒待ちだけを置き換え。編集前に main 最新（12c1cfa「調べる対象を情景画の中に描く」）を確認。ローカルには未pushの並行作業（ADR-0087）が入っていたため、pushは並行分を含めず main版に本変更だけを重ねた形に切り分け、ローカルには両方を残した。
+- src/engine.js: HOTSPOT_ZOOM_HOLD_MS を2000から1000へ。複数ページは最後のページ表示完了から数える、待ちの間の操作優先、ホットスポット無効化、Ken Burns停止・再開、prefers-reduced-motion、セーブ形式は従来どおり。
+- 検証: verify-uiのタイミング検証を「文章表示完了の約0.4秒後もズーム保持」「約1秒後にズーム復帰」に更新。verify-ui 104 PASS / 0 FAIL（約0.4秒後も保持、復帰完了まで約1.48秒）、verify-playthrough 5 PASS、verify-staged-background 83 PASS、verify-save-migration 28 PASS、verify-text-paging 36 PASS、いずれも FAIL 0。
+- キャッシュバスター v=20261229g（index.html）。

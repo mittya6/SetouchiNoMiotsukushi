@@ -706,15 +706,16 @@ function messageInProgress() {
  * 同じ対象を調べる結果として、対象部分をスケールアップして
  * 文章を読ませる。初回1枚画・移動・演出切替で画が変わる場合は
  * ズームしない（切り替わった画をそのまま見せる）。
- * 文章が表示しきってから約2秒おいて、Ken Burns の開始位置へ
- * 戻してから通常表示へ復帰する（ADR-0084）。複数ページの文章は
- * 最後のページが表示しきってから2秒。2秒の間に次のコマンドを
+ * 文章が表示しきってから約1秒おいて、Ken Burns の開始位置へ
+ * 戻してから通常表示へ復帰する（ADR-0084、待ち時間は
+ * ADR-0088で約1秒に短縮）。複数ページの文章は最後のページが
+ * 表示しきってから1秒。1秒の間に次のコマンドを
  * 選んだら、その操作を優先して復帰を始める（executeCommand）。
  * ズーム中は Ken Burns を止める。 */
 let hotspotZoom = null; // { label, scale, cx, cy }
 let hotspotZoomEndTimer = null;
 let hotspotZoomReturnTimer = null;
-const HOTSPOT_ZOOM_HOLD_MS = 2000;
+const HOTSPOT_ZOOM_HOLD_MS = 1000;
 const HOTSPOT_ZOOM_TRANSITION_MS = 650;
 
 function reducedMotion() {
@@ -756,10 +757,10 @@ function beginHotspotZoomReturn() {
   }, HOTSPOT_ZOOM_TRANSITION_MS + 40);
 }
 
-/* 文章が表示しきっていたら、約2秒おいてズームを戻す
- * （ADR-0084）。updateCommandAvailability から呼ばれるので、
- * タイプライター終了・クリックでの全文表示・最終ページ到達の
- * どれでも、表示しきった時点から2秒を数える。複数ページは
+/* 文章が表示しきっていたら、約1秒おいてズームを戻す
+ * （ADR-0084、待ち時間はADR-0088）。updateCommandAvailability
+ * から呼ばれるので、タイプライター終了・クリックでの全文表示・
+ * 最終ページ到達のどれでも、表示しきった時点から1秒を数える。複数ページは
  * 次ページが残る間 messageInProgress なので、最後のページが
  * 表示しきるまで戻らない。既に待ちタイマーがあれば数え直さない
  * （updateCommandAvailability は何度も呼ばれるため）。
@@ -2874,8 +2875,8 @@ function executeCommand(index) {
   // メッセージが続く間は実行しない（ボタン無効化の二重の守り、ADR-0015）
   if (messageInProgress()) return;
   // 前の「調べる」のズームが残っていたら戻し始める（ADR-0083）。
-  // 表示完了後2秒の復帰待ちでも、操作を優先して待たせない
-  // （ADR-0084）。今回もズームする場合は applyHotspotZoom が
+  // 表示完了後1秒の復帰待ちでも、操作を優先して待たせない
+  // （ADR-0084、待ち時間はADR-0088）。今回もズームする場合は applyHotspotZoom が
   // 遷移を引き継ぐ
   if (hotspotZoom) beginHotspotZoomReturn();
   if (cmd.action) {
@@ -2946,7 +2947,7 @@ function executeCommand(index) {
   if (zoomTarget) {
     applyHotspotZoom(zoomTarget);
     // 即時表示・短い文章で既に表示しきっていたら、そこから
-    // 約2秒後に戻す（ADR-0084）。ズーム中はホットスポットを
+    // 約1秒後に戻す（ADR-0084、待ち時間はADR-0088）。ズーム中はホットスポットを
     // 無効にするため表示も更新する
     updateCommandAvailability();
   }
