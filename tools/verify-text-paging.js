@@ -269,10 +269,24 @@ async function main() {
   }
   s = await game();
   const joined = pageTexts.join("").replace(/\n/g, "");
-  check("クリックで最後のページまで進み▼が消える",
-    !s.hasNextPage && !s.pageIndicatorVisible &&
-    s.pageIndex === s.pageCount - 1,
-    JSON.stringify({ index: s.pageIndex, pages: s.pageCount }));
+  // 手紙は初回1枚画へ切り替わる「調べる」なので、最終ページでも
+  // 文章送りアイコン（▼）が残り、最後のクリックで元の画へ戻る
+  // （ADR-0090）
+  check("クリックで最後のページまで進み、切り替え画では▼が残る",
+    !s.hasNextPage && s.pageIndicatorVisible &&
+    s.pageIndex === s.pageCount - 1 &&
+    s.examineReturnPending &&
+    s.examineReturnPending.kind === "image",
+    JSON.stringify({ index: s.pageIndex, pages: s.pageCount,
+      pending: s.examineReturnPending }));
+  await page.click("#text-window");
+  await page.waitForTimeout(200);
+  s = await game();
+  check("最後のクリックで元の画へ戻り▼が消える",
+    !s.pageIndicatorVisible && s.examineReturnPending === null &&
+    s.displayedSceneSrc === "img/scene/ferry.png?v=20261229f",
+    JSON.stringify({ displayed: s.displayedSceneSrc,
+      pending: s.examineReturnPending }));
   cmdState = await commandsState();
   check("最後のページを表示し終えるとコマンドが有効になる",
     s.commandsEnabled && !s.messageInProgress &&

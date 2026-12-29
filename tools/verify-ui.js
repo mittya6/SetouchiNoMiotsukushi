@@ -432,26 +432,38 @@ async function main() {
       backlog: [backlogDuringMessage, afterHotspotAdvance.backlogLength],
     }));
   await finishMessage();
-  // 文章が表示しきってから約1秒おいてズームが戻る（ADR-0084、
-  // 待ち時間はADR-0088）。表示完了の約0.4秒後ではまだズームした
-  // ままであること
-  const zoomHoldStart = Date.now();
-  await page.waitForTimeout(400);
+  // 文章が最後まで到達しても自動では戻らない（ADR-0090）。
+  // 最終ページでは文章送りアイコン（▼）が表示され続け、
+  // 約1.5秒待ってもズームしたままであること
+  await page.waitForTimeout(1500);
   const zoomHeld = await game();
-  check("情景画ホットスポット: 文章表示完了の約0.4秒後もズーム保持",
+  check("情景画ホットスポット: 最終ページでも自動で戻らず▼表示",
     zoomHeld.hotspotZoom &&
     zoomHeld.hotspotZoom.label === "しらべる：海と島々" &&
     zoomHeld.sceneImageZoomed &&
-    !zoomHeld.messageInProgress,
-    JSON.stringify(zoomHeld.hotspotZoom));
-  // ズーム復帰が終わるまでホットスポットは無効（座標が合わないため）
+    !zoomHeld.messageInProgress &&
+    !zoomHeld.hasNextPage &&
+    zoomHeld.pageIndicatorVisible &&
+    zoomHeld.examineReturnPending &&
+    zoomHeld.examineReturnPending.kind === "zoom" &&
+    !zoomHeld.hotspotsEnabled,
+    JSON.stringify({
+      zoom: zoomHeld.hotspotZoom,
+      indicator: zoomHeld.pageIndicatorVisible,
+      pending: zoomHeld.examineReturnPending,
+    }));
+  await page.screenshot({
+    path: path.join(ROOT,
+      "verify/179-examine-final-page-indicator.png") });
+  await page.screenshot({
+    path: path.join(ROOT,
+      "verify/examine-return-20261230a.png") });
+  // 最後にもう一度クリックしたらズームが元に戻る（ADR-0090）
+  await page.click("#text-window");
   await page.waitForFunction(
-    () => window.__gameState().hotspotsEnabled, null,
+    () => window.__gameState().hotspotsEnabled &&
+      !window.__gameState().sceneImageZoomed, null,
     { timeout: 5000 });
-  const zoomHoldElapsed = Date.now() - zoomHoldStart;
-  check("情景画ホットスポット: 文章表示完了から約1秒後にズーム復帰",
-    zoomHoldElapsed >= 900 && zoomHoldElapsed < 2500,
-    JSON.stringify({ zoomHoldElapsed }));
   const hotspotVisited = await page.evaluate((sel) => {
     const btn = document.querySelector(sel);
     return {
@@ -462,19 +474,25 @@ async function main() {
   check("調べた対象のホットスポットは既読表示で再び有効",
     hotspotVisited.visitedClass && hotspotVisited.enabled,
     JSON.stringify(hotspotVisited));
-  // 文章が終わったらズームは戻り、Ken Burns が再開する（ADR-0083）
+  // 最後のクリックでズームは戻り、Ken Burns が再開し、
+  // 文章送りアイコンも消える（ADR-0083、復帰はADR-0090）
   const hotspotZoomReturned = await page.evaluate(() => {
     const img = document.getElementById("scene-image");
+    const st = window.__gameState();
     return {
-      zoom: window.__gameState().hotspotZoom,
+      zoom: st.hotspotZoom,
       zoomedClass: img.classList.contains("hotspot-zoomed"),
       animationName: getComputedStyle(img).animationName,
+      indicator: st.pageIndicatorVisible,
+      pending: st.examineReturnPending,
     };
   });
-  check("情景画ホットスポット: 文章終了でズームが戻る",
+  check("情景画ホットスポット: 最後のクリックでズームが戻る",
     hotspotZoomReturned.zoom === null &&
     !hotspotZoomReturned.zoomedClass &&
-    hotspotZoomReturned.animationName === "ken-burns",
+    hotspotZoomReturned.animationName === "ken-burns" &&
+    !hotspotZoomReturned.indicator &&
+    hotspotZoomReturned.pending === null,
     JSON.stringify(hotspotZoomReturned));
   // コマンドメニュー経由の「調べる」でも同じズームになる
   check("コマンド経由の調べるも実行できる",
@@ -486,22 +504,32 @@ async function main() {
     menuZoom.sceneImageZoomed,
     JSON.stringify(menuZoom.hotspotZoom));
   await finishMessage();
-  // 復帰待ちの1秒の間でも次の操作はブロックされない（ADR-0084、
-  // 待ち時間はADR-0088）。
-  // もう一度「調べる」を実行でき、新しい文章とズームが始まること
-  check("ズーム復帰待ちでも次のコマンドを実行できる",
+  // 最後のクリックを待つ間でも次の操作はブロックされない
+  // （ADR-0090）。もう一度「調べる」を実行でき、前のズームを
+  // 戻して新しい文章とズームが始まること
+  check("最後のクリック待ちでも次のコマンドを実行できる",
     await clickCmd("海と島々"));
   const menuZoomAgain = await game();
-  check("復帰待ち中の再実行でも対象をズーム",
+  check("最後のクリック待ち中の再実行でも対象をズーム",
     menuZoomAgain.hotspotZoom &&
     menuZoomAgain.hotspotZoom.label === "しらべる：海と島々" &&
     menuZoomAgain.sceneImageZoomed &&
     menuZoomAgain.messageInProgress,
     JSON.stringify(menuZoomAgain.hotspotZoom));
   await finishMessage();
+  // コマンド経由でも最終ページで▼が出て、最後のクリックで戻る
+  const menuZoomFinal = await game();
+  check("コマンド経由の調べるも最終ページで▼表示",
+    menuZoomFinal.pageIndicatorVisible &&
+    menuZoomFinal.examineReturnPending &&
+    menuZoomFinal.examineReturnPending.kind === "zoom" &&
+    menuZoomFinal.sceneImageZoomed,
+    JSON.stringify(menuZoomFinal.examineReturnPending));
+  await page.click("#text-window");
   await page.waitForFunction(
     () => window.__gameState().hotspotsEnabled &&
-      !window.__gameState().sceneImageZoomed, null,
+      !window.__gameState().sceneImageZoomed &&
+      !window.__gameState().pageIndicatorVisible, null,
     { timeout: 5000 });
   // 後続の種類名ホバー検証用に「調べる」を開き直す
   await page.locator(
@@ -1154,6 +1182,8 @@ async function main() {
     portraitVisible:
       !document.getElementById("portrait-box").hidden,
     restore: window.__gameState().sceneImageRestore,
+    indicator: window.__gameState().pageIndicatorVisible,
+    pending: window.__gameState().examineReturnPending,
   }));
   check("手紙の初回は1枚画・人物表示なし・戻し先は甲板画",
     firstLetter.displayed ===
@@ -1161,6 +1191,13 @@ async function main() {
     !firstLetter.portraitVisible &&
     firstLetter.restore === "img/scene/ferry.png?v=20261229f",
     JSON.stringify(firstLetter));
+  // 画像が切り替わる「調べる」も最終ページで▼が出て、
+  // 最後のクリックで元に戻る（ADR-0090）
+  check("切り替え画の調べるも最終ページで▼表示",
+    firstLetter.indicator &&
+    firstLetter.pending &&
+    firstLetter.pending.kind === "image",
+    JSON.stringify(firstLetter.pending));
   await page.screenshot({
     path: path.join(ROOT, "verify/57-ferry-letter-first.png") });
   // 初回表示中にセーブ→リロード→ロードしても1枚画と戻し先が保たれる
@@ -1391,6 +1428,36 @@ async function main() {
     path: path.join(ROOT, "verify/60-mio-room-ticket-first.png") });
   await page.setViewportSize({ width: 900, height: 980 });
   await waitText(); // 最終ページまで送る
+  // 切り替え画（半券の1枚画）は最終ページでも自動で戻らず▼が
+  // 出続け、最後のクリックで澪の部屋画へ戻る（ADR-0090）
+  await page.waitForTimeout(1300);
+  const ticketHeld = await page.evaluate(() => ({
+    displayed: window.__imageState().displayedSceneSrc,
+    indicator: window.__gameState().pageIndicatorVisible,
+    pending: window.__gameState().examineReturnPending,
+  }));
+  check("切り替え画は最終ページでも自動で戻らず▼表示",
+    ticketHeld.displayed ===
+      "img/scene/mio_room_ticket.png?v=20261218a" &&
+    ticketHeld.indicator &&
+    ticketHeld.pending &&
+    ticketHeld.pending.kind === "image",
+    JSON.stringify(ticketHeld));
+  await page.click("#text-window");
+  await page.waitForTimeout(200);
+  const ticketReturned = await page.evaluate(() => ({
+    displayed: window.__imageState().displayedSceneSrc,
+    indicator: window.__gameState().pageIndicatorVisible,
+    pending: window.__gameState().examineReturnPending,
+    hotspotsEnabled: window.__gameState().hotspotsEnabled,
+  }));
+  check("切り替え画は最後のクリックで元の画へ戻る",
+    ticketReturned.displayed ===
+      "img/scene/mio_room.png?v=20261223c" &&
+    !ticketReturned.indicator &&
+    ticketReturned.pending === null &&
+    ticketReturned.hotspotsEnabled,
+    JSON.stringify(ticketReturned));
 
   // ゆっくり設定では表示途中で止められ、クリックで全文になる
   await openGear(page); await page.click("#settings-button");

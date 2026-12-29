@@ -71,7 +71,9 @@
  *
  * テキスト表示（ADR-0013、コマンド無効化はADR-0015）:
  * - テキスト枠は4行分の固定高さ。長い文章は実測でページ分割し、
- *   画面クリック／Enter／スペースで次のページへ進む（続きは▼で示す）
+ *   画面クリック／Enter／スペースで次のページへ進む（続きは▼で示す。
+ *   「調べる」のズーム／切替画は最終ページでも▼を出し、最後の
+ *   クリックで元に戻す＝ADR-0090）
  * - タイプライター表示中のクリックはそのページの全文表示、
  *   全文表示後のクリックで次ページ。バックログには全文が残る
  * - メッセージが続く間（画像待ち・タイプライター表示中・次ページあり）は
@@ -701,21 +703,23 @@ function messageInProgress() {
   return !!pendingDisplay || !!typewriter.timer || hasNextPage();
 }
 
-/* 「調べる」で情景画が切り替わらないときの対象ズーム（ADR-0083）。
- * 虫眼鏡ホットスポットでもコマンドメニューの「調べる」でも、
- * 同じ対象を調べる結果として、対象部分をスケールアップして
- * 文章を読ませる。初回1枚画・移動・演出切替で画が変わる場合は
- * ズームしない（切り替わった画をそのまま見せる）。
- * 文章が表示しきってから約1秒おいて、Ken Burns の開始位置へ
- * 戻してから通常表示へ復帰する（ADR-0084、待ち時間は
- * ADR-0088で約1秒に短縮）。複数ページの文章は最後のページが
- * 表示しきってから1秒。1秒の間に次のコマンドを
- * 選んだら、その操作を優先して復帰を始める（executeCommand）。
- * ズーム中は Ken Burns を止める。 */
+/* 「調べる」の対象ズームと、最後のクリックでの復帰（ADR-0083、
+ * 復帰タイミングはADR-0090）。虫眼鏡ホットスポットでもコマンド
+ * メニューの「調べる」でも、同じ対象を調べる結果としてそろえる。
+ * 情景画が切り替わらない場合は対象部分をスケールアップして
+ * 文章を読ませる。初回1枚画・演出切替で画が切り替わる場合は
+ * ズームせず、切り替わった画をそのまま見せる。
+ * どちらも自動では戻さない。文章が最後まで到達したら文章送り
+ * アイコン（▼）を表示し続け、最後にもう一度クリック／タップ
+ * （Enter／スペースでも可）したら、ズーム／切り替え画を
+ * 元に戻す。途中で別のコマンドを選んだら、その操作を優先して
+ * 復帰する（executeCommand）。ズーム中は Ken Burns を止める。
+ * pendingExamineReturn はセーブしない（ズーム状態と同じ扱い）。 */
 let hotspotZoom = null; // { label, scale, cx, cy }
-let hotspotZoomEndTimer = null;
 let hotspotZoomReturnTimer = null;
-const HOTSPOT_ZOOM_HOLD_MS = 1000;
+let pendingExamineReturn = null;
+// { label, kind: "zoom" | "image",
+//   restoreImage, restorePlace, restoreSpeaker, restoreExpression }
 const HOTSPOT_ZOOM_TRANSITION_MS = 650;
 
 function reducedMotion() {
@@ -724,9 +728,7 @@ function reducedMotion() {
 }
 
 function clearHotspotZoomImmediate() {
-  clearTimeout(hotspotZoomEndTimer);
   clearTimeout(hotspotZoomReturnTimer);
-  hotspotZoomEndTimer = null;
   hotspotZoomReturnTimer = null;
   hotspotZoom = null;
   el.sceneImage.classList.remove("hotspot-zoomed");
@@ -737,8 +739,6 @@ function clearHotspotZoomImmediate() {
 function beginHotspotZoomReturn() {
   if (!hotspotZoom) return;
   hotspotZoom = null;
-  clearTimeout(hotspotZoomEndTimer);
-  hotspotZoomEndTimer = null;
   if (reducedMotion()) {
     clearHotspotZoomImmediate();
     return;
@@ -757,34 +757,81 @@ function beginHotspotZoomReturn() {
   }, HOTSPOT_ZOOM_TRANSITION_MS + 40);
 }
 
-/* 文章が表示しきっていたら、約1秒おいてズームを戻す
- * （ADR-0084、待ち時間はADR-0088）。updateCommandAvailability
- * から呼ばれるので、タイプライター終了・クリックでの全文表示・
- * 最終ページ到達のどれでも、表示しきった時点から1秒を数える。複数ページは
- * 次ページが残る間 messageInProgress なので、最後のページが
- * 表示しきるまで戻らない。既に待ちタイマーがあれば数え直さない
- * （updateCommandAvailability は何度も呼ばれるため）。
- * 待ちの間に次のコマンドを選んだら executeCommand が
- * beginHotspotZoomReturn を呼んで操作を優先する。 */
-function checkHotspotZoomEnd() {
-  if (!hotspotZoom || messageInProgress()) return;
-  if (hotspotZoomEndTimer) return;
-  const zoom = hotspotZoom;
-  hotspotZoomEndTimer = setTimeout(() => {
-    hotspotZoomEndTimer = null;
-    // 待ちの間に別のズーム・別の文章へ移っていたら戻さない。
-    // 文章が再び進行中なら、表示しきったときに数え直す
-    if (hotspotZoom !== zoom || messageInProgress()) return;
+/* 「調べる」のズーム／切り替え画を元に戻す（ADR-0090）。
+ * 最後のクリック、または別のコマンド選択（操作優先）で呼ぶ。
+ * 戻したら true。ズームの復帰遷移は beginHotspotZoomReturn が
+ * 引き継ぎ、切り替え画は元の画・場所・人物へ即時に戻す。 */
+function returnExamine() {
+  if (!pendingExamineReturn && !hotspotZoom) return false;
+  const pending = pendingExamineReturn;
+  pendingExamineReturn = null;
+  if (!pending || pending.kind === "zoom") {
     beginHotspotZoomReturn();
-  }, HOTSPOT_ZOOM_HOLD_MS);
+  } else {
+    clearHotspotZoomImmediate();
+    state.sceneImageRestore = null;
+    if (pending.restoreImage) {
+      el.sceneImage.src = pending.restoreImage;
+      el.sceneImage.hidden = false;
+      state.displayedSceneSrc = pending.restoreImage;
+    } else {
+      el.sceneImage.hidden = true;
+      el.sceneImage.removeAttribute("src");
+      state.displayedSceneSrc = null;
+    }
+    el.place.textContent = pending.restorePlace || "";
+    portraitPlan(pending.restoreSpeaker,
+      pending.restoreExpression).apply();
+  }
+  updatePageIndicator();
+  return true;
+}
+
+/* この「調べる」で、文章を読み終えた後の最後のクリックで
+ * 戻すべき状態を、実行前の画面から作る（ADR-0090）。
+ * ズームする場合は kind:"zoom"。初回1枚画・演出切替で画が
+ * 切り替わる場合は kind:"image" で、戻し先は実行前の画・
+ * 場所・人物（前回の初回1枚画が残っていた場合は、その
+ * 戻し先である通常の情景画とシーン既定の場所・人物）。
+ * 移動（goto）や、切り替わりが通常画への復帰だけの場合は
+ * 戻す対象にしない。 */
+function examineReturnFor(cmd, lines, showFirstTimeImage, zoomTarget) {
+  if (!cmd.hotspot || commandCategoryId(cmd) !== "search" ||
+      cmd.ask || cmd.show || cmd.goto) return null;
+  if (zoomTarget) return { label: cmd.label, kind: "zoom" };
+  const scene = state.data && state.sceneId
+    ? state.data.scenes[state.sceneId] : null;
+  const baseImage = state.sceneImageRestore
+    ? state.sceneImageRestore.image : state.displayedSceneSrc;
+  let finalImage = showFirstTimeImage ? cmd.firstTimeImage : baseImage;
+  (lines || []).forEach((entry) => {
+    if (entry && typeof entry === "object" && "image" in entry) {
+      finalImage = entry.image || null;
+    }
+  });
+  if (!showFirstTimeImage && finalImage === baseImage) return null;
+  if (state.sceneImageRestore) {
+    return {
+      label: cmd.label, kind: "image",
+      restoreImage: baseImage,
+      restorePlace: scene ? (scene.place || "") : "",
+      restoreSpeaker: scene ? (scene.speaker || null) : null,
+      restoreExpression: scene ? (scene.expression || null) : null,
+    };
+  }
+  return {
+    label: cmd.label, kind: "image",
+    restoreImage: baseImage,
+    restorePlace: el.place.textContent,
+    restoreSpeaker: state.currentSpeaker,
+    restoreExpression: state.currentExpression,
+  };
 }
 
 function applyHotspotZoom(cmd) {
   const hs = cmd.hotspot;
   if (!hs || !state.displayedSceneSrc || el.sceneImage.hidden) return;
-  clearTimeout(hotspotZoomEndTimer);
   clearTimeout(hotspotZoomReturnTimer);
-  hotspotZoomEndTimer = null;
   hotspotZoomReturnTimer = null;
   const cx = hs.x + hs.w / 2;
   const cy = hs.y + hs.h / 2;
@@ -909,7 +956,6 @@ function renderHotspots() {
  * ヘッダーのシステムメニュー（ログ／セーブ／ロード／設定）は
  * メッセージ途中でも使える（読み返し・中断・速度変更のため）。 */
 function updateCommandAvailability() {
-  checkHotspotZoomEnd();
   const disabled = messageInProgress();
   el.menu.classList.toggle("commands-disabled", disabled);
   renderHotspots();
@@ -924,8 +970,12 @@ function updateCommandAvailability() {
 }
 
 function updatePageIndicator() {
-  // 続きがあり、現在ページが全文表示済みのときだけ▼を出す
-  const show = hasNextPage() && !typewriter.timer && !pendingDisplay;
+  // 続きがあり、現在ページが全文表示済みのとき▼を出す。
+  // 「調べる」のズーム／切り替え画が残っている最終ページでも、
+  // 最後のクリックで元に戻ることを知らせるため▼を出し続ける
+  // （ADR-0090）
+  const show = (hasNextPage() || !!pendingExamineReturn) &&
+    !typewriter.timer && !pendingDisplay;
   el.pageIndicator.hidden = !show;
   updateCommandAvailability();
 }
@@ -1067,7 +1117,8 @@ function advanceText() {
 }
 
 /* 画面のどこをクリック／タップしても本文送り（全文表示→次ページ、
- * ADR-0076）。ただし操作要素（有効なボタン・リンク・入力欄など）と、
+ * ADR-0076）。「調べる」の最終ページでは最後のクリックで
+ * ズーム／切り替え画を元に戻す（ADR-0090）。ただし操作要素（有効なボタン・リンク・入力欄など）と、
  * オープニング／パネル（手帳含む）／ギアパネル表示中は送らない。
  * ギアパネル表示中の外側クリックはパネルを閉じるだけにする。
  * 無効化されたコマンドアイコン上は送る（メッセージ中は押せないため）。
@@ -1077,13 +1128,20 @@ function advanceText() {
 document.addEventListener("click", (ev) => {
   if (!el.opening.hidden || !el.panelOverlay.hidden) return;
   if (gearPanelOpen()) return;
-  if (!messageInProgress()) return;
+  // 文章が最後まで到達し、「調べる」のズーム／切り替え画が
+  // 残っていたら、最後のクリックで元に戻す（ADR-0090）。
+  // 操作要素のクリックはその操作を優先する（下の判定と同じ）
+  if (!messageInProgress() && !pendingExamineReturn) return;
   const target = ev.target;
   if (target && target.closest &&
       target.closest("button:not(:disabled), a, input, select, textarea, " +
         "summary, [contenteditable]")) return;
   const selection = window.getSelection && window.getSelection();
   if (selection && !selection.isCollapsed && selection.toString()) return;
+  if (!messageInProgress()) {
+    returnExamine();
+    return;
+  }
   advanceText();
 }, true);
 
@@ -2780,6 +2838,7 @@ function enterScene(sceneId, opts) {
     return;
   }
   const prevIsland = currentIsland();
+  pendingExamineReturn = null;
   clearHotspotZoomImmediate();
   // シーン遷移で情景は遷移先のものになるので、初回1枚画の戻し先は消す
   // （ロード時は loadGame がセーブの戻し先を後から入れ直す）
@@ -2874,11 +2933,10 @@ function executeCommand(index) {
   if (!cmd) return;
   // メッセージが続く間は実行しない（ボタン無効化の二重の守り、ADR-0015）
   if (messageInProgress()) return;
-  // 前の「調べる」のズームが残っていたら戻し始める（ADR-0083）。
-  // 表示完了後1秒の復帰待ちでも、操作を優先して待たせない
-  // （ADR-0084、待ち時間はADR-0088）。今回もズームする場合は applyHotspotZoom が
-  // 遷移を引き継ぐ
-  if (hotspotZoom) beginHotspotZoomReturn();
+  // 前の「調べる」のズーム／切り替え画が残っていたら戻す
+  // （ADR-0090）。最後のクリックを待たず、次の操作を優先する。
+  // 今回もズームする場合は applyHotspotZoom が遷移を引き継ぐ
+  returnExamine();
   if (cmd.action) {
     cmd.action();
     return;
@@ -2943,14 +3001,20 @@ function executeCommand(index) {
     showItemDirect(cmd);
     return;
   }
+  // 最後のクリックで戻す対象（ズーム／切り替え画）は、実行前の
+  // 画面から決めておく（ADR-0090）
+  const examineReturn = examineReturnFor(
+    cmd, cmdLines, showFirstTimeImage, zoomTarget);
   applyCommandOutcome(cmd, cmdLines, showFirstTimeImage);
-  if (zoomTarget) {
-    applyHotspotZoom(zoomTarget);
-    // 即時表示・短い文章で既に表示しきっていたら、そこから
-    // 約1秒後に戻す（ADR-0084、待ち時間はADR-0088）。ズーム中はホットスポットを
-    // 無効にするため表示も更新する
-    updateCommandAvailability();
-  }
+  if (zoomTarget) applyHotspotZoom(zoomTarget);
+  pendingExamineReturn =
+    examineReturn && (examineReturn.kind !== "zoom" || hotspotZoom)
+      ? examineReturn : null;
+  // 即時表示・短い文章で既に最終ページまで表示しきっていたら、
+  // 文章送りアイコン（▼）を出して最後のクリックを促す。
+  // ズーム中・切り替え画表示中はホットスポットを無効にするため
+  // 表示も更新する
+  if (pendingExamineReturn) updatePageIndicator();
 }
 
 /* コマンドの結果（フラグ・証拠・移動・本文表示）を実行する。
@@ -4061,6 +4125,10 @@ window.__gameState = () => ({
     ? { label: hotspotZoom.label, scale: hotspotZoom.scale }
     : null,
   sceneImageZoomed: el.sceneImage.classList.contains("hotspot-zoomed"),
+  examineReturnPending: pendingExamineReturn
+    ? { label: pendingExamineReturn.label,
+        kind: pendingExamineReturn.kind }
+    : null,
   visitedScenes: [...state.visitedScenes],
   island: currentIsland(),
   mood: state.mood,
@@ -4151,8 +4219,12 @@ document.addEventListener("keydown", (ev) => {
     if (target && target.closest && target.closest("button")) return;
     ev.preventDefault();
     // 表示途中はそのページの全文表示、続きがあれば次ページへ。
-    // 最後のページまで読み終わってから、Enterでコマンド実行に戻る
+    // 「調べる」のズーム／切り替え画が残る最終ページでは、
+    // 最後のEnter／スペースで元に戻す（ADR-0090）。
+    // それ以外は最後のページまで読み終わってから、
+    // Enterでコマンド実行に戻る
     if (advanceText()) return;
+    if (returnExamine()) return;
     if (ev.key === "Enter") executeCommand(state.selected);
   }
 });
