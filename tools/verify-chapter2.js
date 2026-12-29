@@ -173,7 +173,7 @@ async function main() {
   check("bgm explore", (await bgm()).desired === "explore");
   await shot("20-ch2-tetsuhama-port.png");
 
-  check("talk okabe ch2", await clickCmd("はなす：岡部船長"));
+  check("talk miyaji ch2", await clickCmd("はなす：宮地船長"));
   check("goto dock", await clickCmd("鉄浜造船所へ"));
   await waitText();
   check("at dock", (await game()).sceneId === "dock");

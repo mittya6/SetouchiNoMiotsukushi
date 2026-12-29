@@ -981,6 +981,14 @@
 - 検証: verify-ui 104 PASS / 0 FAIL（手紙の戻し先の版数期待値を更新）、verify-playthrough 5 PASS、verify-staged-background 78 PASS、verify-save-migration 28 PASS、verify-text-paging 36 PASS。チャット提示用 verify/port-board-20261229f.png、kagura-festival-board-20261229f.png、shiomi-festival-crowd-20261229f.png、mikan-sandbar-tide-20261229f.png。
 - キャッシュバスター v=20261229f（index.html）。
 
+## 2026-12-29 鉄浜島航路の船長を宮地清治に（ADR-0087）
+- 安田指示: 「鉄浜島へ向うとき、潮見島と同じ船長（岡部さん）だけど別の人にしたほうがよくない？」編集前に main 最新（82143cc）を確認し、コード一式がローカルと一致していることを確かめてから作業した。並行作業（ADR-0085・0086）のpush後は、main最新（cc08a01、ADR-0088まで）に本変更を載せ直し、差分が本変更だけであることを確認した。
+- 潮見島⇔鉄浜島航路をフェリー「はがね丸」・宮地清治船長（52歳、元・鉄浜造船所の機関士、眼鏡の痩せ型）にした。第1章→第2章の渡航場面で宮地が一言話して人物メモに載り（met_miyaji）、鉄浜島港の「はなす」は宮地船長に替えた（事故の晩が穏やかだったこと、拓也の署名活動、澪が港で真っ青な顔をしていたこと、という情報は同じ内容を宮地の言葉で）。
+- 半券は「はがね丸」の半券にした（澪は前日に「はがね丸」で鉄浜島へ渡ったため、日付が前日であることと合う）。岡部船長の証言（記録の上では朝の便に乗ったことになっているが自分の船に澪はいなかった）と第1章の推理の前提・フラグ heard_captain は従来どおり。港の追加会話で岡部が「その半券は宮地の『はがね丸』のだ」と言う形にした。地図の航路表記、澪の告白、久保田に半券を見せた反応、第2章→第3章の「別の船だ」、第4章→第5章で岡部が船長たちの名を挙げる台詞、spec/scenario.md の人物表も新しい航路構成に合わせた。セーブ形式は不変（heard_okabe_ch2 は met_miyaji に置き換え）。
+- 立ち絵 img/character/miyaji/normal.png（368×720）・serious.png（366×720）を追加。Antigravity（agy）で生成を試みたが画像生成クォータ枯渇（HTTP 429、リセットまで約4時間47分）のため、過去の枯渇時と同じくClaude画像生成（岡部・梶原の立ち絵を画風参照、serious は normal の表情違い編集）。プロンプト記録 materials/miyaji-captain-staging/PROMPT.md。読める文字なし・岡部／梶原／真鍋と見分けがつく姿を目視確認。
+- 検証: verify-ui 104 PASS / 0 FAIL、verify-chapter2 63 PASS / 0 FAIL（「talk miyaji ch2」に更新）、verify-staged-background 83 PASS / 0 FAIL、verify-playthrough 5 PASS、verify-save-migration 28 PASS、verify-text-paging 36 PASS、いずれも FAIL 0。スクリーンショット verify/captain-miyaji-20261229h.png（鉄浜島港で宮地船長と話す場面）。
+- キャッシュバスター v=20261229h（index.html）。
+
 ## 2026-12-29 ズーム復帰の待ち時間を約1秒に短縮（ADR-0088）
 - 安田指示: 「気持ちながいな。1秒にしてほしい。」ADR-0084の約2秒待ちだけを置き換え。編集前に main 最新（12c1cfa「調べる対象を情景画の中に描く」）を確認。ローカルには未pushの並行作業（ADR-0087）が入っていたため、pushは並行分を含めず main版に本変更だけを重ねた形に切り分け、ローカルには両方を残した。
 - src/engine.js: HOTSPOT_ZOOM_HOLD_MS を2000から1000へ。複数ページは最後のページ表示完了から数える、待ちの間の操作優先、ホットスポット無効化、Ken Burns停止・再開、prefers-reduced-motion、セーブ形式は従来どおり。
