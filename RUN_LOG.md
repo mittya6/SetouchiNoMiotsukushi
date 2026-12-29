@@ -973,3 +973,10 @@
 - 同型点検: 移動先シーンに人物がいるのは大家（takuya_lodging）と和子（minshuku）の2か所だけ。和子も港からの移動文の時点で出ていたため、民宿の「女将の三宅和子が出迎えた」の行に speaker: kazuko を付け、出迎え文で出る形にした。逆に造船所経由では到着の行が speaker: null で玄関に着いても大家が出なかったため、玄関導入文を speaker: landlady にした。章遷移の船長たち・推理／みせる経由の移動は演出指定／明示指定で従来どおり。セーブ形式は不変（シナリオ版数は変わり、旧セーブは既存の移行で最新定義に読み替える）。
 - 検証: verify-chapter2に「到着前の移動文では大家が出ない」「玄関に着いたら大家が出る」を追加し63 PASS / 0 FAIL。verify-staged-backgroundに「和子は出迎え文まで出ない」「大家は移動文で出ず玄関で出る」を追加し83 PASS / 0 FAIL。verify-ui 104 PASS / 0 FAIL（和子の出迎え文でページが分かれるため、居間へ戻った後の確認は最終ページまで送ってから展開する形に更新。手帳フリップのタイミングFAILが1回出たが再実行で104 PASS）。verify-playthrough 5 PASS、verify-save-migration 28 PASS、verify-text-paging 36 PASS、いずれも FAIL 0。スクリーンショット verify/178-lodging-transit-no-landlady.png（チャット提示用 verify/lodging-transit-no-landlady-20261229e.png）。
 - キャッシュバスター v=20261229e（index.html）。
+
+## 2026-12-29 「調べる」対象を情景画の中に描く（ADR-0086）
+- 安田指示: 「潮見島で掲示板を調べるが、掲示板が画像にないから掲示板がある画像に変更してほしい。他にもそのような部分があれば画像の再作成をお願いします。」
+- 「しらべる」30対象を点検。描かれていたのは海と島々・甲板・ドックの底・待合所の建物・神楽殿・砂州・屋台の通り・澪の部屋全対象・拓也の机/作業服/棚/押し入れ等。描かれていなかった対象は情景画10枚をAntigravity（agy）で編集して足した：潮見島港の掲示板と朝市屋台、フェリー甲板ベンチの封筒、ドックの事務所掲示板、鉄浜島港の掲示板、神楽島祭りの掲示板・写真展示・封筒、神楽殿裏の足跡と案内、蜜柑島のピンクテープ境界杭と潮見表掲示板、潮見島祭りの人混み、拓也の机の引き出し。画風（淡い水彩・細いセピア線・低彩度）と読める文字なしを全枚目視確認。生成時1344×756、表示用1008×567・256色減色。プロンプト記録 img/scene/source/prompts.md #32。
+- data/scenario.json: 差し替えた画の参照を ?v=20261229f に更新し、対象16件の hotspot 座標を新しい画の位置に合わせた。本文・label・セーブ形式は不変。
+- 検証: verify-ui 104 PASS / 0 FAIL（手紙の戻し先の版数期待値を更新）、verify-playthrough 5 PASS、verify-staged-background 78 PASS、verify-save-migration 28 PASS、verify-text-paging 36 PASS。チャット提示用 verify/port-board-20261229f.png、kagura-festival-board-20261229f.png、shiomi-festival-crowd-20261229f.png、mikan-sandbar-tide-20261229f.png。
+- キャッシュバスター v=20261229f（index.html）。

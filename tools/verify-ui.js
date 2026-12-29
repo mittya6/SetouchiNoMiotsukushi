@@ -1157,7 +1157,7 @@ async function main() {
     firstLetter.displayed ===
       "img/scene/ferry_letter.png?v=20261218b" &&
     !firstLetter.portraitVisible &&
-    firstLetter.restore === "img/scene/ferry.png?v=20261216b",
+    firstLetter.restore === "img/scene/ferry.png?v=20261229f",
     JSON.stringify(firstLetter));
   await page.screenshot({
     path: path.join(ROOT, "verify/57-ferry-letter-first.png") });
@@ -1179,7 +1179,7 @@ async function main() {
   check("ロード後も手紙の1枚画と戻し先・既読が保たれる",
     loadedLetter.displayed ===
       "img/scene/ferry_letter.png?v=20261218b" &&
-    loadedLetter.restore === "img/scene/ferry.png?v=20261216b" &&
+    loadedLetter.restore === "img/scene/ferry.png?v=20261229f" &&
     (loadedLetter.visited.ferry || [])
       .includes("しらべる：和子からの手紙"),
     JSON.stringify(loadedLetter));
@@ -1193,7 +1193,7 @@ async function main() {
     restore: window.__gameState().sceneImageRestore,
   }));
   check("手紙の2回目は通常の甲板画・人物表示なし",
-    secondLetter.displayed === "img/scene/ferry.png?v=20261216b" &&
+    secondLetter.displayed === "img/scene/ferry.png?v=20261229f" &&
     !secondLetter.portraitVisible &&
     secondLetter.restore === null,
     JSON.stringify(secondLetter));
