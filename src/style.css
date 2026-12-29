@@ -2394,9 +2394,21 @@ input[type="range"].volume-range::-moz-range-thumb {
     opacity: 0;
   }
 }
+/* 「調べる」で画が切り替わらないときの対象ズーム（ADR-0083）。
+ * 変換先（対象中心への寄せ＋倍率）は engine.js がインラインで
+ * 指定する。ズーム中は Ken Burns を止め、戻るときは Ken Burns の
+ * 開始位置へ遷移してからアニメーションを再開する */
+#scene-image.hotspot-zoomed {
+  animation: none;
+  transition: transform 0.65s ease, transform-origin 0.65s ease;
+}
 @media (prefers-reduced-motion: reduce) {
   .scene-hotspot-marker,
   .scene-hotspot-name {
+    transition: none;
+  }
+  /* ズーム自体は即時切替で残し、動きだけ止める */
+  #scene-image.hotspot-zoomed {
     transition: none;
   }
 }

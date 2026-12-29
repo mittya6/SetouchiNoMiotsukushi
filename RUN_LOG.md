@@ -952,3 +952,10 @@
 - src/engine.js: ホットスポットのコメントをADR-0082に合わせて更新。実行経路・無効化・セーブ形式は不変。
 - 検証: verify-uiのホットスポット検証を「ホバーでカーソルが虫眼鏡に変化し対象名が出る（画の上にアイコンなし）」に更新（マーカー display: none を確認）し94 PASS / 0 FAIL。verify-playthrough 5 PASS、verify-staged-background 78 PASS、verify-save-migration 28 PASS、verify-text-paging 36 PASS、いずれも FAIL 0。スクリーンショット verify/176-scene-hotspot-cursor.png（チャット提示用 verify/scene-hotspot-20261229b.png。カーソル自体は写らないため、画の上にアイコンがなく対象名だけが出ている状態の確認用）。
 - キャッシュバスター v=20261229b（index.html）。
+
+## 2026-12-29 虫眼鏡で調べた対象をズームして見せる（ADR-0083）
+- 安田指示: 虫眼鏡でクリックして画像が切り替わらない場合は、選択対象部分をスケールアップして表示してほしい。文章が終わったら元に戻す。編集前に main 最新（8e4f207「虫眼鏡は画の上のアイコンではなくカーソルの変化で」）を確認し、コード一式がローカルと一致していることを確かめてから作業した。
+- src/engine.js: 「調べる」（hotspot座標のあるコマンド）実行時、情景画が切り替わらない場合に対象部分をズームする applyHotspotZoom を追加。対象中心を画面中央へ65%寄せ、倍率は対象の大きさに応じて1.45〜2.0倍（小さい対象ほど寄る）。拡大した画の外側が見えない範囲に寄せ量を収める（全30対象でカバー範囲を計算確認）。初回1枚画・移動（goto）・演出切替で別の画になる行がある場合・前回の初回1枚画から通常画へ戻す場合はズームせず、切り替わった画をそのまま見せる。演出切替の画が現在の画と同じ場合はズームする。虫眼鏡ホットスポット経由でもコマンドメニュー経由でも同じズームにした。文章が終わってコマンド選択に戻ったら Ken Burns の開始位置へ遷移してから通常表示へ復帰（最低900msはズームを保つ）。ズーム中は Ken Burns を止め、ホットスポットは座標が合わないため無効化し、復帰完了で有効に戻す。シーン遷移・演出切替で画が変わるときは即時解除。__gameState に hotspotZoom／sceneImageZoomed を追加。シナリオ・セーブ形式は不変。
+- src/style.css: #scene-image.hotspot-zoomed で Ken Burns を止め、transform／transform-origin を0.65s遷移。prefers-reduced-motion では遷移なしの即時切替でズーム自体は残す。
+- 検証: verify-uiに「画が変わらない調べるは対象をズーム」「ズーム中は拡大表示でKen Burns停止」「文章終了でズームが戻る」「コマンド経由の調べるでも対象をズーム」「初回1枚画へ切り替わる調べるはズームしない」を追加し100 PASS / 0 FAIL。verify-playthrough 5 PASS、verify-staged-background 78 PASS、verify-save-migration 28 PASS、verify-text-paging 36 PASS、いずれも FAIL 0。スマホ幅390×844（タッチ）でタップ→ズーム、prefers-reduced-motion で即時ズーム（遷移0s）も実画面で確認。スクリーンショット verify/177-scene-hotspot-zoom.png（チャット提示用 verify/scene-hotspot-zoom-20261229c.png、スマホ verify/scene-hotspot-zoom-mobile-20261229c.png）。
+- キャッシュバスター v=20261229c（index.html）。

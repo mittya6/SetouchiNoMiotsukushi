@@ -398,6 +398,29 @@ async function main() {
       messageInProgress: hotspotClicked.messageInProgress,
       hotspotsEnabled: hotspotClicked.hotspotsEnabled,
     }));
+  // 画が切り替わらない「調べる」は対象部分をズームする（ADR-0083）
+  check("情景画ホットスポット: 画が変わらない調べるは対象をズーム",
+    hotspotClicked.hotspotZoom &&
+    hotspotClicked.hotspotZoom.label === "しらべる：海と島々" &&
+    hotspotClicked.hotspotZoom.scale >= 1.45 &&
+    hotspotClicked.hotspotZoom.scale <= 2.0 &&
+    hotspotClicked.sceneImageZoomed,
+    JSON.stringify(hotspotClicked.hotspotZoom));
+  await page.waitForTimeout(250);
+  const hotspotZoomVisual = await page.evaluate(() => {
+    const img = document.getElementById("scene-image");
+    const m = /matrix\(([^,]+),/.exec(getComputedStyle(img).transform);
+    return {
+      scale: m ? Number(m[1]) : null,
+      animationName: getComputedStyle(img).animationName,
+    };
+  });
+  check("情景画ホットスポット: ズーム中は拡大表示でKen Burns停止",
+    hotspotZoomVisual.scale > 1.3 &&
+    hotspotZoomVisual.animationName === "none",
+    JSON.stringify(hotspotZoomVisual));
+  await page.screenshot({
+    path: path.join(ROOT, "verify/177-scene-hotspot-zoom.png") });
   // メッセージ表示中に同じ場所をクリックしても調べ直さず本文送り
   const backlogDuringMessage = hotspotClicked.backlogLength;
   await page.locator(hotspotSel).click({ force: true });
@@ -409,6 +432,10 @@ async function main() {
       backlog: [backlogDuringMessage, afterHotspotAdvance.backlogLength],
     }));
   await finishMessage();
+  // ズーム復帰が終わるまでホットスポットは無効（座標が合わないため）
+  await page.waitForFunction(
+    () => window.__gameState().hotspotsEnabled, null,
+    { timeout: 5000 });
   const hotspotVisited = await page.evaluate((sel) => {
     const btn = document.querySelector(sel);
     return {
@@ -419,6 +446,34 @@ async function main() {
   check("調べた対象のホットスポットは既読表示で再び有効",
     hotspotVisited.visitedClass && hotspotVisited.enabled,
     JSON.stringify(hotspotVisited));
+  // 文章が終わったらズームは戻り、Ken Burns が再開する（ADR-0083）
+  const hotspotZoomReturned = await page.evaluate(() => {
+    const img = document.getElementById("scene-image");
+    return {
+      zoom: window.__gameState().hotspotZoom,
+      zoomedClass: img.classList.contains("hotspot-zoomed"),
+      animationName: getComputedStyle(img).animationName,
+    };
+  });
+  check("情景画ホットスポット: 文章終了でズームが戻る",
+    hotspotZoomReturned.zoom === null &&
+    !hotspotZoomReturned.zoomedClass &&
+    hotspotZoomReturned.animationName === "ken-burns",
+    JSON.stringify(hotspotZoomReturned));
+  // コマンドメニュー経由の「調べる」でも同じズームになる
+  check("コマンド経由の調べるも実行できる",
+    await clickCmd("海と島々"));
+  const menuZoom = await game();
+  check("コマンド経由の調べるでも対象をズーム",
+    menuZoom.hotspotZoom &&
+    menuZoom.hotspotZoom.label === "しらべる：海と島々" &&
+    menuZoom.sceneImageZoomed,
+    JSON.stringify(menuZoom.hotspotZoom));
+  await finishMessage();
+  await page.waitForFunction(
+    () => window.__gameState().hotspotsEnabled &&
+      !window.__gameState().sceneImageZoomed, null,
+    { timeout: 5000 });
   // 後続の種類名ホバー検証用に「調べる」を開き直す
   await page.locator(
     '#command-menu .command-category[data-category="search"]').hover();
@@ -1035,6 +1090,11 @@ async function main() {
   // 6a. 手紙は初回だけ甲板で読む1枚画（ADR-0036）。ノートPC寸法で撮る
   await page.setViewportSize({ width: 1366, height: 768 });
   check("手紙コマンド", await clickCmd("和子からの手紙"));
+  // 初回1枚画へ切り替わる場合はズームしない（ADR-0083）
+  const letterZoom = await game();
+  check("初回1枚画へ切り替わる調べるはズームしない",
+    letterZoom.hotspotZoom === null && !letterZoom.sceneImageZoomed,
+    JSON.stringify(letterZoom.hotspotZoom));
   // 6b. 初回だけ「澪（みお）」と読みを教える（ADR-0039）。
   // ふりがなのあるページで実画面を撮る
   let furiganaShot = false;

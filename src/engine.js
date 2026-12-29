@@ -665,6 +665,9 @@ function applyStagesForPage(pageStart) {
   if (!latest) return;
   const entry = latest.entry;
   if (entry.image !== undefined) {
+    if ((entry.image || null) !== state.displayedSceneSrc) {
+      clearHotspotZoomImmediate();
+    }
     if (entry.image) {
       el.sceneImage.src = entry.image;
       el.sceneImage.hidden = false;
@@ -698,6 +701,134 @@ function messageInProgress() {
   return !!pendingDisplay || !!typewriter.timer || hasNextPage();
 }
 
+/* 「調べる」で情景画が切り替わらないときの対象ズーム（ADR-0083）。
+ * 虫眼鏡ホットスポットでもコマンドメニューの「調べる」でも、
+ * 同じ対象を調べる結果として、対象部分をスケールアップして
+ * 文章を読ませる。初回1枚画・移動・演出切替で画が変わる場合は
+ * ズームしない（切り替わった画をそのまま見せる）。
+ * 文章が終わってコマンド選択に戻ったら、Ken Burns の開始位置へ
+ * 戻してから通常表示へ復帰する。ズーム中は Ken Burns を止める。
+ * 短い文章・即時表示でも一瞬で消えないよう最低900msは保つ。 */
+let hotspotZoom = null; // { label, scale, cx, cy, startedAt }
+let hotspotZoomEndTimer = null;
+let hotspotZoomReturnTimer = null;
+const HOTSPOT_ZOOM_MIN_MS = 900;
+const HOTSPOT_ZOOM_TRANSITION_MS = 650;
+
+function reducedMotion() {
+  return window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function clearHotspotZoomImmediate() {
+  clearTimeout(hotspotZoomEndTimer);
+  clearTimeout(hotspotZoomReturnTimer);
+  hotspotZoomEndTimer = null;
+  hotspotZoomReturnTimer = null;
+  hotspotZoom = null;
+  el.sceneImage.classList.remove("hotspot-zoomed");
+  el.sceneImage.style.removeProperty("transform");
+  el.sceneImage.style.removeProperty("transform-origin");
+}
+
+function beginHotspotZoomReturn() {
+  if (!hotspotZoom) return;
+  hotspotZoom = null;
+  clearTimeout(hotspotZoomEndTimer);
+  hotspotZoomEndTimer = null;
+  if (reducedMotion()) {
+    clearHotspotZoomImmediate();
+    return;
+  }
+  // Ken Burns の開始位置（scale 1.04、原点は中央）へ戻してから
+  // アニメーションを再開し、復帰で画が跳ねないようにする
+  el.sceneImage.style.transformOrigin = "50% 50%";
+  el.sceneImage.style.transform = "scale(1.04) translate(0.6%, 0.4%)";
+  clearTimeout(hotspotZoomReturnTimer);
+  hotspotZoomReturnTimer = setTimeout(() => {
+    hotspotZoomReturnTimer = null;
+    if (!hotspotZoom) {
+      clearHotspotZoomImmediate();
+      updateCommandAvailability();
+    }
+  }, HOTSPOT_ZOOM_TRANSITION_MS + 40);
+}
+
+/* 文章が終わっていたらズームを戻す。updateCommandAvailability から
+ * 呼ばれるので、タイプライター終了・最終ページ到達のどちらでも効く */
+function checkHotspotZoomEnd() {
+  if (!hotspotZoom || messageInProgress()) return;
+  const elapsed = Date.now() - hotspotZoom.startedAt;
+  if (elapsed < HOTSPOT_ZOOM_MIN_MS) {
+    clearTimeout(hotspotZoomEndTimer);
+    hotspotZoomEndTimer = setTimeout(() => {
+      hotspotZoomEndTimer = null;
+      checkHotspotZoomEnd();
+      updateCommandAvailability();
+    }, HOTSPOT_ZOOM_MIN_MS - elapsed);
+    return;
+  }
+  beginHotspotZoomReturn();
+}
+
+function applyHotspotZoom(cmd) {
+  const hs = cmd.hotspot;
+  if (!hs || !state.displayedSceneSrc || el.sceneImage.hidden) return;
+  clearTimeout(hotspotZoomEndTimer);
+  clearTimeout(hotspotZoomReturnTimer);
+  hotspotZoomEndTimer = null;
+  hotspotZoomReturnTimer = null;
+  const cx = hs.x + hs.w / 2;
+  const cy = hs.y + hs.h / 2;
+  // 小さい対象ほど寄るが、画が荒れすぎないよう1.45〜2.0倍に収める
+  const scale = Math.min(2.0,
+    Math.max(1.45, 60 / Math.max(hs.w, hs.h)));
+  // 対象中心を画面中央へ65%寄せる。ただし拡大した画の外側
+  // （何もない部分）が見えない範囲に収める
+  const clampShift = (center) => {
+    const desired = center + (50 - center) * 0.65;
+    const shift = desired - center;
+    const min = 100 - scale * 100 - (center - scale * center);
+    const max = -(center - scale * center);
+    return Math.min(max, Math.max(min, shift));
+  };
+  const dx = clampShift(cx);
+  const dy = clampShift(cy);
+  if (!reducedMotion()) {
+    // Ken Burns の現在位置から滑らかに寄るよう、現在の変換を
+    // インラインに固定してから目標へ遷移させる
+    const current = getComputedStyle(el.sceneImage).transform;
+    el.sceneImage.classList.add("hotspot-zoomed");
+    if (current && current !== "none" && !hotspotZoom) {
+      el.sceneImage.style.transform = current;
+      void el.sceneImage.offsetWidth; // 遷移の開始位置を確定させる
+    }
+  } else {
+    el.sceneImage.classList.add("hotspot-zoomed");
+  }
+  el.sceneImage.style.transformOrigin = `${cx}% ${cy}%`;
+  el.sceneImage.style.transform =
+    `translate(${dx}%, ${dy}%) scale(${scale})`;
+  hotspotZoom = {
+    label: cmd.label, scale, cx, cy, startedAt: Date.now(),
+  };
+}
+
+/* このコマンドで情景画が切り替わるか。切り替わる場合は
+ * 対象ズームをせず、切り替わった画をそのまま見せる（ADR-0083） */
+function commandChangesSceneImage(cmd, lines, showFirstTimeImage) {
+  if (cmd.goto || showFirstTimeImage) return true;
+  // 前の初回1枚画から通常の情景画へ戻す場合も画が変わる
+  if (state.sceneImageRestore) return true;
+  const scene = state.data && state.sceneId
+    ? state.data.scenes[state.sceneId] : null;
+  if (!scene || !scene.image ||
+      state.displayedSceneSrc !== scene.image) return true;
+  return (lines || []).some((entry) =>
+    entry && typeof entry === "object" && "image" in entry &&
+    entry.image !== state.displayedSceneSrc);
+}
+
 /* 情景画の上の「調べる」ホットスポット（ADR-0081、表示はADR-0082）。
  * シナリオの「しらべる」コマンドに hotspot 座標（画に対する相対％）
  * があるものだけ、画の上に透明なボタンを置く。画の上に虫眼鏡
@@ -714,7 +845,9 @@ function renderHotspots() {
   if (!el.hotspots) return;
   const scene = state.data && state.sceneId
     ? state.data.scenes[state.sceneId] : null;
-  const disabled = messageInProgress();
+  // ズーム中・復帰中は画と座標が合わないので無効にする（ADR-0083）
+  const disabled = messageInProgress() ||
+    el.sceneImage.classList.contains("hotspot-zoomed");
   el.hotspots.innerHTML = "";
   el.hotspots.classList.toggle("hotspots-disabled", disabled);
   if (!scene) return;
@@ -770,6 +903,7 @@ function renderHotspots() {
  * ヘッダーのシステムメニュー（ログ／セーブ／ロード／設定）は
  * メッセージ途中でも使える（読み返し・中断・速度変更のため）。 */
 function updateCommandAvailability() {
+  checkHotspotZoomEnd();
   const disabled = messageInProgress();
   el.menu.classList.toggle("commands-disabled", disabled);
   renderHotspots();
@@ -2640,6 +2774,7 @@ function enterScene(sceneId, opts) {
     return;
   }
   const prevIsland = currentIsland();
+  clearHotspotZoomImmediate();
   // シーン遷移で情景は遷移先のものになるので、初回1枚画の戻し先は消す
   // （ロード時は loadGame がセーブの戻し先を後から入れ直す）
   state.sceneImageRestore = null;
@@ -2720,6 +2855,9 @@ function executeCommand(index) {
   if (!cmd) return;
   // メッセージが続く間は実行しない（ボタン無効化の二重の守り、ADR-0015）
   if (messageInProgress()) return;
+  // 前の「調べる」のズームが残っていたら戻し始める（ADR-0083）。
+  // 今回もズームする場合は applyHotspotZoom が遷移を引き継ぐ
+  if (hotspotZoom) beginHotspotZoomReturn();
   if (cmd.action) {
     cmd.action();
     return;
@@ -2767,6 +2905,13 @@ function executeCommand(index) {
   }
   const showFirstTimeImage = firstTime && !!cmd.firstTimeImage;
   if (showFirstTimeImage) recordGalleryImage(cmd.firstTimeImage);
+  // 情景画が切り替わらない「調べる」は対象部分をズームする
+  // （ADR-0083）。虫眼鏡ホットスポット経由でもコマンドメニュー
+  // 経由でも同じ結果にする
+  const zoomTarget = !cmd.ask && !cmd.show && cmd.hotspot &&
+    commandCategoryId(cmd) === "search" &&
+    !commandChangesSceneImage(cmd, cmdLines, showFirstTimeImage)
+    ? cmd : null;
   if (cmd.ask) {
     // 通常は選択肢へ展開済み（ADR-0050）。定義が引けない場合の保険
     startQuestion(cmd, cmdLines);
@@ -2778,6 +2923,12 @@ function executeCommand(index) {
     return;
   }
   applyCommandOutcome(cmd, cmdLines, showFirstTimeImage);
+  if (zoomTarget) {
+    applyHotspotZoom(zoomTarget);
+    // 即時表示・短い文章で既に終わっていたら最低表示時間後に戻す。
+    // ズーム中はホットスポットを無効にするため表示も更新する
+    updateCommandAvailability();
+  }
 }
 
 /* コマンドの結果（フラグ・証拠・移動・本文表示）を実行する。
@@ -3884,6 +4035,10 @@ window.__gameState = () => ({
   hotspotLabels: [...el.hotspots.querySelectorAll(".scene-hotspot")]
     .map((btn) => btn.dataset.label),
   hotspotsEnabled: !el.hotspots.classList.contains("hotspots-disabled"),
+  hotspotZoom: hotspotZoom
+    ? { label: hotspotZoom.label, scale: hotspotZoom.scale }
+    : null,
+  sceneImageZoomed: el.sceneImage.classList.contains("hotspot-zoomed"),
   visitedScenes: [...state.visitedScenes],
   island: currentIsland(),
   mood: state.mood,
