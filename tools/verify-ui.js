@@ -406,6 +406,25 @@ async function main() {
     hotspotClicked.hotspotZoom.scale <= 2.0 &&
     hotspotClicked.sceneImageZoomed,
     JSON.stringify(hotspotClicked.hotspotZoom));
+  // ズームは最初から対象位置を原点に直線的に寄る（ADR-0092）。
+  // 遷移の途中で原点が対象位置に固定され、原点自体は
+  // 遷移対象になっていないこと（中央寄りに拡大してから
+  // 対象へ寄るカーブにならない）
+  const zoomOriginMid = await page.evaluate(() => {
+    const img = document.getElementById("scene-image");
+    const st = getComputedStyle(img);
+    const origin = st.transformOrigin.split(/\s+/).map(parseFloat);
+    return {
+      originXPct: origin[0] / img.offsetWidth * 100,
+      originYPct: origin[1] / img.offsetHeight * 100,
+      transitionProperty: st.transitionProperty,
+    };
+  });
+  check("情景画ホットスポット: ズーム原点は最初から対象位置で固定",
+    Math.abs(zoomOriginMid.originXPct - 35) < 0.5 &&
+    Math.abs(zoomOriginMid.originYPct - 26) < 0.5 &&
+    !zoomOriginMid.transitionProperty.includes("transform-origin"),
+    JSON.stringify(zoomOriginMid));
   await page.waitForTimeout(250);
   const hotspotZoomVisual = await page.evaluate(() => {
     const img = document.getElementById("scene-image");

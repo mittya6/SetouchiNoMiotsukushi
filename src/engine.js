@@ -734,19 +734,42 @@ function clearHotspotZoomImmediate() {
   el.sceneImage.classList.remove("hotspot-zoomed");
   el.sceneImage.style.removeProperty("transform");
   el.sceneImage.style.removeProperty("transform-origin");
+  el.sceneImage.style.removeProperty("transition");
+}
+
+/* 原点 fromOrigin（％）で効いている変換 matrix(a,b,c,d,e,f) を、
+ * 見た目を変えずに原点 toOrigin（％）で効く変換へ書き換える
+ * （ADR-0092）。原点の変更で画が跳ねたり、遷移中に原点が
+ * 動いて軌道がカーブしたりしないよう、原点は遷移の前に
+ * 対象位置へ固定し、遷移させるのは transform だけにする */
+function matrixWithOrigin(matrix, fromOrigin, toOrigin) {
+  const [a, b, c, d, e, f] = matrix;
+  const w = el.sceneImage.offsetWidth;
+  const h = el.sceneImage.offsetHeight;
+  const dx = (fromOrigin.x - toOrigin.x) / 100 * w;
+  const dy = (fromOrigin.y - toOrigin.y) / 100 * h;
+  const e2 = e + dx - (a * dx + c * dy);
+  const f2 = f + dy - (b * dx + d * dy);
+  return `matrix(${a}, ${b}, ${c}, ${d}, ${e2}, ${f2})`;
 }
 
 function beginHotspotZoomReturn() {
   if (!hotspotZoom) return;
+  const { cx, cy } = hotspotZoom;
   hotspotZoom = null;
   if (reducedMotion()) {
     clearHotspotZoomImmediate();
     return;
   }
-  // Ken Burns の開始位置（scale 1.04、原点は中央）へ戻してから
-  // アニメーションを再開し、復帰で画が跳ねないようにする
-  el.sceneImage.style.transformOrigin = "50% 50%";
-  el.sceneImage.style.transform = "scale(1.04) translate(0.6%, 0.4%)";
+  // Ken Burns の開始位置へ戻してからアニメーションを再開し、
+  // 復帰で画が跳ねないようにする。原点は対象位置のまま変えず、
+  // Ken Burns 開始位置（原点中央）と見た目が同じ変換を
+  // 対象原点で表して、直線的に戻す（ADR-0092）
+  const w = el.sceneImage.offsetWidth;
+  const h = el.sceneImage.offsetHeight;
+  el.sceneImage.style.transform = matrixWithOrigin(
+    [1.04, 0, 0, 1.04, 1.04 * 0.006 * w, 1.04 * 0.004 * h],
+    { x: 50, y: 50 }, { x: cx, y: cy });
   clearTimeout(hotspotZoomReturnTimer);
   hotspotZoomReturnTimer = setTimeout(() => {
     hotspotZoomReturnTimer = null;
@@ -850,18 +873,30 @@ function applyHotspotZoom(cmd) {
   const dx = clampShift(cx);
   const dy = clampShift(cy);
   if (!reducedMotion()) {
-    // Ken Burns の現在位置から滑らかに寄るよう、現在の変換を
-    // インラインに固定してから目標へ遷移させる
-    const current = getComputedStyle(el.sceneImage).transform;
+    // 最初から対象位置を原点にして直線的に寄る（ADR-0092）。
+    // 現在の見た目（Ken Burns の途中、または前回ズームの途中）を
+    // 対象原点で表した変換を遷移なしで固定してから、原点を
+    // 変えずに transform だけを目標へ遷移させる。
+    // 現在位置は Ken Burns を止める（クラス付与）前に読む
+    const computed = getComputedStyle(el.sceneImage);
+    const nums = /matrix\(([^)]+)\)/.exec(computed.transform);
+    const origin = computed.transformOrigin.split(/\s+/).map(parseFloat);
+    const w = el.sceneImage.offsetWidth;
+    const h = el.sceneImage.offsetHeight;
     el.sceneImage.classList.add("hotspot-zoomed");
-    if (current && current !== "none" && !hotspotZoom) {
-      el.sceneImage.style.transform = current;
-      void el.sceneImage.offsetWidth; // 遷移の開始位置を確定させる
-    }
+    el.sceneImage.style.transition = "none";
+    el.sceneImage.style.transformOrigin = `${cx}% ${cy}%`;
+    el.sceneImage.style.transform = nums
+      ? matrixWithOrigin(nums[1].split(",").map(Number),
+          { x: origin[0] / w * 100, y: origin[1] / h * 100 },
+          { x: cx, y: cy })
+      : "scale(1)";
+    void el.sceneImage.offsetWidth; // 遷移の開始位置を確定させる
+    el.sceneImage.style.removeProperty("transition");
   } else {
     el.sceneImage.classList.add("hotspot-zoomed");
+    el.sceneImage.style.transformOrigin = `${cx}% ${cy}%`;
   }
-  el.sceneImage.style.transformOrigin = `${cx}% ${cy}%`;
   el.sceneImage.style.transform =
     `translate(${dx}%, ${dy}%) scale(${scale})`;
   hotspotZoom = { label: cmd.label, scale, cx, cy };
