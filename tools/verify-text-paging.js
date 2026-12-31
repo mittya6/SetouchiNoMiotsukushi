@@ -165,6 +165,9 @@ async function main() {
   await page.reload();
   await page.waitForTimeout(500);
   await page.click("#start-button");
+  // 時代表示（ADR-0093）が終わってから測る
+  await page.waitForFunction(() => !window.__gameState().eraCardVisible,
+    null, { timeout: 10000 });
   await page.waitForTimeout(300);
 
   // 短文（導入文）での枠の高さ・コマンド位置
@@ -412,8 +415,11 @@ async function main() {
       state: window.__gameState(),
     };
   });
-  check("スマホ幅でも導入文がページ分割される",
-    mLayout1.state.pageCount >= 2 && mLayout1.state.pageIndicatorVisible,
+  // ADR-0093で冒頭の「1984年秋。」を時代表示へ移した分、
+  // 導入文はスマホ幅でも1ページに収まる
+  check("スマホ幅でも導入文が1ページに収まり▼なし",
+    mLayout1.state.pageCount === 1 &&
+    !mLayout1.state.pageIndicatorVisible,
     JSON.stringify({ pages: mLayout1.state.pageCount }));
   await mobile.click("#text-window");
   await mobile.waitForTimeout(200);

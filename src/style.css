@@ -1257,6 +1257,78 @@ input[type="range"].volume-range::-moz-range-thumb {
   white-space: nowrap;
 }
 
+/* 時代表示（ADR-0093）：「はじめる」の直後に画面全体を黒で覆い、
+ * 白い文字「1984年 秋」をフェードイン／アウトさせる。
+ * 文字は大きく、字間を広く取り、少し寄りながら現れて
+ * 余白の多さでインパクトを出す。時間の制御は engine.js */
+#era-card {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.55s ease;
+  cursor: pointer;
+  outline: none;
+}
+
+#era-card[hidden] {
+  display: none;
+}
+
+#era-card.is-showing {
+  opacity: 1;
+}
+
+#era-card.is-leaving {
+  opacity: 0;
+  transition: opacity 0.85s ease;
+}
+
+#era-card-text {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(40px, 11vw, 72px);
+  font-weight: 400;
+  letter-spacing: 0.55em;
+  /* 字間の分だけ右へずれるので、半分戻して中央に見せる */
+  text-indent: 0.55em;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 1.1s ease 0.35s, transform 1.4s ease 0.35s,
+    letter-spacing 1.4s ease 0.35s, text-indent 1.4s ease 0.35s;
+}
+
+#era-card.is-showing #era-card-text {
+  opacity: 1;
+  transform: translateY(0);
+  letter-spacing: 0.38em;
+  text-indent: 0.38em;
+}
+
+#era-card.is-leaving #era-card-text {
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #era-card,
+  #era-card.is-leaving,
+  #era-card-text,
+  #era-card.is-leaving #era-card-text {
+    transition: opacity 0.15s ease;
+  }
+  #era-card-text {
+    transform: none;
+    letter-spacing: 0.38em;
+    text-indent: 0.38em;
+  }
+}
+
 /* ログ／設定パネル */
 #panel-overlay {
   position: fixed;

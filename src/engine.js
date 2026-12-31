@@ -142,6 +142,7 @@ const el = {
   pageIndicator: document.getElementById("page-indicator"),
   menu: document.getElementById("command-menu"),
   opening: document.getElementById("opening-screen"),
+  eraCard: document.getElementById("era-card"),
   gameScreen: document.getElementById("game-screen"),
   startButton: document.getElementById("start-button"),
   continueButton: document.getElementById("continue-button"),
@@ -4164,6 +4165,8 @@ window.__gameState = () => ({
     ? { label: pendingExamineReturn.label,
         kind: pendingExamineReturn.kind }
     : null,
+  eraCardVisible: !el.eraCard.hidden,
+  eraCardText: el.eraCard.textContent.trim(),
   visitedScenes: [...state.visitedScenes],
   island: currentIsland(),
   mood: state.mood,
@@ -4377,16 +4380,83 @@ function leaveOpening() {
   el.text.focus(); // Enter／スペースのページ送りをすぐ使えるように
 }
 
-el.startButton.addEventListener("click", () => {
+/* 時代表示（ADR-0093）：「はじめる」の直後、黒い背景に白い文字で
+ * 「1984年 秋」をフェードイン／アウトしてから本編を始める。
+ * 文章の先頭には書かない。クリック／タップ／キー入力でスキップでき、
+ * その場合は短いフェードアウトで本編へ移る。「つづきから」では
+ * 出さない（再開のたびに待たせないため）。
+ * 本編の用意（画面切替・BGM・導入文の流し直し）は、黒画面が
+ * 薄れ始める時点で裏で行い、フェードアウト先に本編が見える形にする */
+let eraCardPhase = null; // null | "showing" | "leaving"
+let eraCardTimers = [];
+
+function startGame() {
   leaveOpening();
   recordCheckpoint(buildSaveData()); // 第1章の始まり
   playBgm(bgm.desired);
   playAmbience(ambience.desired);
-  // オープニングの裏で流れ終わっていた導入文は、開始後に流し直す
-  if (!pendingDisplay && !typewriter.timer && state.currentLines.length > 0) {
+  // 黒画面の裏で導入文が流れ終わっていたら、開始後に流し直す。
+  // まだ流れている途中でも、時代表示の間は読めないので最初から流す
+  if (!pendingDisplay && state.currentLines.length > 0) {
     renderText(linesToText(state.currentLines));
   }
   autosave();
+}
+
+function finishEraCard() {
+  eraCardTimers.forEach(clearTimeout);
+  eraCardTimers = [];
+  eraCardPhase = null;
+  el.eraCard.hidden = true;
+  el.eraCard.classList.remove("is-showing", "is-leaving");
+  document.removeEventListener("keydown", skipEraCard, true);
+}
+
+function leaveEraCard(fadeMs) {
+  if (eraCardPhase !== "showing") return;
+  eraCardPhase = "leaving";
+  eraCardTimers.forEach(clearTimeout);
+  eraCardTimers = [];
+  startGame(); // 黒画面の下で本編を用意する
+  el.eraCard.classList.remove("is-showing");
+  el.eraCard.classList.add("is-leaving");
+  eraCardTimers.push(setTimeout(finishEraCard, fadeMs));
+}
+
+function skipEraCard(ev) {
+  if (!eraCardPhase) return;
+  // スキップの入力で本文送りやボタン再押下が起きないようにする
+  ev.preventDefault();
+  ev.stopPropagation();
+  if (eraCardPhase === "showing") leaveEraCard(350);
+  else finishEraCard();
+}
+
+el.eraCard.addEventListener("pointerdown", skipEraCard);
+
+el.startButton.addEventListener("click", () => {
+  if (eraCardPhase) return;
+  const reduced = window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  eraCardPhase = "showing";
+  el.eraCard.hidden = false;
+  el.eraCard.focus();
+  document.addEventListener("keydown", skipEraCard, true);
+  // hidden解除と同じフレームでクラスを付けると遷移しないため、
+  // 次フレームでフェードインを始める
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      if (eraCardPhase === "showing") {
+        el.eraCard.classList.add("is-showing");
+      }
+    });
+  });
+  // 黒のフェードイン0.55秒＋文字のフェードイン（0.35秒遅れで1.1秒）
+  // のあと少し置いて、0.85秒かけてフェードアウトする（合計約2.9秒）。
+  // 動きを減らす設定では短くする
+  eraCardTimers.push(
+    setTimeout(() => leaveEraCard(reduced ? 200 : 850),
+      reduced ? 700 : 2050));
 });
 
 el.continueButton.addEventListener("click", () => {

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>瀬戸内の澪標</title>
-<link rel="stylesheet" href="src/style.css?v=20261231a">
+<link rel="stylesheet" href="src/style.css?v=20261231b">
 <!-- オープニング背景は最初に見える画像なので先読みし、後から差し込まれる
      ポップイン（と高さ同期によるリサイズ感）を防ぐ（ADR-0037） -->
 <link rel="preload" as="image" href="img/scene/ferry.png">
@@ -34,6 +34,13 @@
       <span id="opening-footer-title">瀬戸内の澪標</span>
     </div>
   </section>
+  <!-- 時代表示（ADR-0093）：「はじめる」の直後、黒い背景に白い文字で
+       「1984年 秋」をフェードイン／アウトしてから本編を始める。
+       文章の先頭には書かない。クリック／タップ／キーでスキップ可。
+       「つづきから」では出さない -->
+  <div id="era-card" hidden tabindex="-1" aria-label="1984年 秋">
+    <p id="era-card-text">1984年 秋</p>
+  </div>
   <!-- ゲーム画面：画像を一番上に置き、タイトルや各種ボタンはフッターへ -->
   <div id="game-screen" hidden>
     <section id="scene-view" aria-label="情景">
@@ -112,6 +119,6 @@
     <div id="notebook-flip" hidden aria-hidden="true"></div>
   </div>
 </main>
-<script src="src/engine.js?v=20261231a"></script>
+<script src="src/engine.js?v=20261231b"></script>
 </body>
 </html>

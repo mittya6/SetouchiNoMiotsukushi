@@ -146,10 +146,33 @@ async function main() {
       footer: rect("opening-footer") };
   });
   await page.click("#start-button");
-  await page.waitForTimeout(400);
-  check("はじめるでゲーム画面へ切り替わる",
+  await page.waitForTimeout(1600);
+  // 時代表示（ADR-0093）：黒い背景に白い文字で「1984年 秋」
+  const eraStyle = await page.evaluate(() => {
+    const card = document.getElementById("era-card");
+    const text = document.getElementById("era-card-text");
+    const cs = getComputedStyle(card);
+    const ts = getComputedStyle(text);
+    return { visible: !card.hidden, bg: cs.backgroundColor,
+      color: ts.color, opacity: Number(ts.opacity),
+      text: text.textContent.trim(),
+      fontSize: parseFloat(ts.fontSize) };
+  });
+  check("はじめる直後に黒背景・白文字の時代表示「1984年 秋」",
+    eraStyle.visible && eraStyle.text === "1984年 秋" &&
+    eraStyle.bg === "rgb(0, 0, 0)" &&
+    eraStyle.color === "rgb(255, 255, 255)" &&
+    eraStyle.opacity > 0.9 && eraStyle.fontSize >= 40,
+    JSON.stringify(eraStyle));
+  await page.screenshot({ path: path.join(ROOT, "verify", "183-era-card.png") });
+  await page.waitForFunction(() => !window.__gameState().eraCardVisible,
+    null, { timeout: 10000 });
+  check("時代表示のフェードアウト後にゲーム画面へ切り替わる",
     !(await page.locator("#opening-screen").isVisible()) &&
     await page.locator("#game-screen").isVisible());
+  check("導入文の先頭に「1984年秋」は書かれていない",
+    !(await game()).textFull.includes("1984年秋"),
+    (await game()).textFull.slice(0, 40));
   // オープニングの高さはUI含めたゲーム画面全体と揃える（ADR-0033）
   const gameRect = await page.evaluate(() => {
     const rect = (id) => {
@@ -1738,7 +1761,9 @@ async function main() {
   await laptopGear.screenshot({
     path: path.join(ROOT, "verify/50-opening-laptop.png") });
   await laptopGear.click("#start-button");
-  await laptopGear.waitForTimeout(1200);
+  await laptopGear.waitForFunction(
+    () => !window.__gameState().eraCardVisible, null, { timeout: 10000 });
+  await laptopGear.waitForTimeout(400);
   const laptopFit = await laptopGear.evaluate(() => {
     const g = document.getElementById("game-screen")
       .getBoundingClientRect();
@@ -1951,6 +1976,8 @@ async function main() {
     JSON.stringify({ min: sampleMin, max: sampleMax,
       samples: slowInfo.samples.length }));
   await slow.click("#start-button");
+  await slow.waitForFunction(
+    () => !window.__gameState().eraCardVisible, null, { timeout: 10000 });
   await slow.waitForTimeout(400);
   const slowGameH = await slow.evaluate(() =>
     document.getElementById("game-screen").getBoundingClientRect().height);
