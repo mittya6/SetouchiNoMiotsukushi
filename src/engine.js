@@ -4408,18 +4408,19 @@ function finishEraCard() {
   eraCardTimers = [];
   eraCardPhase = null;
   el.eraCard.hidden = true;
-  el.eraCard.classList.remove("is-showing", "is-leaving");
+  el.eraCard.classList.remove("is-showing", "is-leaving", "is-leaving-fast");
   document.removeEventListener("keydown", skipEraCard, true);
 }
 
-function leaveEraCard(fadeMs) {
+function leaveEraCard(fadeMs, fast = false) {
   if (eraCardPhase !== "showing") return;
   eraCardPhase = "leaving";
   eraCardTimers.forEach(clearTimeout);
   eraCardTimers = [];
   startGame(); // 黒画面の下で本編を用意する
   el.eraCard.classList.remove("is-showing");
-  el.eraCard.classList.add("is-leaving");
+  // 通常は2.85秒かけてゆっくり消す。スキップ時だけ短くする（ADR-0094）
+  el.eraCard.classList.add(fast ? "is-leaving-fast" : "is-leaving");
   eraCardTimers.push(setTimeout(finishEraCard, fadeMs));
 }
 
@@ -4428,7 +4429,7 @@ function skipEraCard(ev) {
   // スキップの入力で本文送りやボタン再押下が起きないようにする
   ev.preventDefault();
   ev.stopPropagation();
-  if (eraCardPhase === "showing") leaveEraCard(350);
+  if (eraCardPhase === "showing") leaveEraCard(350, true);
   else finishEraCard();
 }
 
@@ -4452,10 +4453,11 @@ el.startButton.addEventListener("click", () => {
     });
   });
   // 黒のフェードイン0.55秒＋文字のフェードイン（0.35秒遅れで1.1秒）
-  // のあと少し置いて、0.85秒かけてフェードアウトする（合計約2.9秒）。
-  // 動きを減らす設定では短くする
+  // のあと少し置いて、2.85秒かけてフェードアウトする（合計約4.9秒。
+  // ADR-0094で0.85秒から約2秒延長）。スキップはいつでもできる。
+  // 動きを減らす設定では従来どおり短くする
   eraCardTimers.push(
-    setTimeout(() => leaveEraCard(reduced ? 200 : 850),
+    setTimeout(() => leaveEraCard(reduced ? 200 : 2850),
       reduced ? 700 : 2050));
 });
 

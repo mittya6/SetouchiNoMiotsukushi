@@ -1025,3 +1025,10 @@
 - adr/0093 を追加し、adr/CURRENT.md の画面・テキストに1行と adr/README.md の索引を同じ変更で更新した。
 - 検証: verify-uiに「黒背景・白文字の時代表示」「フェードアウト後にゲーム画面」「導入文に『1984年秋』がない」を追加し110 PASS / 0 FAIL。verify-text-pagingは時代表示の終了を待ってから測る形にし、冒頭文が短くなってスマホ幅でも導入文が1ページに収まる形に期待値を更新して37 PASS。verify-playthrough 5 PASS、verify-staged-background 83 PASS、verify-save-migration 28 PASS、いずれも FAIL 0。クリックでのスキップと「つづきから」で時代表示が出ないことも実画面で確認。スクリーンショット verify/183-era-card.png（チャット提示用 verify/era-card-20261231b.png、黒背景に白文字を目視確認）。
 - キャッシュバスター v=20261231b（index.html）。
+
+## 2026-12-31 時代表示のフェードアウトを延長（ADR-0094）
+- 安田指示: 「1984年秋の表示のフェードアウトがはやいね。フェードアウトのアニメーションを２秒ぐらい延長してほしい。」編集前に main 最新（67d6822「時代表示は黒背景にフェードイン／アウトで」、ADR-0093まで）を確認し、verify/・materials/ 等のローカル限定ファイルを除くコード一式がローカルと一致していることを確かめてから作業した。adr/CURRENT.md と ADR-0093 を読んだ。
+- src/style.css／src/engine.js: フェードアウトを0.85秒から2.85秒へ約2秒延長（保持時間は不変、合計約4.9秒）。文字のフェードアウトも0.5秒から1.7秒へ延ばし、文字だけ先に消えて黒画面が残らない形にした。スキップ時は従来どおり0.35秒で本編へ移るよう `is-leaving-fast` クラスで区別し、長い遷移の途中で打ち切って突然消える形を避けた。prefers-reduced-motion は従来どおり合計約0.9秒に短縮（延長を適用しない）。
+- adr/0094 を追加し、adr/CURRENT.md の該当行と adr/README.md の索引を同じ変更で更新した。
+- 検証: verify-uiに「フェードアウトは2.85秒（文字は1.7秒）」「合計は約4.9秒」を追加し112 PASS / 0 FAIL。verify-text-paging 37 PASS、verify-playthrough 5 PASS、verify-staged-background 83 PASS、verify-save-migration 28 PASS、いずれも FAIL 0。
+- キャッシュバスター v=20261231c（index.html）。

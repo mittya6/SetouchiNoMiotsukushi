@@ -145,6 +145,7 @@ async function main() {
       card: rect("opening-card"), text: rect("opening-text"),
       footer: rect("opening-footer") };
   });
+  const eraStartAt = Date.now();
   await page.click("#start-button");
   await page.waitForTimeout(1600);
   // 時代表示（ADR-0093）：黒い背景に白い文字で「1984年 秋」
@@ -165,8 +166,24 @@ async function main() {
     eraStyle.opacity > 0.9 && eraStyle.fontSize >= 40,
     JSON.stringify(eraStyle));
   await page.screenshot({ path: path.join(ROOT, "verify", "183-era-card.png") });
+  // フェードアウトは2.85秒（ADR-0094。0.85秒から約2秒延長）
+  await page.waitForFunction(() =>
+    document.getElementById("era-card").classList.contains("is-leaving"),
+    null, { timeout: 10000 });
+  const eraFade = await page.evaluate(() => {
+    const card = document.getElementById("era-card");
+    const text = document.getElementById("era-card-text");
+    return { card: getComputedStyle(card).transitionDuration,
+      text: getComputedStyle(text).transitionDuration };
+  });
+  check("時代表示のフェードアウトは2.85秒（文字は1.7秒）",
+    eraFade.card === "2.85s" && eraFade.text === "1.7s",
+    JSON.stringify(eraFade));
   await page.waitForFunction(() => !window.__gameState().eraCardVisible,
     null, { timeout: 10000 });
+  check("時代表示の合計は約4.9秒（4.5秒以上）",
+    Date.now() - eraStartAt >= 4500,
+    `${Date.now() - eraStartAt}ms`);
   check("時代表示のフェードアウト後にゲーム画面へ切り替わる",
     !(await page.locator("#opening-screen").isVisible()) &&
     await page.locator("#game-screen").isVisible());

@@ -1285,7 +1285,14 @@ input[type="range"].volume-range::-moz-range-thumb {
 
 #era-card.is-leaving {
   opacity: 0;
-  transition: opacity 0.85s ease;
+  /* フェードアウトは2.85秒（ADR-0094。0.85秒では速いとの指摘で約2秒延長） */
+  transition: opacity 2.85s ease;
+}
+
+/* スキップ時は短いフェードアウトで素早く本編へ（ADR-0093／0094） */
+#era-card.is-leaving-fast {
+  opacity: 0;
+  transition: opacity 0.35s ease;
 }
 
 #era-card-text {
@@ -1312,14 +1319,22 @@ input[type="range"].volume-range::-moz-range-thumb {
 
 #era-card.is-leaving #era-card-text {
   opacity: 0;
-  transition: opacity 0.5s ease;
+  /* 文字も黒背景に合わせてゆっくり消す（背景2.85秒に対して1.7秒） */
+  transition: opacity 1.7s ease;
+}
+
+#era-card.is-leaving-fast #era-card-text {
+  opacity: 0;
+  transition: opacity 0.35s ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
   #era-card,
   #era-card.is-leaving,
+  #era-card.is-leaving-fast,
   #era-card-text,
-  #era-card.is-leaving #era-card-text {
+  #era-card.is-leaving #era-card-text,
+  #era-card.is-leaving-fast #era-card-text {
     transition: opacity 0.15s ease;
   }
   #era-card-text {
