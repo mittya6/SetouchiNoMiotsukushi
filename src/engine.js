@@ -41,8 +41,9 @@
  *         // （ADR-0039）。2回目以降は通常の表記に戻る
  *         // "hotspot": {"x": 26, "y": 40, "w": 19, "h": 20} は
  *         // 「しらべる」コマンドの情景画上の当たり判定（画に対する
- *         // 相対％、ADR-0081）。カーソルを当てると虫眼鏡になり、
- *         // クリック／タップでサブコマンドと同じ実行になる
+ *         // 相対％、ADR-0081）。画の上では虫眼鏡カーソルになり、
+ *         // 当たると光る（ADR-0096）。クリック／タップで
+ *         // サブコマンドと同じ実行になる
  *         // "restart": true のコマンドは進行状態を初期化して startScene へ戻る
  *       ]
  *     }
@@ -165,6 +166,7 @@ const el = {
   sceneFx: document.getElementById("scene-fx"),
   sceneView: document.getElementById("scene-view"),
   hotspots: document.getElementById("scene-hotspots"),
+  sceneCursor: document.getElementById("scene-cursor"),
   mapToast: document.getElementById("map-toast"),
 };
 
@@ -918,11 +920,76 @@ function commandChangesSceneImage(cmd, lines, showFirstTimeImage) {
     entry.image !== state.displayedSceneSrc);
 }
 
-/* 情景画の上の「調べる」ホットスポット（ADR-0081、表示はADR-0082）。
+/* 情景画の上の虫眼鏡カーソル（ADR-0096）。
+ * デスクトップ（マウス／ペン）では、情景画の上にカーソルがある間
+ * ずっと虫眼鏡にして「画は調べられるものだ」と気づかせる。
+ * 調べられる場所（ホットスポット）に当たったら虫眼鏡自体が光る。
+ * ネイティブカーソルは光らせられないため、自前要素
+ * （#scene-cursor）をカーソル位置に追従させ、画の上では
+ * ネイティブカーソルを消す（html.scene-cursor-enabled）。
+ * コマンド・文章・ボタン・モーダル等の上では要素を隠して
+ * ネイティブカーソルに戻す。スマホ（タッチ）はカーソルがない
+ * ので出さず、薄いマーカー（ADR-0081）を維持する */
+const sceneCursorEnabled = !!el.sceneCursor &&
+  window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+if (sceneCursorEnabled) {
+  document.documentElement.classList.add("scene-cursor-enabled");
+}
+let lastScenePointer = null; // { clientX, clientY } 画の上にいるときだけ
+
+function hideSceneCursor() {
+  lastScenePointer = null;
+  if (el.sceneCursor) {
+    el.sceneCursor.hidden = true;
+    el.sceneCursor.classList.remove("is-glowing");
+  }
+}
+
+/* 最後に記録したカーソル位置で発光状態を判定し直す。
+ * ホットスポットの再描画（メッセージ開始・ズーム等）で
+ * カーソルが止まったまま有効／無効が変わっても、光りが
+ * 古い状態のまま残らないようにする */
+function refreshSceneCursorGlow() {
+  if (!sceneCursorEnabled || !lastScenePointer || el.sceneCursor.hidden) {
+    return;
+  }
+  const under = document.elementFromPoint(
+    lastScenePointer.clientX, lastScenePointer.clientY);
+  const btn = under && under.closest
+    ? under.closest(".scene-hotspot") : null;
+  el.sceneCursor.classList.toggle("is-glowing",
+    !!btn && !btn.disabled &&
+    !el.hotspots.classList.contains("hotspots-disabled"));
+}
+
+if (sceneCursorEnabled) {
+  document.addEventListener("pointermove", (ev) => {
+    if (ev.pointerType === "touch" ||
+        !el.sceneView.contains(ev.target)) {
+      hideSceneCursor();
+      return;
+    }
+    lastScenePointer = { clientX: ev.clientX, clientY: ev.clientY };
+    const rect = el.sceneView.getBoundingClientRect();
+    // レンズ中心（SVG内 14,14）をカーソル位置に合わせる
+    el.sceneCursor.style.transform =
+      `translate(${ev.clientX - rect.left - 14}px, ` +
+      `${ev.clientY - rect.top - 14}px)`;
+    el.sceneCursor.hidden = false;
+    refreshSceneCursorGlow();
+  }, { passive: true });
+  document.addEventListener("pointerdown", (ev) => {
+    if (ev.pointerType === "touch") hideSceneCursor();
+  }, { passive: true });
+  el.sceneView.addEventListener("pointerleave", hideSceneCursor);
+  window.addEventListener("blur", hideSceneCursor);
+}
+
+/* 情景画の上の「調べる」ホットスポット（ADR-0081、カーソルはADR-0096）。
  * シナリオの「しらべる」コマンドに hotspot 座標（画に対する相対％）
  * があるものだけ、画の上に透明なボタンを置く。画の上に虫眼鏡
- * アイコンは置かず、カーソルが当たるとカーソル自体が虫眼鏡に
- * 変化して対象名が出る。クリック／タップでサブコマンドと
+ * アイコン／マーカーは置かず、調べられる場所では虫眼鏡カーソルが
+ * 光って対象名が出る。クリック／タップでサブコマンドと
  * 同じ executeCommand を呼ぶ（本文・フラグ・証拠品・既読✓・「新」印
  * はコマンド経由とまったく同じ）。
  * メッセージが続く間は無効化して素通しし、画面クリックの本文送り
@@ -984,6 +1051,8 @@ function renderHotspots() {
     btn.addEventListener("click", () => executeCommand(index));
     el.hotspots.appendChild(btn);
   });
+  // 有効／無効が変わっても虫眼鏡の光りが古いまま残らないように
+  refreshSceneCursorGlow();
 }
 
 /* コマンドボタンの有効／無効を現在のメッセージ状態に合わせる。
@@ -4157,6 +4226,9 @@ window.__gameState = () => ({
   hotspotLabels: [...el.hotspots.querySelectorAll(".scene-hotspot")]
     .map((btn) => btn.dataset.label),
   hotspotsEnabled: !el.hotspots.classList.contains("hotspots-disabled"),
+  sceneCursorVisible: !!el.sceneCursor && !el.sceneCursor.hidden,
+  sceneCursorGlowing: !!el.sceneCursor &&
+    el.sceneCursor.classList.contains("is-glowing"),
   hotspotZoom: hotspotZoom
     ? { label: hotspotZoom.label, scale: hotspotZoom.scale }
     : null,

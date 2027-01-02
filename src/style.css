@@ -2364,9 +2364,10 @@ input[type="range"].volume-range::-moz-range-thumb {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.32);
 }
 
-/* ---- 情景画の「調べる」ホットスポット（ADR-0081、表示はADR-0082） ----
- * 画の上に虫眼鏡アイコンは置かない。調べられる場所にカーソルが
- * 当たるとカーソル自体が虫眼鏡に変化し、対象名だけ出る。
+/* ---- 情景画の「調べる」ホットスポット（ADR-0081、カーソルはADR-0096） ----
+ * 画の上に虫眼鏡アイコン／マーカーは置かない。デスクトップでは
+ * 情景画の上にカーソルがある間ずっと虫眼鏡（#scene-cursor）で、
+ * 調べられる場所に当たると虫眼鏡自体が光って対象名が出る。
  * クリック／タップで「調べる」サブコマンドと同じ結果になる。
  * メッセージ表示中は無効化して素通しし、画面クリックの本文送り
  * （ADR-0076）を優先する。スマホ（ホバーなし）はカーソルがない
@@ -2385,17 +2386,87 @@ input[type="range"].volume-range::-moz-range-thumb {
   border: 0;
   background: transparent;
   font: inherit;
-  /* 虫眼鏡カーソル（外部素材なしのSVG）。使えない環境は zoom-in */
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Ccircle cx='12' cy='12' r='8' fill='rgba(255,255,255,0.28)' stroke='%231d2735' stroke-width='2.6'/%3E%3Ccircle cx='12' cy='12' r='8' fill='none' stroke='%23ffffff' stroke-width='1.1'/%3E%3Cpath d='M18 18 L26 26' stroke='%231d2735' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M18 18 L26 26' stroke='%23ffffff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") 12 12, zoom-in;
+  /* 虫眼鏡は #scene-cursor が描く（ADR-0096）。自前カーソルが
+   * 使えない環境向けのフォールバックとして zoom-in を残す */
+  cursor: zoom-in;
   -webkit-tap-highlight-color: transparent;
 }
 .scene-hotspot:focus-visible {
   outline: 2px solid #c9a86a;
   outline-offset: -2px;
 }
+/* 情景画の上の虫眼鏡カーソル（ADR-0096）。
+ * ネイティブカーソルは光らせられないので、画の上では自前要素を
+ * カーソル位置に追従させる。調べられない場所では光らない通常の
+ * 虫眼鏡、調べられる場所（ホットスポット）では金色に発光して
+ * 柔らかくパルスする。画の上にマーカーは置かない。
+ * 自前カーソルが有効な環境（engine.js が html にクラスを付ける）
+ * ではネイティブカーソルを消し、二重表示にしない。コマンド・
+ * 文章・ボタン・モーダルの上では engine.js が要素を隠し、
+ * ネイティブカーソルに戻る */
+#scene-cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 36px;
+  height: 36px;
+  z-index: 7;
+  pointer-events: none;
+  will-change: transform;
+}
+#scene-cursor[hidden] { display: none; }
+#scene-cursor svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transition: filter 0.18s ease;
+}
+.scene-cursor-lens {
+  fill: rgba(255, 255, 255, 0.22);
+  stroke: #1d2735;
+  stroke-width: 2.6;
+  transition: fill 0.18s ease;
+}
+.scene-cursor-ring {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 1.1;
+}
+.scene-cursor-handle-dark {
+  fill: none;
+  stroke: #1d2735;
+  stroke-width: 4.4;
+  stroke-linecap: round;
+}
+.scene-cursor-handle-light {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+/* 調べられる場所: 虫眼鏡自体が光る（発光＋レンズの温かい色＋パルス） */
+#scene-cursor.is-glowing svg {
+  filter: drop-shadow(0 0 5px rgba(255, 205, 80, 0.95))
+    drop-shadow(0 0 13px rgba(255, 170, 40, 0.7));
+  animation: scene-cursor-pulse 1.15s ease-in-out infinite;
+}
+#scene-cursor.is-glowing .scene-cursor-lens {
+  fill: rgba(255, 214, 110, 0.38);
+}
+@keyframes scene-cursor-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+}
+html.scene-cursor-enabled #scene-view,
+html.scene-cursor-enabled #scene-view .scene-hotspot,
+html.scene-cursor-enabled
+  #scene-hotspots.hotspots-disabled .scene-hotspot {
+  cursor: none;
+}
 /* 虫眼鏡マーカーはホバーのない端末（スマホ）専用。
  * ホバーできる環境では画の上にアイコンを置かず、カーソルの
- * 虫眼鏡変化だけで知らせる（ADR-0082） */
+ * 虫眼鏡と発光だけで知らせる（ADR-0082、0096） */
 .scene-hotspot-marker {
   position: absolute;
   left: 50%;
@@ -2510,6 +2581,9 @@ input[type="range"].volume-range::-moz-range-thumb {
   .scene-hotspot-name {
     transition: none;
   }
+  /* 虫眼鏡の発光は残し、パルスだけ止める（ADR-0096） */
+  #scene-cursor svg { transition: none; }
+  #scene-cursor.is-glowing svg { animation: none; }
   /* ズーム自体は即時切替で残し、動きだけ止める */
   #scene-image.hotspot-zoomed {
     transition: none;

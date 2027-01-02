@@ -1040,3 +1040,10 @@
 - adr/0095 を追加し、adr/CURRENT.md の該当行と adr/README.md の索引を同じ変更で更新した。
 - 検証: verify-uiに「文字はフェードアウト開始で跳ばない」を追加し113 PASS / 0 FAIL。verify-text-paging 37 PASS、verify-playthrough 5 PASS、verify-staged-background 83 PASS、verify-save-migration 28 PASS、いずれも FAIL 0。スクリーンショット verify/184-era-card-fade.png（チャット提示用 verify/era-card-fade-20270102a.png、フェードアウト途中で文字が位置を保ったまま薄れている状態を目視確認）。
 - キャッシュバスター v=20270102a（index.html）。
+
+## 2027-01-02 情景画では常に虫眼鏡カーソルで、調べられる場所で光る（ADR-0096）
+- 安田指摘: 「画像にカーソル当てると虫眼鏡が出て調べられるのは、気づいてもらえないかも。」序盤の合図案・「調べる」ホバー時表示案も出たが、安田は「画像にカーソルがあたったら虫眼鏡アイコンにしてほしい。調べれるところがあれば、虫眼鏡が光るようなエフェクトをかけてくれない？」の形を選んだ。編集前に main 最新（d4739e9「時代表示の文字がフェードアウトで跳ばないように」、ADR-0095まで）を確認し、コード一式がローカルと一致していることを確かめてから作業した。adr/CURRENT.md と ADR-0081／0082 を読んだ。
+- index.html／src/style.css／src/engine.js: デスクトップ（マウス／ペン）では情景画の上にカーソルがある間ずっと虫眼鏡にし、調べられない場所では光らない通常の虫眼鏡、調べられる場所（ホットスポット）では虫眼鏡自体が金色に発光して柔らかくパルスし対象名も出る形にした。ネイティブカーソルは光らせられないため自前要素（#scene-cursor、SVG）をカーソル位置に追従させ、画の上ではネイティブカーソルを消す。コマンド・文章・ボタン・モーダル等の上では隠して通常カーソルに戻す。画の上にマーカーは置かない。メッセージ表示中・ズーム中は光らない虫眼鏡のまま（本文送り／最後のクリックで復帰は従来どおり）で、ホットスポット再描画時に発光状態を判定し直す。スマホの薄いマーカー、キーボードフォーカス、セーブ形式は不変。prefers-reduced-motion では発光を残しパルスだけ止める。ギアパネルのヒント文も「虫眼鏡が光る場所」に合わせた。
+- adr/0096 を追加し、adr/CURRENT.md の該当行と adr/README.md の索引を同じ変更で更新した（ADR-0082の表示部分を置き換え）。
+- 検証: verify-uiに「調べられない場所でも虫眼鏡で光らない」「ホバーで虫眼鏡が光り対象名が出る（画の上にマーカーなし）」「画の外では虫眼鏡が消える」を追加・更新し115 PASS / 0 FAIL（初回実行で手帳フリップ1 FAILが出たが再実行で115 PASS、既知のタイミング起因）。verify-text-paging 37 PASS、verify-playthrough 5 PASS、verify-staged-background 83 PASS、verify-save-migration 28 PASS、いずれも FAIL 0。スクリーンショット verify/185-scene-cursor-plain.png（光らない虫眼鏡）と verify/176-scene-hotspot-cursor.png（光っている虫眼鏡と対象名。チャット提示用 verify/magnifier-glow-20270102a.png）を目視確認。
+- キャッシュバスター v=20270102b（index.html）。

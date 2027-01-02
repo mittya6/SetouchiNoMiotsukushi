@@ -406,36 +406,82 @@ async function main() {
     '#command-menu .command-category[data-category="search"]').hover();
   await page.waitForTimeout(150);
 
-  // 2c2. 情景画の「調べる」ホットスポット（ADR-0081、表示は
-  // ADR-0082）: 画の上に虫眼鏡アイコンは置かず、調べられる場所に
-  // カーソルが当たるとカーソル自体が虫眼鏡に変化して対象名が出る。
-  // クリックでサブコマンドと同じ結果になる。メッセージ表示中は
-  // 無効化され、同じ場所のクリックは本文送りになる
+  // 2c2. 情景画の「調べる」ホットスポット（ADR-0081、カーソルは
+  // ADR-0096）: 画の上に虫眼鏡アイコン／マーカーは置かず、画の上に
+  // カーソルがある間ずっと虫眼鏡で、調べられる場所に当たると
+  // 虫眼鏡自体が光って対象名が出る。クリックでサブコマンドと
+  // 同じ結果になる。メッセージ表示中は無効化され、同じ場所の
+  // クリックは本文送りになる
   const hotspotSel =
     '.scene-hotspot[data-label="しらべる：海と島々"]';
   const hotspotBefore = await game();
+  // 調べられない場所でも虫眼鏡（光らない）になっていること
+  const plainScenePoint = await page.evaluate(() => {
+    const view = document.getElementById("scene-view");
+    const r = view.getBoundingClientRect();
+    for (let fy = 0.06; fy < 0.95; fy += 0.04) {
+      for (let fx = 0.04; fx < 0.97; fx += 0.04) {
+        const x = r.left + r.width * fx;
+        const y = r.top + r.height * fy;
+        const under = document.elementFromPoint(x, y);
+        if (under && view.contains(under) &&
+            !under.closest(".scene-hotspot")) {
+          return { x, y };
+        }
+      }
+    }
+    return null;
+  });
+  await page.mouse.move(plainScenePoint.x, plainScenePoint.y);
+  await page.waitForTimeout(250);
+  const plainCursor = await page.evaluate(() => {
+    const cur = document.getElementById("scene-cursor");
+    const view = document.getElementById("scene-view");
+    return {
+      visible: !cur.hidden,
+      glowing: cur.classList.contains("is-glowing"),
+      nativeCursor: getComputedStyle(view).cursor,
+      stateVisible: window.__gameState().sceneCursorVisible,
+      stateGlowing: window.__gameState().sceneCursorGlowing,
+    };
+  });
+  check("情景画カーソル: 調べられない場所でも虫眼鏡で光らない",
+    plainCursor.visible && !plainCursor.glowing &&
+    plainCursor.nativeCursor === "none" &&
+    plainCursor.stateVisible && !plainCursor.stateGlowing,
+    JSON.stringify(plainCursor));
+  await page.screenshot({
+    path: path.join(ROOT, "verify/185-scene-cursor-plain.png") });
   await page.locator(hotspotSel).hover();
   await page.waitForTimeout(300);
   const hotspotHover = await page.evaluate((sel) => {
     const btn = document.querySelector(sel);
     const marker = btn.querySelector(".scene-hotspot-marker");
     const name = btn.querySelector(".scene-hotspot-name");
+    const cur = document.getElementById("scene-cursor");
     return {
-      cursor: getComputedStyle(btn).cursor,
+      nativeCursor: getComputedStyle(btn).cursor,
+      cursorVisible: !cur.hidden,
+      glowing: cur.classList.contains("is-glowing"),
+      glowFilter: getComputedStyle(cur.querySelector("svg")).filter,
       markerDisplay: getComputedStyle(marker).display,
       nameOpacity: Number(getComputedStyle(name).opacity),
       nameText: name.textContent,
       labels: window.__gameState().hotspotLabels,
       enabled: window.__gameState().hotspotsEnabled,
+      stateGlowing: window.__gameState().sceneCursorGlowing,
     };
   }, hotspotSel);
-  check("情景画ホットスポット: ホバーでカーソルが虫眼鏡に変化し対象名が出る（画の上にアイコンなし）",
-    hotspotHover.cursor.includes("data:image/svg+xml") &&
+  check("情景画ホットスポット: ホバーで虫眼鏡が光り対象名が出る（画の上にマーカーなし）",
+    hotspotHover.nativeCursor === "none" &&
+    hotspotHover.cursorVisible && hotspotHover.glowing &&
+    hotspotHover.glowFilter.includes("drop-shadow") &&
     hotspotHover.markerDisplay === "none" &&
     hotspotHover.nameOpacity > 0.95 &&
     hotspotHover.nameText === "海と島々" &&
     hotspotHover.enabled &&
-    hotspotHover.labels.length === 3,
+    hotspotHover.labels.length === 3 &&
+    hotspotHover.stateGlowing,
     JSON.stringify(hotspotHover));
   await page.screenshot({
     path: path.join(ROOT, "verify/176-scene-hotspot-cursor.png") });
@@ -549,6 +595,21 @@ async function main() {
   check("調べた対象のホットスポットは既読表示で再び有効",
     hotspotVisited.visitedClass && hotspotVisited.enabled,
     JSON.stringify(hotspotVisited));
+  // 画の外（文章エリア）へ出たら虫眼鏡は消えて通常カーソルに戻る
+  const textBox = await page.locator("#text-window").boundingBox();
+  await page.mouse.move(
+    textBox.x + textBox.width / 2, textBox.y + textBox.height / 2);
+  await page.waitForTimeout(200);
+  const cursorOutside = await page.evaluate(() => ({
+    hidden: document.getElementById("scene-cursor").hidden,
+    stateVisible: window.__gameState().sceneCursorVisible,
+    textCursor: getComputedStyle(
+      document.getElementById("text-window")).cursor,
+  }));
+  check("情景画カーソル: 画の外では虫眼鏡が消える",
+    cursorOutside.hidden && !cursorOutside.stateVisible &&
+    cursorOutside.textCursor !== "none",
+    JSON.stringify(cursorOutside));
   // 最後のクリックでズームは戻り、Ken Burns が再開し、
   // 文章送りアイコンも消える（ADR-0083、復帰はADR-0090）
   const hotspotZoomReturned = await page.evaluate(() => {
