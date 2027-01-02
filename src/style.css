@@ -2398,7 +2398,7 @@ input[type="range"].volume-range::-moz-range-thumb {
 /* 情景画の上の虫眼鏡カーソル（ADR-0096）。
  * ネイティブカーソルは光らせられないので、画の上では自前要素を
  * カーソル位置に追従させる。調べられない場所では光らない通常の
- * 虫眼鏡、調べられる場所（ホットスポット）では金色に発光して
+ * 虫眼鏡、調べられる場所（ホットスポット）では赤よりのピンク色に発光して
  * 柔らかくパルスする。画の上にマーカーは置かない。
  * 自前カーソルが有効な環境（engine.js が html にクラスを付ける）
  * ではネイティブカーソルを消し、二重表示にしない。コマンド・
@@ -2445,14 +2445,15 @@ input[type="range"].volume-range::-moz-range-thumb {
   stroke-width: 1.7;
   stroke-linecap: round;
 }
-/* 調べられる場所: 虫眼鏡自体が光る（発光＋レンズの温かい色＋パルス） */
+/* 調べられる場所: 虫眼鏡自体が光る（赤よりのピンク色の発光＋
+ * レンズのピンク色＋パルス。ADR-0097） */
 #scene-cursor.is-glowing svg {
-  filter: drop-shadow(0 0 5px rgba(255, 205, 80, 0.95))
-    drop-shadow(0 0 13px rgba(255, 170, 40, 0.7));
+  filter: drop-shadow(0 0 5px rgba(255, 90, 140, 0.95))
+    drop-shadow(0 0 13px rgba(255, 60, 110, 0.7));
   animation: scene-cursor-pulse 1.15s ease-in-out infinite;
 }
 #scene-cursor.is-glowing .scene-cursor-lens {
-  fill: rgba(255, 214, 110, 0.38);
+  fill: rgba(255, 150, 180, 0.38);
 }
 @keyframes scene-cursor-pulse {
   0%, 100% { transform: scale(1); }

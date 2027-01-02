@@ -1047,3 +1047,10 @@
 - adr/0096 を追加し、adr/CURRENT.md の該当行と adr/README.md の索引を同じ変更で更新した（ADR-0082の表示部分を置き換え）。
 - 検証: verify-uiに「調べられない場所でも虫眼鏡で光らない」「ホバーで虫眼鏡が光り対象名が出る（画の上にマーカーなし）」「画の外では虫眼鏡が消える」を追加・更新し115 PASS / 0 FAIL（初回実行で手帳フリップ1 FAILが出たが再実行で115 PASS、既知のタイミング起因）。verify-text-paging 37 PASS、verify-playthrough 5 PASS、verify-staged-background 83 PASS、verify-save-migration 28 PASS、いずれも FAIL 0。スクリーンショット verify/185-scene-cursor-plain.png（光らない虫眼鏡）と verify/176-scene-hotspot-cursor.png（光っている虫眼鏡と対象名。チャット提示用 verify/magnifier-glow-20270102a.png）を目視確認。
 - キャッシュバスター v=20270102b（index.html）。
+
+## 2027-01-02 虫眼鏡の発光は赤よりのピンク色に（ADR-0097）
+- 安田指示: 「虫眼鏡が光る件だけど、黄色より赤よりのピンク色にしてほしい。」編集前に main 最新（9fdd4c5「情景画では常に虫眼鏡カーソルで調べられる場所で光る」、ADR-0096まで）を確認し、コード・文書一式がローカルと一致していることを確かめてから作業した。adr/CURRENT.md と ADR-0096 を読んだ。
+- src/style.css: 調べられる場所での発光色を金色から赤よりのピンク色に変更（drop-shadow rgba(255, 90, 140, 0.95)／rgba(255, 60, 110, 0.7)、レンズ rgba(255, 150, 180, 0.38)）。パルス・対象名・通常時の虫眼鏡・スマホ表示は不変。
+- adr/0097 を追加し、adr/CURRENT.md の該当行と adr/README.md の索引を同じ変更で更新した。
+- 検証: verify-uiの発光チェックをピンク色（255, 90, 140）の確認に更新し115 PASS / 0 FAIL。verify-text-paging 37 PASS、verify-playthrough 5 PASS、verify-staged-background 83 PASS、verify-save-migration 28 PASS（初回27 PASS / 1 FAILは再実行で28 PASS、タイミング起因）。スクリーンショット verify/176-scene-hotspot-cursor.png（チャット提示用 verify/magnifier-glow-pink-20270102b.png、ピンク色に光っている虫眼鏡と対象名を目視確認）。
+- キャッシュバスター v=20270102c（index.html）。

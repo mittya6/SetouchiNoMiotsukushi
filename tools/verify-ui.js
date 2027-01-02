@@ -472,10 +472,11 @@ async function main() {
       stateGlowing: window.__gameState().sceneCursorGlowing,
     };
   }, hotspotSel);
-  check("情景画ホットスポット: ホバーで虫眼鏡が光り対象名が出る（画の上にマーカーなし）",
+  check("情景画ホットスポット: ホバーで虫眼鏡が赤よりのピンク色に光り対象名が出る（画の上にマーカーなし）",
     hotspotHover.nativeCursor === "none" &&
     hotspotHover.cursorVisible && hotspotHover.glowing &&
     hotspotHover.glowFilter.includes("drop-shadow") &&
+    hotspotHover.glowFilter.includes("255, 90, 140") &&
     hotspotHover.markerDisplay === "none" &&
     hotspotHover.nameOpacity > 0.95 &&
     hotspotHover.nameText === "海と島々" &&
