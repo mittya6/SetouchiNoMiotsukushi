@@ -1317,15 +1317,29 @@ input[type="range"].volume-range::-moz-range-thumb {
   text-indent: 0.38em;
 }
 
+/* フェードアウト中も表示中の位置・字間を保つ（ADR-0095）。
+ * is-showing を外すと基本値（translateY(10px)・字間0.55em）へ
+ * 戻るが、遷移は opacity だけなので、その分が一瞬で跳んで
+ * 文章がカクついて見えた。消える間は動かさず、薄れるだけにする */
 #era-card.is-leaving #era-card-text {
   opacity: 0;
-  /* 文字も黒背景に合わせてゆっくり消す（背景2.85秒に対して1.7秒） */
-  transition: opacity 1.7s ease;
+  transform: translateY(0);
+  letter-spacing: 0.38em;
+  text-indent: 0.38em;
+  /* 文字も黒背景に合わせてゆっくり消す（背景2.85秒に対して1.7秒）。
+   * 位置・字間も遷移対象に含めるのは、フェードイン途中で
+   * スキップされても最終値へ跳ばず滑らかに収まるため */
+  transition: opacity 1.7s ease, transform 1.7s ease,
+    letter-spacing 1.7s ease, text-indent 1.7s ease;
 }
 
 #era-card.is-leaving-fast #era-card-text {
   opacity: 0;
-  transition: opacity 0.35s ease;
+  transform: translateY(0);
+  letter-spacing: 0.38em;
+  text-indent: 0.38em;
+  transition: opacity 0.35s ease, transform 0.35s ease,
+    letter-spacing 0.35s ease, text-indent 0.35s ease;
 }
 
 @media (prefers-reduced-motion: reduce) {

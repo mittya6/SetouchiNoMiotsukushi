@@ -173,11 +173,27 @@ async function main() {
   const eraFade = await page.evaluate(() => {
     const card = document.getElementById("era-card");
     const text = document.getElementById("era-card-text");
+    const ts = getComputedStyle(text);
+    const r = text.getBoundingClientRect();
     return { card: getComputedStyle(card).transitionDuration,
-      text: getComputedStyle(text).transitionDuration };
+      text: ts.transitionDuration,
+      letterSpacing: parseFloat(ts.letterSpacing),
+      fontSize: parseFloat(ts.fontSize),
+      transform: ts.transform,
+      x: r.x, y: r.y, w: r.width };
   });
   check("時代表示のフェードアウトは2.85秒（文字は1.7秒）",
-    eraFade.card === "2.85s" && eraFade.text === "1.7s",
+    eraFade.card === "2.85s" &&
+    eraFade.text.split(", ").every((d) => d === "1.7s"),
+    JSON.stringify(eraFade));
+  // フェードアウト開始で文字が跳ばないこと（ADR-0095）。
+  // is-showing を外したときに基本値（字間0.55em・下へ10px）へ
+  // 一瞬で戻ると文章がカクつく。表示中の字間0.38em・位置のまま
+  // 薄れるだけになっているかを見る
+  check("時代表示の文字はフェードアウト開始で跳ばない",
+    Math.abs(eraFade.letterSpacing - eraFade.fontSize * 0.38) < 1 &&
+    (eraFade.transform === "none" ||
+      eraFade.transform === "matrix(1, 0, 0, 1, 0, 0)"),
     JSON.stringify(eraFade));
   await page.waitForFunction(() => !window.__gameState().eraCardVisible,
     null, { timeout: 10000 });

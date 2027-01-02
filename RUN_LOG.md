@@ -1032,3 +1032,11 @@
 - adr/0094 を追加し、adr/CURRENT.md の該当行と adr/README.md の索引を同じ変更で更新した。
 - 検証: verify-uiに「フェードアウトは2.85秒（文字は1.7秒）」「合計は約4.9秒」を追加し112 PASS / 0 FAIL。verify-text-paging 37 PASS、verify-playthrough 5 PASS、verify-staged-background 83 PASS、verify-save-migration 28 PASS、いずれも FAIL 0。
 - キャッシュバスター v=20261231c（index.html）。
+
+## 2027-01-02 時代表示の文字はフェードアウトで跳ばせない（ADR-0095）
+- 安田指摘: 「最初の1984年秋がフェードアウトするときに一回文章がカクつくので、カクつかないままフェードアウトしてほしい。」編集前に main 最新（dbf8d24「時代表示のフェードアウトを2.85秒に延長」、ADR-0094まで）を確認し、verify/・materials/ 等のローカル限定ファイルを除くコード一式がローカルと一致していることを確かめてから作業した。adr/CURRENT.md と ADR-0093／0094 を読んだ。
+- 原因: フェードアウトで `is-showing` を外すと、文字の位置（translateY(10px)）と字間（0.55em）が基本値へ戻るが、`is-leaving` 側の遷移は opacity だけだったため、その分が遷移なしで一瞬に戻っていた。実測（1280×800）ではフェードアウト開始の1フレームで文字幅524.9px→622.8px、左端約49px・下へ10px跳んでいた。
+- src/style.css: フェードアウト中（`is-leaving`／`is-leaving-fast`）も文字の位置・字間を表示中の値（translateY(0)・0.38em）のまま保ち、薄れるだけにした。位置・字間も遷移対象に含め、フェードイン途中のスキップでも跳ばない形にした。時間（合計約4.9秒、スキップ0.35秒、reduced-motion約0.9秒）は不変。修正後の実測ではフェードアウト開始前後で位置・幅・字間が不変（x=370、幅524.9px、字間27.36pxのまま）。
+- adr/0095 を追加し、adr/CURRENT.md の該当行と adr/README.md の索引を同じ変更で更新した。
+- 検証: verify-uiに「文字はフェードアウト開始で跳ばない」を追加し113 PASS / 0 FAIL。verify-text-paging 37 PASS、verify-playthrough 5 PASS、verify-staged-background 83 PASS、verify-save-migration 28 PASS、いずれも FAIL 0。スクリーンショット verify/184-era-card-fade.png（チャット提示用 verify/era-card-fade-20270102a.png、フェードアウト途中で文字が位置を保ったまま薄れている状態を目視確認）。
+- キャッシュバスター v=20270102a（index.html）。
